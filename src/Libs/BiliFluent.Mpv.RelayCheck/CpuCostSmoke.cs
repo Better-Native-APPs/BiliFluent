@@ -103,6 +103,10 @@ internal static partial class CpuCostSmoke
             using var storage = settings.Variant == "danmaku" ? new DanmakuStorage() : null;
             var ass = storage is not null ? PrepareDanmaku(directory, row, storage) : null;
             using var window = new OffscreenWindow(Width, Height);
+            // The constructor has read back physical window/client rectangles and rejected desktop intersection.
+            row.WindowRectangle = window.WindowRectangle;
+            row.DesktopRectangle = window.DesktopRectangle;
+            row.Environment["remote-desktop-session-at-start"] = GetSystemMetrics(0x1000) != 0 ? "yes" : "no";
             using var player = new CpuCostPlayer(dll, settings, window, roles);
             using var threads = new ThreadCpuSampler(roles);
             var videoUrl = relay?.Register("cpu-video", new() { Upstreams = [new(upstream.VideoUrl, "synthetic-video")] }) ?? upstream.VideoUrl;
@@ -110,6 +114,7 @@ internal static partial class CpuCostSmoke
             var samples = new List<PlaybackSample>();
             row.Samples = samples;
             var origin = Stopwatch.GetTimestamp();
+            row.ClockOriginUtc = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
             using var gpu = new GpuEngineSampler(origin, row);
             row.Environment["gpu-counter-path"] = gpu.CounterPath;
             row.Environment["gpu-counter-method"] = "PDH English per-process GPU Engine wildcard; 1 Hz; sum instance percentages by engine type; dedicated harness-gpu-counters thread";
@@ -335,6 +340,9 @@ internal static partial class CpuCostSmoke
         public int Pass { get; set; }
         public string StartedUtc { get; set; } = string.Empty;
         public string? EndedUtc { get; set; }
+        public string? ClockOriginUtc { get; set; }
+        public Rectangle? WindowRectangle { get; set; }
+        public Rectangle? DesktopRectangle { get; set; }
         public string Status { get; set; } = "in-progress";
         public string? Failure { get; set; }
         public bool Exclusive { get; set; }
