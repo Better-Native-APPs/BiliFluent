@@ -22,5 +22,7 @@
     <Compile Include="..\..\Desktop\BiliCopilot.UI\Resolvers\AdaptiveQualityThresholds.cs" Link="AdaptiveQualityThresholds.cs" />
     <Compile Include="..\..\Desktop\BiliCopilot.UI\Resolvers\AdaptiveBandwidthHistory.cs" Link="AdaptiveBandwidthHistory.cs" />
     <Compile Include="..\..\Desktop\BiliCopilot.UI\Resolvers\AdaptiveQualityPolicy.cs" Link="AdaptiveQualityPolicy.cs" />
+    <Compile Include="..\..\Desktop\BiliCopilot.UI\Controls\Danmaku\MpvAssDanmakuDocument.cs" Link="MpvAssDanmakuDocument.cs" />
+    <Using Include="System.Text.StringBuilder" Alias="StringBuilder" />
   </ItemGroup>
 </Project>
