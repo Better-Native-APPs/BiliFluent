@@ -17,6 +17,7 @@ internal static partial class CpuCostSmoke
     private const double DurationSeconds = 120;
     private const long CacheBytes = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly string[] CadenceProperties = ["display-fps", "estimated-display-fps", "estimated-vf-fps", "container-fps", "vsync-ratio", "vsync-jitter", "avsync", "video-sync", "current-vo", "current-gpu-context"];
 
     internal static Task RunAsync(Report report, Dictionary<string, string> options)
     {
@@ -67,7 +68,7 @@ internal static partial class CpuCostSmoke
             row.Environment["sample-period-ms"] = "250";
             row.Environment["thread-enumeration-period-ms"] = "1000; retained handles include exited threads";
             row.Environment["unnamed-thread-attribution"] = "NtQueryInformationThread class 9 start address matched to process module ranges; unmatched addresses stay unknown";
-            row.Environment["diagnostic-cache-node-period-ms"] = settings.Variant == "node-off" ? "disabled (B probe-cost control); application observations unchanged" : "1000; separate from application property observations";
+            row.Environment["diagnostic-cache-node-period-ms"] = settings.Variant == "node-off" ? "disabled (probe-cost control); application observations unchanged" : "1000; separate from application property observations";
             row.Environment["reported-cost-basis"] = "raw process and per-group CPU; playback-and-probe excludes only synthetic upstream and window message pump; probe-control delta is not subtracted";
             row.Environment["measurement-revision"] = "2: cached module ranges, no JSON serialization or percentile calculation inside timed windows";
             Persist(row, directory);
@@ -116,6 +117,11 @@ internal static partial class CpuCostSmoke
             var before = TakeSnapshot(player, threads, upstream, relay, origin);
             row.ThreadInventory = before.Threads;
             player.Load(videoUrl, audioUrl, ass);
+            if (settings.Variant == "cadence")
+            {
+                RunCadence(report, player, settings, window, threads, upstream, relay, row, lease, origin);
+                return;
+            }
             Snapshot? full = null;
             var lastEnumeration = before.WallSeconds;
             while (Stopwatch.GetElapsedTime(origin).TotalSeconds < 70)
@@ -190,6 +196,44 @@ internal static partial class CpuCostSmoke
         }
     }
 
+    private static void RunCadence(Report report, CpuCostPlayer player, Settings settings, OffscreenWindow window,
+        ThreadCpuSampler threads, PacedUpstream upstream, LoopbackMediaRelay? relay, CaseResult row, string lease, long origin)
+    {
+        while (player.GetNumber("time-pos") is not > 0.1 || player.GetFlag("core-idle") != false)
+        {
+            if (player.Failure is { } failure) throw new InvalidOperationException(failure);
+            if (Stopwatch.GetElapsedTime(origin).TotalSeconds > 60) throw new InvalidOperationException("The cadence check did not start playback within 60 seconds.");
+            Thread.Sleep(250);
+        }
+
+        CaptureEnvironment(player, window, row);
+        VerifyOutput(player, settings, row);
+        var before = TakeSnapshot(player, threads, upstream, relay, origin);
+        var nextRead = Math.Floor(before.WallSeconds) + 1;
+        while (Stopwatch.GetElapsedTime(origin).TotalSeconds - before.WallSeconds < 30)
+        {
+            Thread.Sleep(250);
+            VerifyLease(lease, settings.Key);
+            var sample = player.Sample(origin, upstream, relay);
+            row.Samples.Add(sample);
+            if (player.Failure is { } failure) throw new InvalidOperationException(failure);
+            if (Stopwatch.GetElapsedTime(origin).TotalSeconds < nextRead) continue;
+            row.DiagnosticCacheReads.Add(player.ReadDiagnosticCache(origin));
+            row.CadenceSamples.Add(new(sample.WallSeconds, sample.Position, sample.Drops,
+                CadenceProperties.ToDictionary(property => property, player.GetString, StringComparer.Ordinal)));
+            threads.Discover();
+            nextRead = Math.Floor(Stopwatch.GetElapsedTime(origin).TotalSeconds) + 1;
+        }
+
+        var after = TakeSnapshot(player, threads, upstream, relay, origin);
+        row.ThreadInventory = after.Threads;
+        row.Phases.Add(Finish("cadence", before, after, settings));
+        row.MissingThreads = threads.Errors;
+        CaptureEnvironment(player, window, row);
+        report.Note(FormattableString.Invariant($"CADENCE key={settings.Key} samples={row.CadenceSamples.Count} played-s={after.Position - before.Position:0.000} frame-drop-delta={row.Phases[0].Drops.FrameDrop}"));
+        report.Check("cpu-cost: cadence properties recorded without changing playback parameters", true);
+    }
+
     private static void CaptureGpu(GpuEngineSampler gpu, CaseResult row)
     {
         row.GpuSamples = gpu.Copy();
@@ -240,6 +284,7 @@ internal static partial class CpuCostSmoke
             "sid", "secondary-sid", "secondary-sub-visibility", "mute", "options/cache-secs" })
             row.Environment[property] = player.GetString(property);
         row.Environment["desktop-refresh-hz"] = Number(window.DesktopHertz);
+        row.Environment["remote-desktop-session"] = GetSystemMetrics(0x1000) != 0 ? "yes" : "no";
         row.Environment["window-contract"] = "WS_POPUP; WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE; SW_SHOWNOACTIVATE; 1920x1280 physical pixels; outside virtual desktop";
         row.Environment["observation-processing"] = player.Observing ? "production MpvClient event loop, node reader, cache DTO, managed callbacks; no WinUI" : "no property registrations; native event loop retained";
     }
@@ -250,9 +295,10 @@ internal static partial class CpuCostSmoke
         var variant = options.GetValueOrDefault("variant", "baseline");
         var pass = int.Parse(options.GetValueOrDefault("pass", "1"), CultureInfo.InvariantCulture);
         if (sample is not ("A" or "B" or "C" or "D" or "E" or "B-high" or "D-low" or "E120")
-            || variant is not ("baseline" or "copy" or "software" or "direct" or "observe-off" or "danmaku" or "fast" or "wasapi" or "node-off" or "bilinear")
-            || (variant == "node-off" && sample != "B")
-            || (variant == "bilinear" && sample != "D")
+            || variant is not ("baseline" or "copy" or "software" or "direct" or "observe-off" or "danmaku" or "fast" or "wasapi" or "node-off" or "bilinear" or "cadence")
+            || (variant == "node-off" && sample is not ("A" or "B"))
+            || (variant == "bilinear" && sample is not ("C" or "D"))
+            || (variant == "cadence" && sample != "B")
             || pass is < 1 or > 99) throw new ArgumentException("Unsupported CPU measurement settings.");
         return new(sample, variant, pass);
     }
@@ -275,6 +321,12 @@ internal static partial class CpuCostSmoke
         internal string Key => FormattableString.Invariant($"{Sample}-{Variant}-p{Pass}");
     }
 
+    private sealed record CadencePoint(double WallSeconds, double? Position, DropCounters Drops, Dictionary<string, string?> Properties);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern int GetSystemMetrics(int index);
+
     private sealed class CaseResult
     {
         public string Key { get; set; } = string.Empty;
@@ -293,6 +345,7 @@ internal static partial class CpuCostSmoke
         public List<PhaseResult> Phases { get; set; } = [];
         public List<PlaybackSample> Samples { get; set; } = [];
         public List<CacheDiagnostic> DiagnosticCacheReads { get; set; } = [];
+        public List<CadencePoint> CadenceSamples { get; set; } = [];
         public List<GpuPoint> GpuSamples { get; set; } = [];
         public List<string> MissingThreads { get; set; } = [];
         public List<ThreadPoint> ThreadInventory { get; set; } = [];
