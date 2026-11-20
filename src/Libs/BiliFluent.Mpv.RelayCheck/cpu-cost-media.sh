@@ -36,7 +36,7 @@ fi
 for spec in 'A 1920 1080 30 3000 h264' 'B 1920 1080 60 6000 h264' \
     'C 3840 2160 30 15000 h264' 'D 3840 2160 60 25000 h264' \
     'E 3840 2160 60 15000 hevc' 'B-high 1920 1080 60 25000 h264' \
-    'D-low 3840 2160 60 6000 h264'; do
+    'D-low 3840 2160 60 6000 h264' 'E120 3840 2160 120 45000 hevc'; do
     read -r name width height fps kbps codec <<< "$spec"
     if [[ -f "$output/$name.m4s" && -f "$output/$name.probe.json" ]]; then continue; fi
     acquire "$name"

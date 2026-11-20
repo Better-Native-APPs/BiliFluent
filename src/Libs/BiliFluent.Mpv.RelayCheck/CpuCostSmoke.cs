@@ -66,6 +66,10 @@ internal static partial class CpuCostSmoke
             row.Environment["upstream-rate-multiple"] = "4";
             row.Environment["sample-period-ms"] = "250";
             row.Environment["thread-enumeration-period-ms"] = "1000; retained handles include exited threads";
+            row.Environment["unnamed-thread-attribution"] = "NtQueryInformationThread class 9 start address matched to process module ranges; unmatched addresses stay unknown";
+            row.Environment["diagnostic-cache-node-period-ms"] = settings.Variant == "node-off" ? "disabled (B probe-cost control); application observations unchanged" : "1000; separate from application property observations";
+            row.Environment["reported-cost-basis"] = "raw process and per-group CPU; playback-and-probe excludes only synthetic upstream and window message pump; probe-control delta is not subtracted";
+            row.Environment["measurement-revision"] = "2: cached module ranges, no JSON serialization or percentile calculation inside timed windows";
             Persist(row, directory);
             RunCase(report, settings, dll, video, audio, lease, row, directory);
             row.Status = "complete";
@@ -105,6 +109,10 @@ internal static partial class CpuCostSmoke
             var samples = new List<PlaybackSample>();
             row.Samples = samples;
             var origin = Stopwatch.GetTimestamp();
+            using var gpu = new GpuEngineSampler(origin, row);
+            row.Environment["gpu-counter-path"] = gpu.CounterPath;
+            row.Environment["gpu-counter-method"] = "PDH English per-process GPU Engine wildcard; 1 Hz; sum instance percentages by engine type; dedicated harness-gpu-counters thread";
+            var nextCacheRead = 1d;
             var before = TakeSnapshot(player, threads, upstream, relay, origin);
             row.ThreadInventory = before.Threads;
             player.Load(videoUrl, audioUrl, ass);
@@ -113,6 +121,7 @@ internal static partial class CpuCostSmoke
             while (Stopwatch.GetElapsedTime(origin).TotalSeconds < 70)
             {
                 Thread.Sleep(250);
+                ReadCacheOnSchedule(player, settings, row, origin, ref nextCacheRead);
                 if (Stopwatch.GetElapsedTime(origin).TotalSeconds - lastEnumeration >= 1)
                 {
                     threads.Discover();
@@ -124,6 +133,7 @@ internal static partial class CpuCostSmoke
                 if (player.Failure is { } failure) throw new InvalidOperationException(failure);
                 if (sample.Position is > 1 && sample.CoreIdle == false)
                 {
+                    if (sample.CacheEof) throw new InvalidOperationException("The synthetic stream reached EOF before its forward cache cap.");
                     if (sample.CacheIdle && (sample.ForwardCacheSeconds is >= 59.5 || sample.ForwardBytes >= CacheBytes * 0.95))
                     {
                         full = TakeSnapshot(player, threads, upstream, relay, origin);
@@ -131,8 +141,6 @@ internal static partial class CpuCostSmoke
                         row.CacheBoundary = sample.ForwardCacheSeconds >= 59.5 ? "60-second readahead cap" : "64-MiB packet cap";
                         break;
                     }
-
-                    if (sample.CacheEof) throw new InvalidOperationException("The synthetic stream reached EOF before its forward cache cap.");
                 }
             }
 
@@ -140,12 +148,11 @@ internal static partial class CpuCostSmoke
             CaptureEnvironment(player, window, row);
             VerifyOutput(player, settings, row);
             if (!threads.HasNamedMpvThreads()) throw new InvalidOperationException("GetThreadDescription did not expose named mpv threads; functional grouping requires a decision.");
-            row.Phases.Add(Finish("fill", before, full, settings));
-            Persist(row, directory);
             var steadyStart = full;
             while (Stopwatch.GetElapsedTime(origin).TotalSeconds - steadyStart.WallSeconds < 30)
             {
                 Thread.Sleep(250);
+                ReadCacheOnSchedule(player, settings, row, origin, ref nextCacheRead);
                 VerifyLease(lease, settings.Key);
                 if (Stopwatch.GetElapsedTime(origin).TotalSeconds - lastEnumeration >= 1)
                 {
@@ -162,7 +169,9 @@ internal static partial class CpuCostSmoke
 
             var after = TakeSnapshot(player, threads, upstream, relay, origin);
             row.ThreadInventory = after.Threads;
+            row.Phases.Add(Finish("fill", before, full, settings));
             row.Phases.Add(Finish("steady", steadyStart, after, settings));
+            CaptureGpu(gpu, row);
             row.MissingThreads = threads.Errors;
             CaptureEnvironment(player, window, row);
             VerifyOutput(player, settings, row);
@@ -170,7 +179,7 @@ internal static partial class CpuCostSmoke
             window.Verify();
             foreach (var phase in row.Phases)
             {
-                report.Note(FormattableString.Invariant($"CPU_COST key={settings.Key} phase={phase.Name} played-s={phase.PlayedSeconds:0.000} process-ms-per-s={phase.ProcessMsPerSecond:0.000} application-ms-per-s={phase.ApplicationMsPerSecond:0.000} comparable={phase.Comparable}"));
+                report.Note(FormattableString.Invariant($"CPU_COST key={settings.Key} phase={phase.Name} played-s={phase.PlayedSeconds:0.000} process-ms-per-s={phase.ProcessMsPerSecond:0.000} playback-and-probe-ms-per-s={phase.PlaybackAndProbeMsPerSecond:0.000} thread-sum-gap-percent={phase.ThreadSumGapPercent:0.000} comparable={phase.Comparable}"));
             }
 
             report.Check("cpu-cost: " + settings.Key + " steady window has uninterrupted playback", !row.SteadyInterrupted);
@@ -179,6 +188,22 @@ internal static partial class CpuCostSmoke
         {
             if (relay is not null) relay.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
+    }
+
+    private static void CaptureGpu(GpuEngineSampler gpu, CaseResult row)
+    {
+        row.GpuSamples = gpu.Copy();
+        foreach (var phase in row.Phases) phase.Gpu = MeasureGpu(row.GpuSamples, phase.StartWallSeconds, phase.EndWallSeconds);
+    }
+
+    private static void ReadCacheOnSchedule(CpuCostPlayer player, Settings settings, CaseResult row, long origin, ref double nextRead)
+    {
+        if (settings.Variant == "node-off") return;
+        var elapsed = Stopwatch.GetElapsedTime(origin).TotalSeconds;
+        if (elapsed < nextRead) return;
+        row.DiagnosticCacheReads.Add(player.ReadDiagnosticCache(origin));
+        // One read per elapsed second, never burst to catch up after a delayed controller iteration.
+        nextRead = Math.Floor(Stopwatch.GetElapsedTime(origin).TotalSeconds) + 1;
     }
 
     private static void VerifyLease(string lease, string key)
@@ -200,7 +225,7 @@ internal static partial class CpuCostSmoke
         var expected = ExpectedMedia(settings.Sample);
         if (player.GetNumber("video-params/w") != expected.Width || player.GetNumber("video-params/h") != expected.Height
             || player.GetNumber("container-fps") is not { } fps || Math.Abs(fps - expected.Fps) > 0.1
-            || player.GetString("video-codec")?.Contains(expected.Codec, StringComparison.OrdinalIgnoreCase) != true)
+            || player.GetString("video-format") != expected.Codec)
             throw new InvalidOperationException("The synthetic source codec, dimensions, or frame rate did not match its sample.");
         if (settings.Variant == "wasapi" && (player.GetString("current-ao") != "wasapi" || player.GetString("mute") != "yes"))
             throw new InvalidOperationException("Muted real WASAPI output was not available.");
@@ -212,7 +237,7 @@ internal static partial class CpuCostSmoke
         foreach (var property in new[] { "mpv-version", "current-vo", "current-ao", "hwdec-current", "video-codec", "video-format", "container-fps", "estimated-vf-fps",
             "video-params/w", "video-params/h", "osd-width", "osd-height", "video-sync", "display-fps", "options/profile", "options/scale", "options/dscale",
             "options/cscale", "options/load-scripts", "options/demuxer-max-bytes", "options/demuxer-max-back-bytes", "options/demuxer-readahead-secs",
-            "sid", "secondary-sid", "secondary-sub-visibility", "mute" })
+            "sid", "secondary-sid", "secondary-sub-visibility", "mute", "options/cache-secs" })
             row.Environment[property] = player.GetString(property);
         row.Environment["desktop-refresh-hz"] = Number(window.DesktopHertz);
         row.Environment["window-contract"] = "WS_POPUP; WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE; SW_SHOWNOACTIVATE; 1920x1280 physical pixels; outside virtual desktop";
@@ -224,15 +249,17 @@ internal static partial class CpuCostSmoke
         var sample = options.GetValueOrDefault("sample", "A");
         var variant = options.GetValueOrDefault("variant", "baseline");
         var pass = int.Parse(options.GetValueOrDefault("pass", "1"), CultureInfo.InvariantCulture);
-        if (sample is not ("A" or "B" or "C" or "D" or "E" or "B-high" or "D-low")
-            || variant is not ("baseline" or "copy" or "software" or "direct" or "observe-off" or "danmaku" or "fast" or "wasapi")
+        if (sample is not ("A" or "B" or "C" or "D" or "E" or "B-high" or "D-low" or "E120")
+            || variant is not ("baseline" or "copy" or "software" or "direct" or "observe-off" or "danmaku" or "fast" or "wasapi" or "node-off" or "bilinear")
+            || (variant == "node-off" && sample != "B")
+            || (variant == "bilinear" && sample != "D")
             || pass is < 1 or > 99) throw new ArgumentException("Unsupported CPU measurement settings.");
         return new(sample, variant, pass);
     }
 
     private static (int Width, int Height, int Fps, string Codec) ExpectedMedia(string sample)
         => (sample is "A" or "B" or "B-high" ? 1920 : 3840, sample is "A" or "B" or "B-high" ? 1080 : 2160,
-            sample is "A" or "C" ? 30 : 60, sample == "E" ? "hevc" : "h264");
+            sample is "A" or "C" ? 30 : sample == "E120" ? 120 : 60, sample is "E" or "E120" ? "hevc" : "h264");
 
     private static string? Number(double? value) => value?.ToString("0.000000", CultureInfo.InvariantCulture);
 
@@ -265,6 +292,8 @@ internal static partial class CpuCostSmoke
         public Dictionary<string, string?> Environment { get; set; } = new(StringComparer.Ordinal);
         public List<PhaseResult> Phases { get; set; } = [];
         public List<PlaybackSample> Samples { get; set; } = [];
+        public List<CacheDiagnostic> DiagnosticCacheReads { get; set; } = [];
+        public List<GpuPoint> GpuSamples { get; set; } = [];
         public List<string> MissingThreads { get; set; } = [];
         public List<ThreadPoint> ThreadInventory { get; set; } = [];
         public int DanmakuInputCount { get; set; }

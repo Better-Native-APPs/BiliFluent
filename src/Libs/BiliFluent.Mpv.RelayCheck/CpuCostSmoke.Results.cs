@@ -31,13 +31,15 @@ internal static partial class CpuCostSmoke
             initial.TryGetValue((point.Id, point.Created), out var previous);
             var kernel = Math.Max(0, point.KernelMs - (previous?.KernelMs ?? 0));
             var user = Math.Max(0, point.UserMs - (previous?.UserMs ?? 0));
-            threads.Add(new(point.Id, point.Created, point.Name, point.Group, kernel, user, (kernel + user) / played, point.Exited));
+            threads.Add(new(point.Id, point.Created, point.Name, point.Group, kernel, user, (kernel + user) / played, point.Exited,
+                point.StartAddress, point.StartModule, point.StartQueryStatus));
         }
 
         var process = after.ProcessCpuMs - before.ProcessCpuMs;
         var grouped = threads.GroupBy(thread => thread.Group).OrderBy(group => group.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Sum(thread => thread.KernelMs + thread.UserMs) / played, StringComparer.Ordinal);
-        var harness = threads.Where(thread => thread.Group.StartsWith("harness-", StringComparison.Ordinal)).Sum(thread => thread.KernelMs + thread.UserMs);
+        // Retain the diagnostic controller, including node parsing; do not subtract the probe-cost control's delta.
+        var synthetic = threads.Where(thread => thread.Group is "harness-upstream" or "harness-window").Sum(thread => thread.KernelMs + thread.UserMs);
         var drops = after.Sample.Drops.Minus(before.Sample.Drops);
         var fps = after.Sample.EstimatedFps ?? ExpectedMedia(settings.Sample).Fps;
         var threshold = Math.Max(3, played * fps * 0.01);
@@ -46,8 +48,10 @@ internal static partial class CpuCostSmoke
         if (drops.FrameDrop > threshold || drops.VoDelayed > threshold || drops.DecoderDrop > threshold) issues.Add("more-than-one-percent-dropped-or-delayed-frames");
         if (name == "steady" && Math.Abs((after.WallSeconds - before.WallSeconds) - played) > 1.5) issues.Add("playback-wall-clock-divergence");
         var residual = process - threads.Sum(thread => thread.KernelMs + thread.UserMs);
+        var gapPercent = process > 0 ? Math.Abs(residual) / process * 100 : 0;
+        var accountingWarnings = gapPercent > 5 ? new List<string> { "thread-sum-gap-over-five-percent: short-lived threads may be missed, or snapshot boundaries may differ" } : [];
         return new(name, before.WallSeconds, after.WallSeconds, played, process, process / played,
-            Math.Max(0, process - harness) / played, grouped, residual, drops, issues.Count == 0, issues,
+            Math.Max(0, process - synthetic) / played, grouped, residual, gapPercent, accountingWarnings, drops, issues.Count == 0, issues,
             after.Sample.UpstreamVideoBytes - before.Sample.UpstreamVideoBytes,
             after.Sample.UpstreamAudioBytes - before.Sample.UpstreamAudioBytes,
             after.Sample.RelayVideoBytes - before.Sample.RelayVideoBytes,
@@ -61,12 +65,16 @@ internal static partial class CpuCostSmoke
     private sealed record Snapshot(double WallSeconds, double Position, double ProcessCpuMs, List<ThreadPoint> Threads,
         PlaybackSample Sample, long PositionNotifications, long CacheNotifications, long OtherNotifications, double GcPauseMs, double CaptureMs);
 
-    private sealed record ThreadCost(uint Id, long Created, string Name, string Group, double KernelMs, double UserMs, double MsPerSecond, bool Exited);
+    private sealed record ThreadCost(uint Id, long Created, string Name, string Group, double KernelMs, double UserMs, double MsPerSecond, bool Exited,
+        string? StartAddress, string? StartModule, string StartQueryStatus);
 
     private sealed record PhaseResult(string Name, double StartWallSeconds, double EndWallSeconds, double PlayedSeconds,
-        double ProcessCpuMs, double ProcessMsPerSecond, double ApplicationMsPerSecond, Dictionary<string, double> Groups,
-        double UnaccountedProcessCpuMs, DropCounters Drops, bool Comparable, List<string> ComparabilityIssues,
+        double ProcessCpuMs, double ProcessMsPerSecond, double PlaybackAndProbeMsPerSecond, Dictionary<string, double> Groups,
+        double UnaccountedProcessCpuMs, double ThreadSumGapPercent, List<string> AccountingWarnings, DropCounters Drops, bool Comparable, List<string> ComparabilityIssues,
         long UpstreamVideoBytes, long UpstreamAudioBytes, long RelayVideoBytes, long RelayAudioBytes,
         double? BeforeForwardCacheSeconds, double? AfterForwardCacheSeconds, long? BeforeForwardBytes, long? AfterForwardBytes,
-        long PositionNotifications, long CacheNotifications, long OtherNotifications, double GcPauseMs, double MaximumSnapshotMs, List<ThreadCost> Threads);
+        long PositionNotifications, long CacheNotifications, long OtherNotifications, double GcPauseMs, double MaximumSnapshotMs, List<ThreadCost> Threads)
+    {
+        public GpuPhase? Gpu { get; set; }
+    }
 }

@@ -23,6 +23,7 @@ internal static partial class CpuCostSmoke
         private long _cacheNotifications;
         private long _otherNotifications;
         private string? _failure;
+        private CacheDiagnostic? _diagnosticCache;
 
         internal CpuCostPlayer(string dll, Settings settings, OffscreenWindow window, ThreadRoles roles)
         {
@@ -72,9 +73,26 @@ internal static partial class CpuCostSmoke
         internal long? GetCounter(string name) => _core.GetProperty(name, out long value) == MpvError.Success ? value : null;
         internal bool? GetFlag(string name) => _core.GetProperty(name, out bool value) == MpvError.Success ? value : null;
 
+        internal CacheDiagnostic ReadDiagnosticCache(long origin)
+        {
+            var started = Stopwatch.GetTimestamp();
+            var error = _core.GetPropertyNode("demuxer-cache-state", out var value);
+            var map = value as Dictionary<string, object?>;
+            var bytes = map?.GetValueOrDefault("fw-bytes") as long?;
+            var eof = map?.GetValueOrDefault("eof-cached") as bool?;
+            _diagnosticCache = new(Stopwatch.GetElapsedTime(origin).TotalSeconds, (int)error, bytes, eof,
+                Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            return _diagnosticCache;
+        }
+
         private void Configure(Settings settings, OffscreenWindow window)
         {
             if (settings.Variant == "fast") Check(_core.SetOptionString("profile", "fast"), "profile");
+            if (settings.Variant == "bilinear")
+            {
+                Check(_core.SetOptionString("scale", "bilinear"), "scale");
+                Check(_core.SetOptionString("dscale", "bilinear"), "dscale");
+            }
             foreach (var (name, value) in new (string, string)[]
             {
                 ("config", "no"), ("load-scripts", "yes"), ("terminal", "no"), ("load-console", "no"),
@@ -83,7 +101,7 @@ internal static partial class CpuCostSmoke
                 ("hwdec", settings.Variant == "copy" ? "d3d11va-copy" : settings.Variant == "software" ? "no" : "auto"),
                 ("ao", settings.Variant == "wasapi" ? "wasapi" : "null"), ("audio-exclusive", "no"), ("mute", "yes"),
                 ("cache", "yes"), ("cache-on-disk", "no"), ("demuxer-max-bytes", "64MiB"), ("demuxer-max-back-bytes", "32MiB"),
-                ("demuxer-readahead-secs", "60"), ("cache-pause", "yes"), ("cache-pause-wait", "3"),
+                ("demuxer-readahead-secs", "60"), ("cache-secs", "60"), ("cache-pause", "yes"), ("cache-pause-wait", "3"),
                 ("keep-open", "yes"), ("idle", "yes"), ("ytdl", "no"), ("cookies", "no"), ("tls-verify", "yes"),
                 ("target-colorspace-hint", "auto"), ("target-colorspace-hint-mode", "target"), ("target-colorspace-hint-strict", "yes"),
                 ("d3d11-output-format", "auto"), ("d3d11-output-csp", "auto"),
@@ -135,7 +153,7 @@ internal static partial class CpuCostSmoke
 
         internal PlaybackSample Sample(long origin, PacedUpstream upstream, LoopbackMediaRelay? relay)
             => new(Stopwatch.GetElapsedTime(origin).TotalSeconds, GetNumber("time-pos"), GetNumber("demuxer-cache-duration"),
-                GetCounter("demuxer-cache-state/fw-bytes"), GetFlag("demuxer-cache-state/eof-cached") == true,
+                _diagnosticCache?.ForwardBytes, _diagnosticCache?.EofCached == true,
                 GetFlag("demuxer-cache-idle") == true, GetFlag("core-idle"), GetFlag("paused-for-cache") == true,
                 ReadDrops(), GetString("hwdec-current"), GetNumber("estimated-vf-fps"), upstream.VideoServed,
                 upstream.AudioServed, relay?.GetStatistics("cpu-video")?.UpstreamBytes ?? 0,
@@ -162,4 +180,6 @@ internal static partial class CpuCostSmoke
     private sealed record PlaybackSample(double WallSeconds, double? Position, double? ForwardCacheSeconds, long? ForwardBytes,
         bool CacheEof, bool CacheIdle, bool? CoreIdle, bool PausedForCache, DropCounters Drops, string? Hwdec, double? EstimatedFps,
         long UpstreamVideoBytes, long UpstreamAudioBytes, long RelayVideoBytes, long RelayAudioBytes);
+
+    private sealed record CacheDiagnostic(double WallSeconds, int Error, long? ForwardBytes, bool? EofCached, double ReadWallMs);
 }
