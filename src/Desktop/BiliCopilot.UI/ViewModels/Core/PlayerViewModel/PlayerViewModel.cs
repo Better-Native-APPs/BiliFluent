@@ -340,7 +340,10 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         CheckHostReady();
         WatchAutomaticAudio();
         if (CanSelectOnDemandQuality && OnDemandResolver is IAdaptiveQualityResolver adaptive)
+        {
             adaptive.WillRelayNextLoad = Player.WillRelayNextOnDemandLoad;
+            ConfigureAdaptiveCaps(adaptive);
+        }
         await Player.InitializeAsync();
 
         CheckMediaAdmission();
@@ -358,6 +361,8 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
 
         await LoadSubtitlesAsync();
     }
+
+    partial void ConfigureAdaptiveCaps(IAdaptiveQualityResolver resolver);
 
     public void UpdateTheme(ElementTheme theme)
         => Window?.SetTheme(theme);

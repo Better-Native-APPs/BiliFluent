@@ -19,6 +19,7 @@ public sealed partial class PlayerViewModel
     private readonly HashSet<long> _adaptiveCommittedIntents = [];
     private AdaptiveReload? _adaptiveReload;
     private Task _adaptiveSwitchWork = Task.CompletedTask;
+    private AdaptiveQualityReason _adaptiveSwitchReason;
 
     partial void ResetAdaptiveQuality()
     {
@@ -33,6 +34,8 @@ public sealed partial class PlayerViewModel
         _adaptiveCommittedIntents.Clear();
         _adaptiveReload = null;
         _adaptiveSwitchWork = Task.CompletedTask;
+        _adaptiveSwitchReason = AdaptiveQualityReason.None;
+        ResetAdaptiveCaps();
     }
 
     partial void OnAdaptiveSeek(TimeSpan now)
@@ -51,8 +54,10 @@ public sealed partial class PlayerViewModel
 
         var audio = AudioSelections.PickQuality(GetResolverAudioSelections(OnDemandResolver).Qualities,
             request.ResolvedAudioQualityId ?? request.Preferences.AudioQualityId, request.Preferences.StandardAudioOnly);
-        var decision = _adaptiveQuality.SelectStart(NetworkNow, adaptive.GetAdaptiveCandidates(),
-            audio?.Segment?.Bandwidth ?? OnDemandResolver.CurrentStreams?.AudioBandwidth ?? 0, player.PlaybackRate);
+        var candidates = adaptive.GetAdaptiveCandidates();
+        var cap = adaptive.AutomaticCapProvider?.Invoke(candidates, player.PlaybackRate, true) ?? default;
+        var decision = _adaptiveQuality.SelectStart(NetworkNow, candidates,
+            audio?.Segment?.Bandwidth ?? OnDemandResolver.CurrentStreams?.AudioBandwidth ?? 0, player.PlaybackRate, cap);
         if (decision.Action != AdaptiveQualityAction.Start) return;
         request = request with { ResolvedVideoQuality = decision.ToQuality };
         LogAdaptiveDecision(decision with { FromQuality = OnDemandResolver.PlayingSelection?.Format.Quality ?? 0 });
@@ -91,7 +96,9 @@ public sealed partial class PlayerViewModel
             switching, reloading, nodeChanging || now < _adaptiveNodeSettleUntil,
             nodeDecision.Action == CdnFailoverAction.ReportBandwidthLimited,
             _failover.DownloadRate is { } mainRate ? (mainRate + audioRate) * AdaptiveQualityThresholds.BitsPerByte : null, videoNodeChanged);
-        var decision = _adaptiveQuality.OnSample(now, observation, adaptive.GetAdaptiveCandidates());
+        var candidates = adaptive.GetAdaptiveCandidates();
+        var cap = adaptive.AutomaticCapProvider?.Invoke(candidates, speed, false) ?? default;
+        var decision = _adaptiveQuality.OnSample(now, observation, candidates, cap);
         DescribeAdaptiveSample(now, automatic);
         if (decision.ReportCap) LogAdaptiveDecision(decision);
         if (decision.Action is not (AdaptiveQualityAction.Up or AdaptiveQualityAction.Down)) return;
@@ -101,6 +108,7 @@ public sealed partial class PlayerViewModel
         var request = new OnDemandSelectionRequest(current.Preferences with { VideoQuality = null }, decision.ToQuality, current.AudioSelections.QualityId);
         var version = _mediaVersion;
         var resolver = OnDemandResolver;
+        _adaptiveSwitchReason = decision.Reason;
         var work = SwitchOnDemandSelectionAsync(request, decision.ToQuality.ToString(System.Globalization.CultureInfo.InvariantCulture), silent: true);
         var intent = _selectionIntent;
         _adaptiveSwitchWork = OwnWork(ObserveAdaptiveSwitchAsync(work, intent, resolver, version));
@@ -125,13 +133,14 @@ public sealed partial class PlayerViewModel
     partial void OnAdaptiveSelectionCommitted(SelectionIntent intent, int fromQuality, int toQuality)
     {
         if (!intent.Silent || !IsCurrentPlayback(intent.Version) || fromQuality == toQuality || !_adaptiveCommittedIntents.Add(intent.Id)) return;
-        _adaptiveQuality.OnSelectionCompleted(NetworkNow, fromQuality, toQuality);
+        _adaptiveQuality.OnSelectionCompleted(NetworkNow, fromQuality, toQuality,
+            _adaptiveReload?.IntentId == intent.Id ? _adaptiveReload.Reason : _adaptiveSwitchReason);
     }
 
     partial void OnAdaptiveSelectionReloading(SelectionIntent intent, int? targetQuality)
     {
         if (intent.Silent && targetQuality is { } target && !_adaptiveCommittedIntents.Contains(intent.Id))
-            _adaptiveReload = new(intent.Id, intent.Version, intent.Resolver, intent.PreviousQuality, target, null);
+            _adaptiveReload = new(intent.Id, intent.Version, intent.Resolver, intent.PreviousQuality, target, null, _adaptiveSwitchReason);
     }
 
     partial void OnAdaptiveSelectionFinished(SelectionIntent intent, bool loadIssued)
@@ -146,6 +155,8 @@ public sealed partial class PlayerViewModel
 
     partial void OnAdaptiveFileLoading(OnDemandSelectionLoad? load)
     {
+        if (OnDemandResolver is IAdaptiveQualityResolver adaptive)
+            _ = adaptive.AutomaticCapProvider?.Invoke(adaptive.GetAdaptiveCandidates(), Player?.PlaybackRate ?? 1, true);
         if (_adaptiveHasLoadedOnce) _adaptiveNodeSettleUntil = NetworkNow + AdaptiveQualityThresholds.ReloadObservationSettle;
         else if (OnDemandResolver is IAdaptiveQualityResolver { AdaptiveStartDecision: { } start }) _adaptiveQuality.OnStartSelected(start);
         if (_adaptiveReload is { } reload && IsCurrentPlayback(reload.Version) && ReferenceEquals(reload.Resolver, OnDemandResolver)
@@ -160,13 +171,14 @@ public sealed partial class PlayerViewModel
             || !IsCurrentPlayback(reload.Version) || !ReferenceEquals(reload.Resolver, OnDemandResolver)) return;
         _adaptiveReload = null;
         if (loaded.Selection.Format.Quality != reload.FromQuality && _adaptiveCommittedIntents.Add(reload.IntentId))
-            _adaptiveQuality.OnSelectionCompleted(NetworkNow, reload.FromQuality, loaded.Selection.Format.Quality);
+            _adaptiveQuality.OnSelectionCompleted(NetworkNow, reload.FromQuality, loaded.Selection.Format.Quality, reload.Reason);
     }
 
     partial void LogAdaptiveDecision(AdaptiveQualityDecision decision);
     partial void DescribeAdaptiveSample(TimeSpan now, bool automatic);
     partial void DeferSponsorCacheAutomaticSelection(double position, double speed, ref bool switching);
+    partial void ResetAdaptiveCaps();
 
     private readonly record struct AdaptiveNodeMark(int Quality, string? VideoNode, string? AudioNode);
-    private sealed record AdaptiveReload(long IntentId, long Version, MediaSourceResolverBase Resolver, int FromQuality, int TargetQuality, long? LoadGeneration);
+    private sealed record AdaptiveReload(long IntentId, long Version, MediaSourceResolverBase Resolver, int FromQuality, int TargetQuality, long? LoadGeneration, AdaptiveQualityReason Reason);
 }
