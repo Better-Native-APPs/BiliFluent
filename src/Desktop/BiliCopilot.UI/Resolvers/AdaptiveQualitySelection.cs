@@ -13,6 +13,9 @@ internal interface IAdaptiveQualityResolver
     AdaptiveQualityDecision? AdaptiveStartDecision { get; }
 
     Func<bool>? WillRelayNextLoad { get; set; }
+
+    // A resolver without an attached playback host keeps the existing, unrestricted behavior.
+    Func<IReadOnlyList<AdaptiveQualityCandidate>, double, bool, AdaptiveQualityCap>? AutomaticCapProvider { get => null; set { } }
 }
 
 /// <summary>Reuses account/stream filtering and the existing automatic ranking, with actual codec bitrates.</summary>
@@ -31,12 +34,17 @@ internal static class AdaptiveQualitySelection
             if (selectVideo(format.Quality) is not { } stream) continue;
             var candidate = new AdaptiveQualityCandidate(format.Quality, stream.Bandwidth, format.IsHdr,
                 stream.Codecs.Contains("dvh1", StringComparison.OrdinalIgnoreCase) || stream.Codecs.Contains("dvhe", StringComparison.OrdinalIgnoreCase),
-                stream.Width >= AdaptiveQualityThresholds.EightKWidth || stream.Height >= AdaptiveQualityThresholds.EightKHeight);
+                stream.Width >= AdaptiveQualityThresholds.EightKWidth || stream.Height >= AdaptiveQualityThresholds.EightKHeight,
+                stream.Width, stream.Height);
             if (candidate.IsEligible) candidates.Add(candidate);
         }
 
         return candidates;
     }
+
+    public static IEnumerable<PlayerFormatInformation> ApplyCap(IEnumerable<PlayerFormatInformation> playable,
+        IReadOnlyList<AdaptiveQualityCandidate> candidates, AdaptiveQualityCap cap)
+        => cap.Display.MaximumPixels <= 0 ? playable : playable.Where(format => candidates.Any(candidate => candidate.Quality == format.Quality && cap.Allows(candidate)));
 
     public static PlayerFormatInformation? PickStartFormat(IEnumerable<PlayerFormatInformation> playable, AdaptiveQualityDecision decision)
         => decision.Action == AdaptiveQualityAction.Start

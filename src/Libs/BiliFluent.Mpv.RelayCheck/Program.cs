@@ -23,6 +23,7 @@ internal static class Program
             case "seek-run-ranges": await SeamlessSmoke.RunSeekRunRangesAsync(report, options); break;
             case "sponsor-cache-smoke": await SeamlessSmoke.RunSponsorCacheAsync(report, options); break;
             case "speed-change-smoke": await SpeedChangeSmoke.RunAsync(report, options); break;
+            case "abr-overload-smoke": await AdaptiveOverloadSmoke.RunAsync(report, options); break;
             case "unit":
                 UnitChecks.Run(report);
                 break;

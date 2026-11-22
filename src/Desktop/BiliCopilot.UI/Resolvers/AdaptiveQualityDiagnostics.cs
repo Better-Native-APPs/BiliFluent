@@ -33,6 +33,7 @@ internal static class AdaptiveQualityDiagnostics
             AdaptiveQualityReason.BandwidthLimited => "bandwidth-limited",
             AdaptiveQualityReason.Initial => "initial",
             AdaptiveQualityReason.Direct => "direct",
+            AdaptiveQualityReason.DisplayCap => "display-cap",
             _ => "affordable",
         };
         var evidence = decision.Estimate.Source switch
@@ -46,6 +47,16 @@ internal static class AdaptiveQualityDiagnostics
             (decision.Estimate.BitsPerSecond / AdaptiveQualityThresholds.BitsPerKilobit).ToString("0", CultureInfo.InvariantCulture),
             (decision.RequiredBitsPerSecond / AdaptiveQualityThresholds.BitsPerKilobit).ToString("0", CultureInfo.InvariantCulture),
             decision.CacheSeconds.ToString("0.###", CultureInfo.InvariantCulture), evidence);
+    }
+
+    public static void LogCap(ILogger logger, AdaptiveQualityCap cap)
+    {
+        if (!logger.IsEnabled(LogLevel.Information)) return;
+        var display = cap.Display;
+        logger.LogInformation("Playback | abr cap display={Width}x{Height} fit={FitWidth}x{FitHeight} display-cap={DisplayCap} device-cap={DeviceCap}",
+            display.Width, display.Height, display.FitWidth.ToString("0.###", CultureInfo.InvariantCulture),
+            display.FitHeight.ToString("0.###", CultureInfo.InvariantCulture),
+            display.Quality?.ToString(CultureInfo.InvariantCulture) ?? "none", "none");
     }
 
     public static void LogEvidence(ILogger logger, AdaptiveBandwidthEstimate estimate, RelayThroughputObservation? observation, bool nodeChanged)

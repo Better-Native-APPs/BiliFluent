@@ -128,6 +128,7 @@ public sealed partial class PlayerViewModel
 
     private void DetachNetworkMonitor()
     {
+        SuspendAdaptiveCaps();
         CancelAudioResumeUserIntent();
         Interlocked.Increment(ref _networkEpoch);
         if (_networkClient is not { } client)
@@ -373,6 +374,7 @@ public sealed partial class PlayerViewModel
     }
 
     partial void ResetAdaptiveQuality();
+    partial void SuspendAdaptiveCaps();
     partial void OnAdaptiveSeek(TimeSpan now);
     partial void OnAdaptiveFileLoading(OnDemandSelectionLoad? load);
     partial void OnAdaptiveFileLoaded(OnDemandSelectionLoad? load);

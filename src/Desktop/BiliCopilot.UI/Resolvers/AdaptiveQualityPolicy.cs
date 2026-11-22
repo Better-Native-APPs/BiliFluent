@@ -4,7 +4,8 @@ using Richasy.MpvKernel.Relay;
 
 namespace BiliCopilot.UI.Resolvers;
 
-internal sealed record AdaptiveQualityCandidate(int Quality, int VideoBandwidth, bool IsHdr = false, bool IsDolbyVision = false, bool IsEightK = false)
+internal sealed record AdaptiveQualityCandidate(int Quality, int VideoBandwidth, bool IsHdr = false, bool IsDolbyVision = false, bool IsEightK = false,
+    int Width = 0, int Height = 0)
 {
     public bool IsEligible => Quality > 0 && !IsHdr && !IsDolbyVision && !IsEightK
         && Quality != AdaptiveQualityThresholds.HdrQuality && Quality != AdaptiveQualityThresholds.DolbyVisionQuality
@@ -12,6 +13,44 @@ internal sealed record AdaptiveQualityCandidate(int Quality, int VideoBandwidth,
 
     public double RequiredBandwidth(int audioBandwidth, double speed, double ratio)
         => ((double)Math.Max(0, VideoBandwidth) + Math.Max(0, audioBandwidth)) * speed * ratio;
+
+    public int PixelHeight => Width > 0 && Height > 0 ? Height : Quality switch
+    {
+        < 32 => 360,
+        < 64 => 480,
+        < 80 => 720,
+        < 120 => 1080,
+        _ => 2160,
+    };
+
+    public double PixelWidth => Width > 0 && Height > 0 ? Width : PixelHeight * 16d / 9;
+
+    public double Pixels => PixelWidth * PixelHeight;
+}
+
+/// <summary>Physical monitor pixels, not window bounds or DPI-scaled logical pixels.</summary>
+internal readonly record struct AdaptiveQualityDisplayCap(int Width, int Height, double FitWidth, double FitHeight, double MaximumPixels, int? Quality)
+{
+    public bool Allows(AdaptiveQualityCandidate candidate) => MaximumPixels <= 0 || candidate.Pixels <= MaximumPixels;
+
+    public static AdaptiveQualityDisplayCap Calculate(int width, int height, IEnumerable<AdaptiveQualityCandidate> candidates)
+    {
+        var levels = candidates.Where(candidate => candidate.IsEligible).OrderBy(candidate => candidate.Pixels).ThenBy(candidate => candidate.Quality).ToList();
+        if (width <= 0 || height <= 0 || levels.Count == 0) return new(width, height, 0, 0, 0, null);
+        var aspect = levels.LastOrDefault(candidate => candidate.Width > 0 && candidate.Height > 0) ?? levels[^1];
+        var scale = Math.Min(width / aspect.PixelWidth, (double)height / aspect.PixelHeight);
+        var fitWidth = aspect.PixelWidth * scale;
+        var fitHeight = aspect.PixelHeight * scale;
+        // Height is enough: the stream and the fitted picture retain the same aspect ratio.
+        var sufficient = levels.Find(candidate => candidate.PixelHeight >= fitHeight * AdaptiveQualityThresholds.DisplaySufficiencyRatio) ?? levels[^1];
+        var quality = levels.Where(candidate => candidate.Pixels <= sufficient.Pixels).Max(candidate => candidate.Quality);
+        return new(width, height, fitWidth, fitHeight, sufficient.Pixels, quality);
+    }
+}
+
+internal readonly record struct AdaptiveQualityCap(AdaptiveQualityDisplayCap Display)
+{
+    public bool Allows(AdaptiveQualityCandidate candidate) => Display.Allows(candidate);
 }
 
 internal enum AdaptiveQualityAction
@@ -40,6 +79,7 @@ internal enum AdaptiveQualityReason
     SwitchLimit,
     Initial,
     Direct,
+    DisplayCap,
 }
 
 internal readonly record struct AdaptiveQualityDecision(
@@ -93,8 +133,14 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     private double? _limitedRate;
     private int _switches;
     private bool _capReported;
+    private bool _displayCapInitialized;
+    private double _displayMaximumPixels;
+    private bool _displayCorrectionPending;
+    private int _displaySwitches;
 
     public int Switches => _switches;
+
+    public int DisplaySwitches => _displaySwitches;
 
     public bool IsAutomatic => _automatic;
 
@@ -105,9 +151,9 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     public AdaptiveBandwidthEstimate GetEstimate(TimeSpan now)
         => _currentEvidence.IsFresh(now) ? _currentEvidence : history.Read(now);
 
-    public AdaptiveQualityDecision SelectStart(TimeSpan now, IEnumerable<AdaptiveQualityCandidate> candidates, int audioBandwidth, double speed)
+    public AdaptiveQualityDecision SelectStart(TimeSpan now, IEnumerable<AdaptiveQualityCandidate> candidates, int audioBandwidth, double speed, AdaptiveQualityCap cap = default)
     {
-        var levels = Eligible(candidates);
+        var levels = Eligible(candidates).Where(cap.Allows).ToList();
         var estimate = GetEstimate(now);
         if (levels.Count == 0) return new(AdaptiveQualityAction.Hold, 0, 0, AdaptiveQualityReason.NoCandidates, estimate, 0, 0);
         var selected = estimate.Source == AdaptiveBandwidthSource.None
@@ -143,9 +189,14 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     }
 
     /// <summary>Count actual automatic changes, not preparations, cancellations or failed reloads.</summary>
-    public void OnSelectionCompleted(TimeSpan now, int fromQuality, int toQuality)
+    public void OnSelectionCompleted(TimeSpan now, int fromQuality, int toQuality, AdaptiveQualityReason reason = AdaptiveQualityReason.None)
     {
-        if (fromQuality != toQuality)
+        if (fromQuality != toQuality && reason == AdaptiveQualityReason.DisplayCap)
+        {
+            _displaySwitches++;
+            _displayCorrectionPending = false;
+        }
+        else if (fromQuality != toQuality)
         {
             _switches++;
             _initialCorrectionPending = false;
@@ -169,7 +220,7 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         _limitedRate = null;
     }
 
-    public AdaptiveQualityDecision OnSample(TimeSpan now, AdaptiveQualitySample sample, IEnumerable<AdaptiveQualityCandidate> candidates)
+    public AdaptiveQualityDecision OnSample(TimeSpan now, AdaptiveQualitySample sample, IEnumerable<AdaptiveQualityCandidate> candidates, AdaptiveQualityCap cap = default)
     {
         var estimate = GetEstimate(now);
         AdaptiveQualityDecision Hold(AdaptiveQualityReason reason, bool reportCap = false)
@@ -185,6 +236,16 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         var speed = NormalizeSpeed(sample.PlaybackSpeed);
         if (_lastSpeed is { } before && Math.Abs(speed - before) > AdaptiveQualityThresholds.SpeedChangeTolerance) OnDiscontinuity(now);
         _lastSpeed = speed;
+        var allLevels = Eligible(candidates);
+        var current = allLevels.Find(level => level.Quality == sample.CurrentQuality);
+        if (!_displayCapInitialized || _displayMaximumPixels != cap.Display.MaximumPixels)
+        {
+            _displayCorrectionPending = _displayCapInitialized && cap.Display.MaximumPixels > 0
+                && (_displayMaximumPixels <= 0 || cap.Display.MaximumPixels < _displayMaximumPixels)
+                && current is not null && !cap.Display.Allows(current);
+            _displayMaximumPixels = cap.Display.MaximumPixels;
+            _displayCapInitialized = true;
+        }
         ObserveThroughput(now, sample.ThroughputObservation, sample.NodeChanged);
         estimate = GetEstimate(now);
         if (_automatic && sample.BandwidthLimited)
@@ -200,6 +261,17 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         }
 
         if (!_automatic) return Hold(AdaptiveQualityReason.Manual);
+        var levels = allLevels.Where(cap.Allows).ToList();
+        if (_displayCorrectionPending)
+        {
+            if (current is null || cap.Display.Allows(current)) _displayCorrectionPending = false;
+            else if (_displaySwitches < AdaptiveQualityThresholds.MaxDisplaySwitchesPerMedia && levels.FirstOrDefault() is { } displayTarget)
+            {
+                ClearUpgrade();
+                return new(AdaptiveQualityAction.Down, sample.CurrentQuality, displayTarget.Quality, AdaptiveQualityReason.DisplayCap, estimate,
+                    displayTarget.RequiredBandwidth(sample.SelectedAudioBandwidth, speed, 1), sample.ForwardCacheSeconds);
+            }
+        }
         if (_switches >= AdaptiveQualityThresholds.MaxSwitchesPerMedia)
         {
             var report = !_capReported;
@@ -207,8 +279,6 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
             return Hold(AdaptiveQualityReason.SwitchLimit, report);
         }
 
-        var levels = Eligible(candidates);
-        var current = levels.Find(level => level.Quality == sample.CurrentQuality);
         if (current is null) return Hold(AdaptiveQualityReason.NoCandidates);
         ObserveBuffering(now, sample.PausedForCache);
         var downReason = _bandwidthLimited ? AdaptiveQualityReason.BandwidthLimited

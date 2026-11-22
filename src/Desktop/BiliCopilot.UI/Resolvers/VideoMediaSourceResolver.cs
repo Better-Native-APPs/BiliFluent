@@ -131,6 +131,8 @@ internal sealed partial class VideoMediaSourceResolver(IPlayerService playerServ
 
     public Func<bool>? WillRelayNextLoad { get; set; }
 
+    public Func<IReadOnlyList<AdaptiveQualityCandidate>, double, bool, AdaptiveQualityCap>? AutomaticCapProvider { get; set; }
+
     /// <summary>
     /// Whether no quality is chosen by hand, so that <see cref="GetCurrentFormat"/> is the automatic choice.
     /// </summary>
@@ -326,7 +328,11 @@ internal sealed partial class VideoMediaSourceResolver(IPlayerService playerServ
         var preference = SettingsToolkit.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
         if (preference == PreferQualityType.Auto && request.Preferences.VideoQuality is not > 0 && WillRelayNextLoad?.Invoke() == false)
         {
-            selectedFormat = VideoQualityPreference.PickAutomatic(GetPlayableFormats(), PreferQualityType.Auto);
+            var formats = GetPlayableFormats().ToList();
+            var candidates = AdaptiveQualitySelection.BuildCandidates(formats, GetVideoSegment);
+            var speed = SettingsToolkit.ReadLocalSetting(SettingNames.PlayerSpeed, 1d);
+            var cap = AutomaticCapProvider?.Invoke(candidates, speed, true) ?? default;
+            selectedFormat = VideoQualityPreference.PickAutomatic(AdaptiveQualitySelection.ApplyCap(formats, candidates, cap), PreferQualityType.Auto);
             if (selectedFormat is not null)
             {
                 _adaptiveStartDecision = new(AdaptiveQualityAction.Start, PlayingSelection?.Format.Quality ?? 0, selectedFormat.Quality,
@@ -341,8 +347,10 @@ internal sealed partial class VideoMediaSourceResolver(IPlayerService playerServ
             var formats = GetPlayableFormats().ToList();
             var candidates = AdaptiveQualitySelection.BuildCandidates(formats, GetVideoSegment);
             var policy = new AdaptiveQualityPolicy(AdaptiveBandwidthHistory.Session);
+            var speed = SettingsToolkit.ReadLocalSetting(SettingNames.PlayerSpeed, 1d);
+            var cap = AutomaticCapProvider?.Invoke(candidates, speed, true) ?? default;
             var decision = policy.SelectStart(TimeSpan.FromMilliseconds(Environment.TickCount64), candidates, aSeg?.Bandwidth ?? 0,
-                SettingsToolkit.ReadLocalSetting(SettingNames.PlayerSpeed, 1d));
+                speed, cap);
             _adaptiveStartDecision = decision with { FromQuality = PlayingSelection?.Format.Quality ?? 0 };
             AdaptiveQualityDiagnostics.LogDecision(logger, _adaptiveStartDecision.Value);
             selectedFormat = AdaptiveQualitySelection.PickStartFormat(formats, decision);

@@ -18,6 +18,8 @@ internal static class AdaptiveQualityThresholds
     public const int RebufferCount = 2;
     public const double RebufferDurationSeconds = 8;
     public const int MaxSwitchesPerMedia = 6;
+    public const int MaxDisplaySwitchesPerMedia = 4;
+    public const double DisplaySufficiencyRatio = 0.9;
     public const double SpeedChangeTolerance = 0.001;
     public const double BitsPerByte = 8;
     public const double BitsPerKilobit = 1000;
@@ -34,4 +36,5 @@ internal static class AdaptiveQualityThresholds
     public static readonly TimeSpan NodeObservationSettle = TimeSpan.FromSeconds(8);
     public static readonly TimeSpan ReloadObservationSettle = TimeSpan.FromSeconds(20);
     public static readonly TimeSpan SampleGapReset = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan DisplayChangeDebounce = TimeSpan.FromSeconds(2);
 }
