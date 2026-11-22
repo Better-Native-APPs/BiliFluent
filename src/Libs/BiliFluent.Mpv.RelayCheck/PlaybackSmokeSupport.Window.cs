@@ -17,11 +17,17 @@ internal static partial class PlaybackSmokeSupport
         private static OffscreenWindow? _active;
         private readonly ManualResetEventSlim _ready = new(false);
         private readonly Thread _thread;
+        private readonly int _width;
+        private readonly int _height;
         private Exception? _failure;
         private bool _disposed;
 
-        internal OffscreenWindow()
+        internal OffscreenWindow(int width = 2560, int height = 1440)
         {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+            _width = width;
+            _height = height;
             // libmpv's native window thread must inherit physical-pixel DPI awareness.
             if (SetProcessDpiAwarenessContext(-4) == 0)
                 throw new InvalidOperationException("Per-monitor-v2 process DPI awareness could not be enabled before libmpv initialization.");
@@ -68,7 +74,7 @@ internal static partial class PlaybackSmokeSupport
             var style = (uint)GetWindowLongPtrW(Handle, -16);
             var extended = (uint)GetWindowLongPtrW(Handle, -20);
             if ((style & Popup) == 0 || (extended & (ToolWindow | NoActivate)) != (ToolWindow | NoActivate)
-                || (extended & 0x40000) != 0 || GetForegroundWindow() == Handle || client.Right - client.Left != 2560 || client.Bottom - client.Top != 1440)
+                || (extended & 0x40000) != 0 || GetForegroundWindow() == Handle || client.Right - client.Left != _width || client.Bottom - client.Top != _height)
                 throw new InvalidOperationException("Offscreen window styles, focus, or client size do not meet the contract.");
             WindowRectangle = ToRectangle(window);
             DesktopRectangle = ToRectangle(desktop);
@@ -106,7 +112,7 @@ internal static partial class PlaybackSmokeSupport
                 if (atom == 0) throw new InvalidOperationException("RegisterClassExW failed.");
                 var desktop = ReadDesktop();
                 Handle = CreateWindowExW(ToolWindow | NoActivate, ClassName, string.Empty, Popup,
-                    checked(desktop.Left - 2560 - 256), checked(desktop.Top - 1440 - 256), 2560, 1440, 0, 0, instance, 0);
+                    checked(desktop.Left - _width - 256), checked(desktop.Top - _height - 256), _width, _height, 0, 0, instance, 0);
                 if (Handle == 0) throw new InvalidOperationException("CreateWindowExW failed.");
                 _ = ShowWindow(Handle, 4); // SW_SHOWNOACTIVATE; never activate or show on a monitor.
                 if (GetWindowRect(Handle, out var actual) == 0 || Intersects(actual, ReadDesktop()))

@@ -24,6 +24,8 @@ internal static class Program
             case "sponsor-cache-smoke": await SeamlessSmoke.RunSponsorCacheAsync(report, options); break;
             case "speed-change-smoke": await SpeedChangeSmoke.RunAsync(report, options); break;
             case "abr-overload-smoke": await AdaptiveOverloadSmoke.RunAsync(report, options); break;
+            case "cpu-cost-smoke": await CpuCostSmoke.RunAsync(report, options); break;
+            case "cpu-cost-core": await CpuCostSmoke.RunCoreAsync(report, options); break;
             case "unit":
                 UnitChecks.Run(report);
                 break;
@@ -60,7 +62,8 @@ internal static class Program
                 break;
             case "audio-resume": await AudioResumeSmoke.RunAsync(report, options); break;
             default:
-                Console.WriteLine("usage: unit | relay | all | drain | throughput | throughput-smoke [dll=..] [tls=on] | smoke [dll=..] | seamless-smoke [dll=..] [passes=3] [tls=on] [out=..] | drain-smoke [dll=..] [passes=3] [rounds=50] [baseline=1] [out=..] | seek-run-smoke [dll=..] [passes=3] [out=..] [report=..] [analyze=1] | speed-change-smoke dll=.. out=.. lock=.. [case=baseline|switch|startup|cost] [from=1] [to=2] [speed=1] [variant=default|fixed|pitch-off|buffer-50|buffer-10] [count=10] [pass=1]");
+                Console.WriteLine("usage: unit | relay | all | drain | throughput | throughput-smoke [dll=..] [tls=on] | smoke [dll=..] | seamless-smoke [dll=..] [passes=3] [tls=on] [out=..] | drain-smoke [dll=..] [passes=3] [rounds=50] [baseline=1] [out=..] | seek-run-smoke [dll=..] [passes=3] [out=..] [report=..] [analyze=1] | speed-change-smoke dll=.. out=.. lock=.. [case=baseline|switch|startup|cost] [from=1] [to=2] [speed=1] [variant=default|fixed|pitch-off|buffer-50|buffer-10] [count=10] [pass=1] | cpu-cost-smoke dll=.. media=.. out=.. lock=.. [sample=A|B|C|D|E|B-high|D-low|E120] [variant=baseline|copy|software|direct|observe-off|danmaku|fast|wasapi|node-off|bilinear|cadence] [pass=1]");
+                Console.WriteLine("standalone: cpu-cost-core dll=.. media=.. out=.. lock=.. state=.. analysis=.. [max-seconds=5400] [preflight-only=1] [dry-run=1]");
                 return 2;
         }
 
