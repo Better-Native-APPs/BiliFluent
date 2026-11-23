@@ -53,7 +53,7 @@ public sealed partial class PlayerViewModel
     [ObservableProperty]
     public partial MpvSeamlessSwitchPhase? SeamlessSwitchPhase { get; set; }
 
-    /// <summary>The shared tier/stream entry. Automatic changes suppress tips, not existing recovery rules.</summary>
+    /// <summary>The shared tier/stream entry. Automatic upgrades may retain the old tier after preparation fails.</summary>
     internal Task SwitchOnDemandSelectionAsync(OnDemandSelectionRequest request, string targetName, bool silent = false)
     {
         var resolver = OnDemandResolver;
@@ -209,6 +209,13 @@ public sealed partial class PlayerViewModel
                             continue;
                         }
 
+                        if (SeamlessSwitchPolicy.ShouldDeferUpgrade(result, action, intent.Silent,
+                            kind == PlaybackStreamKind.Video, current.Format.Quality, target.Format.Quality))
+                        {
+                            OnAdaptiveUpgradeDeferred(intent, target.Format.Quality, result.Reason);
+                            return;
+                        }
+
                         if (action == SeamlessSwitchAction.Defer) defer = true;
                         else if (action == SeamlessSwitchAction.Reload) reload = true;
                         else if (action == SeamlessSwitchAction.Ignore) return;
@@ -231,7 +238,15 @@ public sealed partial class PlayerViewModel
             logger.LogWarning("Playback | seamless target resolution failed error={Error}", ex.GetType().Name);
             if (IsCurrentSelection(intent))
             {
-                LogSeamlessResult(primaryKind, new(MpvSeamlessSwitchStatus.Failed, MpvSeamlessSwitchReason.PreparationFailed));
+                var failure = new MpvSeamlessSwitchResult(MpvSeamlessSwitchStatus.Failed, MpvSeamlessSwitchReason.PreparationFailed);
+                LogSeamlessResult(primaryKind, failure);
+                var targetQuality = target?.Format.Quality ?? intent.Request.ResolvedVideoQuality ?? 0;
+                if (SeamlessSwitchPolicy.ShouldDeferUpgrade(failure, SeamlessSwitchAction.Reload, intent.Silent,
+                    primaryKind == MpvRelayStreamKind.Video, intent.Resolver.PlayingSelection?.Format.Quality ?? intent.PreviousQuality, targetQuality))
+                {
+                    OnAdaptiveUpgradeDeferred(intent, targetQuality, failure.Reason);
+                    return;
+                }
                 reload = true;
             }
         }
@@ -607,6 +622,7 @@ public sealed partial class PlayerViewModel
     partial void OnAdaptiveSelectionCommitted(SelectionIntent intent, int fromQuality, int toQuality);
     partial void OnAdaptiveSelectionReloading(SelectionIntent intent, int? targetQuality);
     partial void OnAdaptiveSelectionFinished(SelectionIntent intent, bool loadIssued);
+    partial void OnAdaptiveUpgradeDeferred(SelectionIntent intent, int targetQuality, MpvSeamlessSwitchReason reason);
 
     private sealed class SelectionIntent(long id, OnDemandSelectionRequest request, long version,
         MpvPlayer player, MediaSourceResolverBase resolver, bool silent)

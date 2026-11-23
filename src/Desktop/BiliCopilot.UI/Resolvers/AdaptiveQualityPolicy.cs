@@ -115,6 +115,7 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
 {
     private readonly List<TimeSpan> _cachePauses = [];
     private readonly List<(TimeSpan Start, TimeSpan End)> _bufferIntervals = [];
+    private readonly Dictionary<int, (int Attempts, TimeSpan RetryAt)> _deferredUpgrades = [];
     private AdaptiveBandwidthEstimate _currentEvidence;
     private AdaptiveBandwidthEstimate? _nodeUpgradeEvidence;
     private long _lastObservationSequence;
@@ -186,6 +187,16 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     {
         _noDecisionBefore = now + AdaptiveQualityThresholds.DiscontinuitySettle;
         ResetContinuity();
+    }
+
+    public (int Attempts, int RetryInSeconds) OnUpgradeDeferred(TimeSpan now, int targetQuality)
+    {
+        _deferredUpgrades.TryGetValue(targetQuality, out var previous);
+        var attempts = Math.Min(previous.Attempts + 1, AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget);
+        _deferredUpgrades[targetQuality] = (attempts, now + AdaptiveQualityThresholds.UpgradeRetryCooldown);
+        ClearUpgrade();
+        return (attempts, attempts < AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget
+            ? (int)AdaptiveQualityThresholds.UpgradeRetryCooldown.TotalSeconds : 0);
     }
 
     /// <summary>Count actual automatic changes, not preparations, cancellations or failed reloads.</summary>
@@ -320,6 +331,13 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         {
             ClearUpgrade();
             return Hold(AdaptiveQualityReason.None);
+        }
+
+        if (_deferredUpgrades.TryGetValue(upgrade.Quality, out var deferred)
+            && (deferred.Attempts >= AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget || now < deferred.RetryAt))
+        {
+            ClearUpgrade();
+            return Hold(AdaptiveQualityReason.UpgradePending);
         }
 
         if (_initialCorrectionPending && _switches == 0)

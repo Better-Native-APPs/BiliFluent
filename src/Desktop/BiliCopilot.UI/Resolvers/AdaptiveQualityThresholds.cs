@@ -19,6 +19,7 @@ internal static class AdaptiveQualityThresholds
     public const double RebufferDurationSeconds = 8;
     public const int MaxSwitchesPerMedia = 6;
     public const int MaxDisplaySwitchesPerMedia = 4;
+    public const int MaxUpgradeAttemptsPerTarget = 3;
     public const double DisplaySufficiencyRatio = 0.9;
     public const double SpeedChangeTolerance = 0.001;
     public const double BitsPerByte = 8;
@@ -29,6 +30,7 @@ internal static class AdaptiveQualityThresholds
     public static readonly TimeSpan EvidenceLogInterval = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan InitialUpgradeDuration = TimeSpan.FromSeconds(6);
     public static readonly TimeSpan RecoveryCooldown = TimeSpan.FromSeconds(90);
+    public static readonly TimeSpan UpgradeRetryCooldown = TimeSpan.FromSeconds(30);
     public static readonly TimeSpan RecoveryUpgradeDuration = TimeSpan.FromSeconds(15);
     public static readonly TimeSpan RebufferCountWindow = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan RebufferDurationWindow = TimeSpan.FromSeconds(30);

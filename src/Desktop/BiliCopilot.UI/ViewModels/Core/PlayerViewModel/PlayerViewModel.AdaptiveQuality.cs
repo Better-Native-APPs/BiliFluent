@@ -3,6 +3,8 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
+using Microsoft.Extensions.Logging;
+using Richasy.MpvKernel.Player.Models;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
@@ -135,6 +137,15 @@ public sealed partial class PlayerViewModel
         if (!intent.Silent || !IsCurrentPlayback(intent.Version) || fromQuality == toQuality || !_adaptiveCommittedIntents.Add(intent.Id)) return;
         _adaptiveQuality.OnSelectionCompleted(NetworkNow, fromQuality, toQuality,
             _adaptiveReload?.IntentId == intent.Id ? _adaptiveReload.Reason : _adaptiveSwitchReason);
+    }
+
+    partial void OnAdaptiveUpgradeDeferred(SelectionIntent intent, int targetQuality, MpvSeamlessSwitchReason reason)
+    {
+        if (!IsCurrentSelection(intent)) return;
+        var deferred = _adaptiveQuality.OnUpgradeDeferred(NetworkNow, targetQuality);
+        if (logger.IsEnabled(LogLevel.Information))
+            logger.LogInformation("Playback | abr upgrade-deferred to={Quality} reason={Reason} retry-in-secs={RetryInSeconds} attempts={Attempts}",
+                targetQuality, reason, deferred.RetryInSeconds, deferred.Attempts);
     }
 
     partial void OnAdaptiveSelectionReloading(SelectionIntent intent, int? targetQuality)
