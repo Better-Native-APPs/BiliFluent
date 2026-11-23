@@ -30,7 +30,9 @@ printf 'dmstall %s\n' "$(date -u +%FT%TZ)" > "$lease/owner"
 media="${DMSTALL_MEDIA:-/tmp/opencode/cpucost/media}"
 remaining=$((deadline - SECONDS))
 args=(-Root "$(wslpath -w "$root")" -Media "$(wslpath -w "$media")" -Out "$(wslpath -w "$out")" -Lease "$(wslpath -w "$lease")" -MaxSeconds "$remaining")
-args+=(-NugetPackages "$(wslpath -w "$(readlink -f "$root/../../BiliFluent/.nuget-clean")")")
+nuget="$root/.nuget-clean"
+if [[ ! -d "$nuget" ]]; then nuget="$root/../../BiliFluent/.nuget-clean"; fi
+args+=(-NugetPackages "$(wslpath -w "$(readlink -f "$nuget")")")
 if [[ -n "${DMSTALL_ASS:-}" ]]; then args+=(-Ass "$(wslpath -w "$DMSTALL_ASS")"); fi
 printf 'OUTPUT=%s\n' "$out"
 timeout --foreground --signal=TERM --kill-after=10s "${remaining}s" powershell.exe -NoProfile -ExecutionPolicy Bypass \
