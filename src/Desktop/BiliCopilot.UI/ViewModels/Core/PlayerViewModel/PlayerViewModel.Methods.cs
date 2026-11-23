@@ -220,6 +220,21 @@ public sealed partial class PlayerViewModel
                 await AwaitInitializationStepAsync(() => Client.SetHardwareDecodeAsync(HardwareDecodeType.None));
             }
 
+            var profile = SettingsToolkit.ReadMpvBuiltInProfile();
+            var adapter = await DxgiRenderAdapterQuery.GetAsync();
+            CheckMediaAdmission();
+            var renderProfile = MpvRenderProfilePolicy.Decide(profile, adapter, hasCustomConfig: !string.IsNullOrEmpty(configPath));
+            if (renderProfile.UseFast)
+            {
+                await AwaitInitializationStepAsync(() => Client.SetBuiltInProfileAsync("fast"));
+            }
+
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Playback | render-profile setting={Setting} applied={Applied} vendor=0x{Vendor:x4} dedicated-mb={DedicatedMb} reason={Reason}",
+                    profile.ToString().ToLowerInvariant(), renderProfile.UseFast ? "fast" : "default", adapter.VendorId, adapter.DedicatedMebibytes, renderProfile.Reason);
+            }
+
             if (decodeType != PreferDecodeType.Custom && string.IsNullOrEmpty(configPath))
             {
                 await AwaitInitializationStepAsync(() => Client.ConfigureHdrOutputAsync(useD3D11: decodeType != PreferDecodeType.Vulkan));
@@ -296,12 +311,6 @@ public sealed partial class PlayerViewModel
                             return;
                         }
                     }
-                }
-
-                var profile = SettingsToolkit.ReadLocalSetting(SettingNames.MpvBuiltInProfile, MpvBuiltInProfile.HighQuality);
-                if (profile != MpvBuiltInProfile.HighQuality)
-                {
-                    await AwaitInitializationStepAsync(() => Client.SetBuiltInProfileAsync(profile.ToString().ToLowerInvariant()));
                 }
 
                 var hrSeek = SettingsToolkit.ReadLocalSetting(SettingNames.HrSeek, HrSeekType.Default);
