@@ -1,0 +1,131 @@
+// Copyright (c) BiliFluent. All rights reserved.
+
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+namespace BiliFluent.Mpv.RelayCheck;
+
+internal static partial class CpuCostSmoke
+{
+    private sealed class StallProbe(CpuCostPlayer player, string directory) : IDisposable
+    {
+        private readonly ManualResetEventSlim _stop = new(false);
+        private readonly long _origin = Stopwatch.GetTimestamp();
+        private Thread? _reader;
+        private Thread? _watchdog;
+        private StallRead? _active;
+        private double _position = -1;
+        private string? _failure;
+        private bool _disposed;
+        internal List<StallRead> Reads { get; } = [];
+        internal List<StallCapture> Stalls { get; } = [];
+        internal double Position => Volatile.Read(ref _position);
+        internal string? Failure => Volatile.Read(ref _failure);
+
+        internal void Start()
+        {
+            _reader = new Thread(Read) { IsBackground = true, Name = "dmstall-20ms-probe" };
+            _watchdog = new Thread(Watch) { IsBackground = true, Name = "dmstall-inflight-dump" };
+            _watchdog.Start();
+            _reader.Start();
+        }
+
+        private void Read()
+        {
+            try
+            {
+                while (!_stop.IsSet)
+                {
+                    var drops = player.GetCounter("frame-drop-count");
+                    var read = new StallRead { Index = Reads.Count, StartedUtc = DateTimeOffset.UtcNow,
+                        WallSeconds = Stopwatch.GetElapsedTime(_origin).TotalSeconds, PreviousPosition = Position, DropsBefore = drops };
+                    read.StartedTicks = Stopwatch.GetTimestamp();
+                    Volatile.Write(ref _active, read);
+                    read.Position = player.GetNumber("time-pos");
+                    read.Milliseconds = Stopwatch.GetElapsedTime(read.StartedTicks).TotalMilliseconds;
+                    Interlocked.Exchange(ref read.Completed, 1);
+                    Volatile.Write(ref _active, null);
+                    read.DropsAfter = player.GetCounter("frame-drop-count");
+                    Reads.Add(read);
+                    if (read.Position is { } position) Volatile.Write(ref _position, position);
+                    // Fixed 20 ms start-to-start target; never burst to catch up after a stall.
+                    _stop.Wait(TimeSpan.FromMilliseconds(Math.Max(0, 20 - Stopwatch.GetElapsedTime(read.StartedTicks).TotalMilliseconds)));
+                }
+            }
+            catch (Exception ex) { Volatile.Write(ref _failure, "Probe failed: " + ex.GetType().Name); }
+        }
+
+        private void Watch()
+        {
+            while (!_stop.Wait(5))
+            {
+                var read = Volatile.Read(ref _active);
+                if (read is null || Volatile.Read(ref read.Completed) != 0 || read.CaptureAttempted
+                    || Stopwatch.GetElapsedTime(read.StartedTicks).TotalMilliseconds < 100) continue;
+                read.CaptureAttempted = true;
+                if (Stalls.Count >= 3) continue;
+                var capture = new StallCapture { ProbeIndex = read.Index, TriggerUtc = DateTimeOffset.UtcNow,
+                    TriggerElapsedMs = Stopwatch.GetElapsedTime(read.StartedTicks).TotalMilliseconds,
+                    File = "stall-" + read.Index + ".dmp" };
+                var started = Stopwatch.GetTimestamp();
+                try
+                {
+                    using var stream = new FileStream(Path.Combine(directory, capture.File), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                    // MiniDumpNormal | MiniDumpWithThreadInfo: no heap. Capture while the native read is still blocked.
+                    capture.Success = StallMiniDumpWriteDump(GetCurrentProcess(), (uint)Environment.ProcessId, stream.SafeFileHandle, 0x1000, 0, 0, 0);
+                    if (!capture.Success) capture.Error = "Win32=" + Marshal.GetLastPInvokeError();
+                    capture.Bytes = stream.Length;
+                    capture.ReadStillActiveAfterDump = Volatile.Read(ref read.Completed) == 0;
+                }
+                catch (Exception ex) { capture.Error = ex.GetType().Name; }
+                capture.WriteMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+                Stalls.Add(capture);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _stop.Set();
+            _reader?.Join();
+            _watchdog?.Join();
+            _stop.Dispose();
+        }
+    }
+
+    private sealed class StallRead
+    {
+        internal long StartedTicks;
+        internal int Completed;
+        public int Index { get; init; }
+        public DateTimeOffset StartedUtc { get; init; }
+        public double WallSeconds { get; init; }
+        public double PreviousPosition { get; init; }
+        public double? Position { get; set; }
+        public double Milliseconds { get; set; }
+        public long? DropsBefore { get; init; }
+        public long? DropsAfter { get; set; }
+        public bool CaptureAttempted { get; set; }
+    }
+
+    private sealed class StallCapture
+    {
+        public int ProbeIndex { get; init; }
+        public DateTimeOffset TriggerUtc { get; init; }
+        public double TriggerElapsedMs { get; init; }
+        public string File { get; init; } = string.Empty;
+        public bool Success { get; set; }
+        public string? Error { get; set; }
+        public double WriteMs { get; set; }
+        public long Bytes { get; set; }
+        public bool ReadStillActiveAfterDump { get; set; }
+    }
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("dbghelp.dll", EntryPoint = "MiniDumpWriteDump", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool StallMiniDumpWriteDump(nint process, uint processId, SafeFileHandle file, uint dumpType,
+        nint exception, nint userStreams, nint callback);
+}

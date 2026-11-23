@@ -25,7 +25,8 @@ internal static partial class CpuCostSmoke
         private string? _failure;
         private CacheDiagnostic? _diagnosticCache;
 
-        internal CpuCostPlayer(string dll, Settings settings, OffscreenWindow window, ThreadRoles roles)
+        internal CpuCostPlayer(string dll, Settings settings, OffscreenWindow window, ThreadRoles roles,
+            IReadOnlyDictionary<string, string>? extraOptions = null)
         {
             if (!MpvLibrary.Initialize(dll)) throw new InvalidOperationException("The requested libmpv DLL was not loaded.");
             _core = MpvCoreHandle.Create();
@@ -34,6 +35,8 @@ internal static partial class CpuCostSmoke
             try
             {
                 Configure(settings, window);
+                if (extraOptions is not null)
+                    foreach (var (name, value) in extraOptions) Check(_core.SetOptionString(name, value), "option " + name);
                 // Use the product's initialization and event loop, but select the observation list here.
                 // The public factory always registers every property; this setup-only seam avoids a library change.
                 var initialize = typeof(MpvClient).GetMethod("InitializeAsync", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -120,12 +123,13 @@ internal static partial class CpuCostSmoke
             }) Check(_core.ObserveProperty(name, format), "observe " + name);
         }
 
-        internal void Load(string video, string audio, string? ass)
+        internal void Load(string video, string audio, string? ass, bool paused = false)
         {
+            if (paused) SetPaused(true);
             Check(_core.Command(["loadfile", video, "replace", "0", "audio-file=\"" + audio + "\""]), "loadfile");
             if (ass is null) return;
             var started = Stopwatch.GetTimestamp();
-            while (GetNumber("time-pos") is null || GetFlag("core-idle") != false)
+            while (GetNumber("time-pos") is null || (paused ? GetNumber("video-params/w") is null : GetFlag("core-idle") != false))
             {
                 if (Failure is { } failure) throw new InvalidOperationException(failure);
                 if (Stopwatch.GetElapsedTime(started).TotalSeconds > 20)
@@ -150,6 +154,22 @@ internal static partial class CpuCostSmoke
             Check(_core.SetPropertyString("secondary-sid", id), "secondary-sid");
             if (GetString("secondary-sid") != id) throw new InvalidOperationException("The generated ASS was not selected as the secondary subtitle.");
         }
+
+        internal void SetPaused(bool paused) => Check(_core.SetPropertyString("pause", paused ? "yes" : "no"), "pause");
+
+        internal void SeekPaused(double position)
+        {
+            Check(_core.Command(["seek", position.ToString(CultureInfo.InvariantCulture), "absolute+exact"]), "seek");
+            var start = Stopwatch.GetTimestamp();
+            while (GetNumber("time-pos") is not { } actual || Math.Abs(actual - position) > 0.05 || GetFlag("seeking") == true)
+            {
+                if (Stopwatch.GetElapsedTime(start).TotalSeconds > 15) throw new InvalidOperationException("Paused exact seek timed out.");
+                Thread.Sleep(20);
+            }
+        }
+
+        internal void CaptureWindow(string path)
+            => Check(_core.Command(["screenshot-to-file", path, "window"]), "warmup screenshot");
 
         internal PlaybackSample Sample(long origin, PacedUpstream upstream, LoopbackMediaRelay? relay)
             => new(Stopwatch.GetElapsedTime(origin).TotalSeconds, GetNumber("time-pos"), GetNumber("demuxer-cache-duration"),
