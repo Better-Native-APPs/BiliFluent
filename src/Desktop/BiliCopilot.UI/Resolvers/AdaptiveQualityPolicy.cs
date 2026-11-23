@@ -326,15 +326,16 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         var upgradeRate = _nodeUpgradeEvidence is { } nodeEvidence
             ? nodeEvidence.IsFresh(now) ? Math.Min(estimate.BitsPerSecond, nodeEvidence.BitsPerSecond) : 0
             : estimate.BitsPerSecond;
-        var target = estimate.Source == AdaptiveBandwidthSource.None ? null : Affordable(levels, upgradeRate, sample.SelectedAudioBandwidth, speed, ratio);
+        var upgradeLevels = levels.Where(level => !_deferredUpgrades.TryGetValue(level.Quality, out var deferred)
+            || deferred.Attempts < AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget);
+        var target = estimate.Source == AdaptiveBandwidthSource.None ? null : Affordable(upgradeLevels, upgradeRate, sample.SelectedAudioBandwidth, speed, ratio);
         if (sample.PausedForCache || sample.ForwardCacheSeconds < cacheSeconds || target is not { } upgrade || upgrade.Quality <= sample.CurrentQuality)
         {
             ClearUpgrade();
             return Hold(AdaptiveQualityReason.None);
         }
 
-        if (_deferredUpgrades.TryGetValue(upgrade.Quality, out var deferred)
-            && (deferred.Attempts >= AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget || now < deferred.RetryAt))
+        if (_deferredUpgrades.TryGetValue(upgrade.Quality, out var deferred) && now < deferred.RetryAt)
         {
             ClearUpgrade();
             return Hold(AdaptiveQualityReason.UpgradePending);
