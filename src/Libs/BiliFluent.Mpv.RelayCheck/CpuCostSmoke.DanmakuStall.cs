@@ -98,10 +98,12 @@ internal static partial class CpuCostSmoke
                     Thread.Sleep(100);
                 }
                 probe.Dispose();
+                if (probe.Failure is not null) throw new InvalidOperationException(probe.Failure);
                 result.Probes = probe.Reads;
                 result.Stalls = probe.Stalls;
                 result.Threads = threads.Capture();
                 VerifyOutput(player, settings, environment);
+                CaptureEnvironment(player, window, environment);
                 window.Verify();
                 result.Environment["final-time-pos"] = Number(player.GetNumber("time-pos"));
                 result.Environment["final-cache-seconds"] = Number(player.GetNumber("demuxer-cache-duration"));

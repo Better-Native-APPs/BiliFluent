@@ -14,6 +14,8 @@ internal static partial class CpuCostSmoke
         private readonly long _origin = Stopwatch.GetTimestamp();
         private Thread? _reader;
         private Thread? _watchdog;
+        private Thread? _counter;
+        private readonly List<StallCounter> _counters = [];
         private StallRead? _active;
         private double _position = -1;
         private string? _failure;
@@ -27,7 +29,9 @@ internal static partial class CpuCostSmoke
         {
             _reader = new Thread(Read) { IsBackground = true, Name = "dmstall-20ms-probe" };
             _watchdog = new Thread(Watch) { IsBackground = true, Name = "dmstall-inflight-dump" };
+            _counter = new Thread(ReadCounters) { IsBackground = true, Name = "dmstall-side-counters" };
             _watchdog.Start();
+            _counter.Start();
             _reader.Start();
         }
 
@@ -37,20 +41,18 @@ internal static partial class CpuCostSmoke
             {
                 while (!_stop.IsSet)
                 {
-                    var drops = player.GetCounter("frame-drop-count");
                     var previousPosition = Position;
                     var sinceLoad = Stopwatch.GetElapsedTime(loadStartedTicks).TotalSeconds;
                     var read = new StallRead { Index = Reads.Count, StartedUtc = DateTimeOffset.UtcNow,
-                        WallSeconds = Stopwatch.GetElapsedTime(_origin).TotalSeconds, PreviousPosition = previousPosition, DropsBefore = drops,
+                        WallSeconds = Stopwatch.GetElapsedTime(_origin).TotalSeconds, PreviousPosition = previousPosition,
                         SecondsSinceLoad = sinceLoad, Phase = previousPosition < 5 || sinceLoad < 5 ? "startup" : "steady" };
                     read.StartedTicks = Stopwatch.GetTimestamp();
                     Volatile.Write(ref _active, read);
                     read.Position = player.GetNumber("time-pos");
-                    read.Milliseconds = Stopwatch.GetElapsedTime(read.StartedTicks).TotalMilliseconds;
+                    read.EndedTicks = Stopwatch.GetTimestamp();
+                    read.Milliseconds = Stopwatch.GetElapsedTime(read.StartedTicks, read.EndedTicks).TotalMilliseconds;
                     Interlocked.Exchange(ref read.Completed, 1);
                     Volatile.Write(ref _active, null);
-                    read.DropsAfter = player.GetCounter("frame-drop-count");
-                    if (read.Milliseconds >= 100) read.CacheSecondsAfter = player.GetNumber("demuxer-cache-duration");
                     Reads.Add(read);
                     if (read.Position is { } position) Volatile.Write(ref _position, position);
                     // Fixed 20 ms start-to-start target; never burst to catch up after a stall.
@@ -58,6 +60,23 @@ internal static partial class CpuCostSmoke
                 }
             }
             catch (Exception ex) { Volatile.Write(ref _failure, "Probe failed: " + ex.GetType().Name); }
+        }
+
+        private void ReadCounter()
+        {
+            var started = Stopwatch.GetTimestamp();
+            var drops = player.GetCounter("frame-drop-count");
+            var cache = player.GetNumber("demuxer-cache-duration");
+            _counters.Add(new(started, Stopwatch.GetTimestamp(), drops, cache));
+        }
+
+        private void ReadCounters()
+        {
+            try
+            {
+                do { ReadCounter(); } while (!_stop.Wait(20));
+            }
+            catch (Exception ex) { Volatile.Write(ref _failure, "Counter probe failed: " + ex.GetType().Name); }
         }
 
         private void Watch()
@@ -95,6 +114,20 @@ internal static partial class CpuCostSmoke
             _stop.Set();
             _reader?.Join();
             _watchdog?.Join();
+            _counter?.Join();
+            // Counters must never run on the timed reader: an untimed call could swallow the entire core stall.
+            if (Failure is null) ReadCounter();
+            foreach (var read in Reads)
+            {
+                var before = _counters.LastOrDefault(point => point.EndedTicks <= read.StartedTicks);
+                var after = _counters.FirstOrDefault(point => point.StartedTicks >= read.EndedTicks);
+                read.DropsBefore = before?.Drops;
+                read.DropsAfter = after?.Drops;
+                read.DropsBeforeWallSeconds = before is null ? null : Stopwatch.GetElapsedTime(_origin, before.EndedTicks).TotalSeconds;
+                read.DropsAfterWallSeconds = after is null ? null : Stopwatch.GetElapsedTime(_origin, after.EndedTicks).TotalSeconds;
+                read.CacheSecondsBefore = before?.CacheSeconds;
+                read.CacheSecondsAfter = after?.CacheSeconds;
+            }
             _stop.Dispose();
         }
     }
@@ -102,6 +135,7 @@ internal static partial class CpuCostSmoke
     private sealed class StallRead
     {
         internal long StartedTicks;
+        internal long EndedTicks;
         internal int Completed;
         public int Index { get; init; }
         public DateTimeOffset StartedUtc { get; init; }
@@ -111,11 +145,16 @@ internal static partial class CpuCostSmoke
         public double PreviousPosition { get; init; }
         public double? Position { get; set; }
         public double Milliseconds { get; set; }
-        public long? DropsBefore { get; init; }
+        public long? DropsBefore { get; set; }
         public long? DropsAfter { get; set; }
+        public double? DropsBeforeWallSeconds { get; set; }
+        public double? DropsAfterWallSeconds { get; set; }
+        public double? CacheSecondsBefore { get; set; }
         public double? CacheSecondsAfter { get; set; }
         public bool CaptureAttempted { get; set; }
     }
+
+    private sealed record StallCounter(long StartedTicks, long EndedTicks, long? Drops, double? CacheSeconds);
 
     private sealed class StallCapture
     {

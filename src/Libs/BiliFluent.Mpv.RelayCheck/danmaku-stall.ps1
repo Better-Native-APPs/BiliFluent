@@ -39,6 +39,7 @@ function Summary {
     $lines = @('# 弹幕停顿测量', '', "TerminalServerSession=$terminalServer；console-session=$consoleSession；process-session=$processSession；独占锁=是；总时限=$MaxSeconds 秒。", '',
         '探针：独立线程每 20 ms 同步读取 time-pos；阈值 100 ms；起播段（读取前位置 <5 秒或装载后墙时 <5 秒）只记数，之后为稳态段。',
         '结论、触发率和转储只看稳态段；watchdog 每 5 ms 检查进行中的稳态读取，每遍最多 3 份转储。',
+        '丢帧/缓存使用独立旁路线程采样，前后值附采样墙时；计时线程不做其他同步属性调用，避免先吞掉阻塞。',
         '读取耗时包含转储干扰，TriggerElapsedMs 是转储前已阻塞的时间；栈是否命中真实阻塞须结合日志确认。',
         'baseline/none/warmup/font 轮流交替；字体相关选项保持默认。warmup 在同一 ASS 的 61 秒附加字形事件，暂停渲染截图后精确跳回 0 秒。',
         '未设置缓存选项臂：未确认有不改变外观且适用于副 ASS 轨的缓存选项。', '',
