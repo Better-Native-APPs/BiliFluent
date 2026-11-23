@@ -66,7 +66,15 @@ public sealed partial class MpvPlayer
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 CheckSeamlessContinuity(operation, out position);
-                first = operation.Kind == MpvRelayStreamKind.Video ? FindSeamlessVideoFragment(index, position, speed) : index.FragmentAt(position);
+                var throughput = relay.GetStatistics(operation.PrefetchKey)?.ThroughputObservation?.BytesPerSecond
+                    ?? GetSelectedRelayStatistics(MpvRelayStreamKind.Video)?.ThroughputObservation?.BytesPerSecond;
+                first = operation.Kind == MpvRelayStreamKind.Video
+                    ? FindSeamlessVideoFragment(index, position, speed, throughput, head.LongLength,
+                        (SeamlessPreparationTimeout - preparation.Elapsed).TotalSeconds)
+                    : index.FragmentAt(position);
+                if (first < 0 && throughput is > 0 && double.IsFinite(throughput.Value)
+                    && FindSeamlessVideoFragment(index, position, speed) >= 0)
+                    return new(MpvSeamlessSwitchStatus.Failed, MpvSeamlessSwitchReason.MissedBoundary, Preparation: preparation.Elapsed);
                 if (first < 0) return new(MpvSeamlessSwitchStatus.NotSupported, MpvSeamlessSwitchReason.NoKeyFrame, Preparation: preparation.Elapsed);
                 count = Math.Min(operation.Kind == MpvRelayStreamKind.Video ? 2 : 3, index.Fragments.Count - first);
                 var fragmentRange = new DashByteRange(index.Fragments[first].Offset, index.Fragments[first + count - 1].EndOffset - 1);

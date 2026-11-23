@@ -10,12 +10,27 @@ public sealed partial class MpvPlayer
 {
     private static double SeamlessVideoLead(double speed) => speed <= 1 ? speed : 1 + (1.5 * (speed - 1));
 
-    private static int FindSeamlessVideoFragment(DashIndex index, double position, double speed)
+    internal static int FindSeamlessVideoFragment(DashIndex index, double position, double speed,
+        double? bytesPerSecond = null, long headBytes = 0, double preparationSeconds = 20)
     {
         var minimum = position + SeamlessVideoLead(speed);
+        var estimated = bytesPerSecond is > 0 && double.IsFinite(bytesPerSecond.Value);
         for (var i = index.FragmentAt(minimum); i < index.Fragments.Count; i++)
         {
-            if (index.Fragments[i].Time >= minimum && index.Fragments[i].StartsWithKeyFrame) return i;
+            var fragment = index.Fragments[i];
+            if (estimated && fragment.Time > position + (15 * speed)) break;
+            if (fragment.Time < minimum || !fragment.StartsWithKeyFrame) continue;
+            if (estimated)
+            {
+                // Preparation fetches two fragments, not just the boundary's first fragment.
+                // Include the head conservatively, and convert transfer wall time to media time.
+                var last = index.Fragments[Math.Min(i + 1, index.Fragments.Count - 1)];
+                var transferSeconds = (headBytes + last.EndOffset - fragment.Offset) / bytesPerSecond!.Value * 1.5;
+                if (transferSeconds + (SeamlessVideoLead(speed) / speed) > preparationSeconds
+                    || fragment.Time < minimum + (transferSeconds * speed)) continue;
+            }
+
+            return i;
         }
 
         return -1;
