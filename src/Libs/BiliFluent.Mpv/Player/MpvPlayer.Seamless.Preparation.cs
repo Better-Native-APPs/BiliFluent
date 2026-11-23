@@ -66,12 +66,26 @@ public sealed partial class MpvPlayer
             for (var attempt = 0; attempt < 3; attempt++)
             {
                 CheckSeamlessContinuity(operation, out position);
-                var throughput = relay.GetStatistics(operation.PrefetchKey)?.ThroughputObservation?.BytesPerSecond
-                    ?? GetSelectedRelayStatistics(MpvRelayStreamKind.Video)?.ThroughputObservation?.BytesPerSecond;
+                var throughput = EstimateSeamlessThroughput(relay.GetStatistics(operation.PrefetchKey)?.ThroughputObservation,
+                    GetSelectedRelayStatistics(MpvRelayStreamKind.Video)?.ThroughputObservation, DateTimeOffset.UtcNow);
                 first = operation.Kind == MpvRelayStreamKind.Video
                     ? FindSeamlessVideoFragment(index, position, speed, throughput, head.LongLength,
                         (SeamlessPreparationTimeout - preparation.Elapsed).TotalSeconds)
                     : index.FragmentAt(position);
+                if (operation.Kind == MpvRelayStreamKind.Video && _logger.IsEnabled(LogLevel.Debug))
+                {
+                    var candidate = first >= 0 ? first : FindSeamlessVideoFragment(index, position, speed);
+                    if (candidate >= 0)
+                    {
+                        var fragment = index.Fragments[candidate];
+                        var last = index.Fragments[Math.Min(candidate + 1, index.Fragments.Count - 1)];
+                        var fragmentBytes = last.EndOffset - fragment.Offset;
+                        var lead = SeamlessVideoLead(speed) + (throughput is { } rate
+                            ? (head.LongLength + fragmentBytes) / rate * 1.5 * speed : 0);
+                        _logger.LogDebug("Mpv | seamless lead est-kbps={EstimateKbps:F0} fragment-bytes={FragmentBytes} head-bytes={HeadBytes} lead-secs={LeadSeconds:F3} boundary-secs={BoundarySeconds:F3} selected={Selected}",
+                            throughput.GetValueOrDefault() * 8 / 1000, fragmentBytes, head.LongLength, lead, fragment.Time, first >= 0);
+                    }
+                }
                 if (first < 0 && throughput is > 0 && double.IsFinite(throughput.Value)
                     && FindSeamlessVideoFragment(index, position, speed) >= 0)
                     return new(MpvSeamlessSwitchStatus.Failed, MpvSeamlessSwitchReason.MissedBoundary, Preparation: preparation.Elapsed);

@@ -3,12 +3,27 @@
 using System.Diagnostics;
 using Richasy.MpvKernel.Dash;
 using Richasy.MpvKernel.Player.Models;
+using Richasy.MpvKernel.Relay;
 
 namespace Richasy.MpvKernel.Player;
 
 public sealed partial class MpvPlayer
 {
     private static double SeamlessVideoLead(double speed) => speed <= 1 ? speed : 1 + (1.5 * (speed - 1));
+
+    internal static double? EstimateSeamlessThroughput(RelayThroughputObservation? prefetch,
+        RelayThroughputObservation? current, DateTimeOffset now)
+    {
+        static double? FreshRate(RelayThroughputObservation? observation, DateTimeOffset now)
+            => observation is { BytesPerSecond: > 0 } && double.IsFinite(observation.BytesPerSecond)
+                && now >= observation.UpdatedAt && now - observation.UpdatedAt <= TimeSpan.FromSeconds(30)
+                    ? observation.BytesPerSecond : null;
+
+        var prefetchRate = FreshRate(prefetch, now);
+        var currentRate = FreshRate(current, now);
+        // Either observation can be a short transfer's lower bound, not the network's ceiling.
+        return prefetchRate is { } first && currentRate is { } second ? Math.Max(first, second) : prefetchRate ?? currentRate;
+    }
 
     internal static int FindSeamlessVideoFragment(DashIndex index, double position, double speed,
         double? bytesPerSecond = null, long headBytes = 0, double preparationSeconds = 20)

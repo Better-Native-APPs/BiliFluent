@@ -3,6 +3,7 @@
 using System.Buffers.Binary;
 using Richasy.MpvKernel.Dash;
 using Richasy.MpvKernel.Player;
+using Richasy.MpvKernel.Relay;
 
 namespace BiliFluent.Mpv.RelayCheck;
 
@@ -31,6 +32,40 @@ internal static class SeamlessTimingChecks
             MpvPlayer.FindSeamlessVideoFragment(index, 19, 1, 10_000_000));
         report.Equal("seamless lead: end of media has no future boundary", -1,
             MpvPlayer.FindSeamlessVideoFragment(index, 22, 1, 10_000_000));
+        CheckThroughputEstimates(report, index);
+    }
+
+    private static void CheckThroughputEstimates(Report report, DashIndex index)
+    {
+        var now = new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.Zero);
+        RelayThroughputObservation Observation(double rate, double age = 0, bool networkLimited = true)
+            => new(rate, 2 * 1024 * 1024, TimeSpan.FromMilliseconds(50), TimeSpan.Zero,
+                networkLimited, 1, now - TimeSpan.FromSeconds(age));
+        double? Estimate(RelayThroughputObservation? prefetch, RelayThroughputObservation? current)
+            => MpvPlayer.EstimateSeamlessThroughput(prefetch, current, now);
+
+        report.Equal<double?>("seamless estimate: no observations", null, Estimate(null, null));
+        report.Equal<double?>("seamless estimate: fresh prefetch alone", 2_000_000, Estimate(Observation(2_000_000), null));
+        report.Equal<double?>("seamless estimate: fresh current alone", 3_000_000, Estimate(null, Observation(3_000_000)));
+        report.Equal<double?>("seamless estimate: exactly thirty seconds stays fresh", 2_000_000, Estimate(Observation(2_000_000, 30), null));
+        report.Equal<double?>("seamless estimate: beyond thirty seconds is stale", null, Estimate(Observation(2_000_000, 30.000001), null));
+        report.Equal<double?>("seamless estimate: stale current is ignored", null, Estimate(null, Observation(2_000_000, 31)));
+        report.Equal<double?>("seamless estimate: two stale readings give no estimate", null, Estimate(Observation(2_000_000, 31), Observation(3_000_000, 60)));
+        report.Equal<double?>("seamless estimate: future timestamp is ignored", null, Estimate(Observation(2_000_000, -1), null));
+        report.Equal<double?>("seamless estimate: fresh current replaces stale prefetch", 3_000_000, Estimate(Observation(20_000_000, 31), Observation(3_000_000)));
+        report.Equal<double?>("seamless estimate: fresh prefetch replaces stale current", 2_000_000, Estimate(Observation(2_000_000), Observation(30_000_000, 31)));
+        report.Equal<double?>("seamless estimate: larger current wins", 30_000_000, Estimate(Observation(2_000_000), Observation(30_000_000)));
+        report.Equal<double?>("seamless estimate: larger prefetch wins", 20_000_000, Estimate(Observation(20_000_000), Observation(3_000_000)));
+        report.Equal<double?>("seamless estimate: higher floor beats short network-limited reading", 30_000_000,
+            Estimate(Observation(2_000_000), Observation(30_000_000, networkLimited: false)));
+        report.Equal<double?>("seamless estimate: higher prefetch floor remains usable", 20_000_000,
+            Estimate(Observation(20_000_000, networkLimited: false), Observation(3_000_000)));
+        foreach (var invalid in new[] { 0d, -1d, double.NaN, double.PositiveInfinity })
+            report.Equal<double?>("seamless estimate: invalid rate cannot mask valid alternative", 3_000_000,
+                Estimate(Observation(invalid), Observation(3_000_000)));
+        report.Equal("seamless estimate: stale low rate restores original fixed lead", 1, Find(index, Estimate(Observation(1, 31), null)));
+        report.Equal("seamless estimate: larger fresh evidence avoids false missed boundary", 1,
+            Find(index, Estimate(Observation(1), Observation(30_000_000))));
     }
 
     private static int Find(DashIndex index, double? rate = null, long headBytes = 0, double speed = 1, double preparationSeconds = 20)
