@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Richasy.MpvKernel.Relay;
 using static BiliFluent.Mpv.RelayCheck.PlaybackSmokeSupport;
 
@@ -58,6 +59,7 @@ internal static partial class CpuCostSmoke
                 using var threads = new ThreadCpuSampler(roles);
                 var video = relay.Register("cpu-video", new() { Upstreams = [new(upstream.VideoUrl, "synthetic-video")] });
                 var audio = relay.Register("cpu-audio", new() { Upstreams = [new(upstream.AudioUrl, "synthetic-audio")] });
+                var loadStartedTicks = Stopwatch.GetTimestamp();
                 player.Load(video, audio, arm == "none" ? null : storage.File, paused: true);
                 var loadStart = Stopwatch.GetTimestamp();
                 while (player.GetNumber("video-params/w") is null)
@@ -82,7 +84,7 @@ internal static partial class CpuCostSmoke
                 result.FontOptions = StallFontOptions
                     .ToDictionary(name => name, name => player.GetString("options/" + name), StringComparer.Ordinal);
                 // Font provider and directory are deliberately not set in any arm.
-                using var activeProbe = new StallProbe(player, directory);
+                using var activeProbe = new StallProbe(player, directory, loadStartedTicks);
                 probe = activeProbe;
                 probe.Start();
                 player.SetPaused(false);
@@ -135,9 +137,11 @@ internal static partial class CpuCostSmoke
         // Keep the same ASS decoder/renderer and font/glyph cache across the paused seek back to zero.
         // The extra event is beyond the measured interval, so measured frames are unchanged.
         var characters = ass.Where(character => character is >= '\u4e00' and <= '\u9fff').Distinct().Order().ToArray();
+        var sizes = Regex.Matches(ass, @"\\fs([0-9.]+)").Select(match => match.Groups[1].Value).Distinct(StringComparer.Ordinal).ToArray();
         var builder = new StringBuilder(ass.TrimEnd()).AppendLine();
-        foreach (var chunk in characters.Chunk(60))
-            builder.Append("Dialogue: 0,0:01:01.00,0:01:03.00,Danmaku,,0,0,0,,{\\an7\\pos(0,0)\\fs30}").Append(chunk).AppendLine();
+        foreach (var size in sizes)
+            foreach (var chunk in characters.Chunk(60))
+                builder.Append("Dialogue: 0,0:01:01.00,0:01:03.00,Danmaku,,0,0,0,,{\\an7\\pos(0,0)\\fs").Append(size).Append('}').Append(chunk).AppendLine();
         return builder.ToString();
     }
 

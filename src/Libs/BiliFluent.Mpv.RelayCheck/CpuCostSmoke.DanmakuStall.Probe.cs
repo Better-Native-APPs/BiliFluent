@@ -8,7 +8,7 @@ namespace BiliFluent.Mpv.RelayCheck;
 
 internal static partial class CpuCostSmoke
 {
-    private sealed class StallProbe(CpuCostPlayer player, string directory) : IDisposable
+    private sealed class StallProbe(CpuCostPlayer player, string directory, long loadStartedTicks) : IDisposable
     {
         private readonly ManualResetEventSlim _stop = new(false);
         private readonly long _origin = Stopwatch.GetTimestamp();
@@ -38,8 +38,11 @@ internal static partial class CpuCostSmoke
                 while (!_stop.IsSet)
                 {
                     var drops = player.GetCounter("frame-drop-count");
+                    var previousPosition = Position;
+                    var sinceLoad = Stopwatch.GetElapsedTime(loadStartedTicks).TotalSeconds;
                     var read = new StallRead { Index = Reads.Count, StartedUtc = DateTimeOffset.UtcNow,
-                        WallSeconds = Stopwatch.GetElapsedTime(_origin).TotalSeconds, PreviousPosition = Position, DropsBefore = drops };
+                        WallSeconds = Stopwatch.GetElapsedTime(_origin).TotalSeconds, PreviousPosition = previousPosition, DropsBefore = drops,
+                        SecondsSinceLoad = sinceLoad, Phase = previousPosition < 5 || sinceLoad < 5 ? "startup" : "steady" };
                     read.StartedTicks = Stopwatch.GetTimestamp();
                     Volatile.Write(ref _active, read);
                     read.Position = player.GetNumber("time-pos");
@@ -47,6 +50,7 @@ internal static partial class CpuCostSmoke
                     Interlocked.Exchange(ref read.Completed, 1);
                     Volatile.Write(ref _active, null);
                     read.DropsAfter = player.GetCounter("frame-drop-count");
+                    if (read.Milliseconds >= 100) read.CacheSecondsAfter = player.GetNumber("demuxer-cache-duration");
                     Reads.Add(read);
                     if (read.Position is { } position) Volatile.Write(ref _position, position);
                     // Fixed 20 ms start-to-start target; never burst to catch up after a stall.
@@ -61,7 +65,7 @@ internal static partial class CpuCostSmoke
             while (!_stop.Wait(5))
             {
                 var read = Volatile.Read(ref _active);
-                if (read is null || Volatile.Read(ref read.Completed) != 0 || read.CaptureAttempted
+                if (read is null || read.Phase != "steady" || Volatile.Read(ref read.Completed) != 0 || read.CaptureAttempted
                     || Stopwatch.GetElapsedTime(read.StartedTicks).TotalMilliseconds < 100) continue;
                 read.CaptureAttempted = true;
                 if (Stalls.Count >= 3) continue;
@@ -102,11 +106,14 @@ internal static partial class CpuCostSmoke
         public int Index { get; init; }
         public DateTimeOffset StartedUtc { get; init; }
         public double WallSeconds { get; init; }
+        public double SecondsSinceLoad { get; init; }
+        public string Phase { get; init; } = string.Empty;
         public double PreviousPosition { get; init; }
         public double? Position { get; set; }
         public double Milliseconds { get; set; }
         public long? DropsBefore { get; init; }
         public long? DropsAfter { get; set; }
+        public double? CacheSecondsAfter { get; set; }
         public bool CaptureAttempted { get; set; }
     }
 
