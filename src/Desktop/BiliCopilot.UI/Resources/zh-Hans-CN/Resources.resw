@@ -1566,6 +1566,12 @@
   <data name="BuiltInProfileSwitch" xml:space="preserve">
     <value>内置配置切换</value>
   </data>
+  <data name="MpvAutoProfileFast" xml:space="preserve">
+    <value>自动（当前使用快速配置）</value>
+  </data>
+  <data name="MpvAutoProfileHighQuality" xml:space="preserve">
+    <value>自动（当前使用高质量配置）</value>
+  </data>
   <data name="Fast" xml:space="preserve">
     <value>快速</value>
   </data>

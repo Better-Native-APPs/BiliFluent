@@ -79,7 +79,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         StepBackwardSecond = SettingsToolkit.ReadLocalSetting(SettingNames.StepBackwardSecond, 10d);
         StepForwardSecond = SettingsToolkit.ReadLocalSetting(SettingNames.StepForwardSecond, 30d);
         PreferAudioChannelLayout = SettingsToolkit.ReadLocalSetting(SettingNames.PreferAudioChannelLayout, Richasy.MpvKernel.Core.Enums.AudioChannelLayoutType.Auto);
-        MpvBuiltInProfile = SettingsToolkit.ReadLocalSetting(SettingNames.MpvBuiltInProfile, MpvBuiltInProfile.HighQuality);
+        MpvBuiltInProfile = SettingsToolkit.ReadMpvBuiltInProfile();
         UseIntegrationWhenSinglePlayWindow = SettingsToolkit.ReadLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, true);
         MaxCacheSize = SettingsToolkit.ReadLocalSetting(SettingNames.MaxCacheSize, 64d); // Default to 64 MiB
         MaxBackCacheSize = SettingsToolkit.ReadLocalSetting(SettingNames.MaxBackCacheSize, Resolvers.PlaybackNetworkPolicy.DefaultBackCacheMebibytes);
@@ -381,7 +381,12 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         => SettingsToolkit.WriteLocalSetting(SettingNames.MaxCacheSeconds, value);
 
     partial void OnMpvBuiltInProfileChanged(MpvBuiltInProfile value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.MpvBuiltInProfile, value);
+    {
+        if (_isInitialized)
+        {
+            SettingsToolkit.WriteLocalSetting(SettingNames.MpvBuiltInProfile, value);
+        }
+    }
 
     partial void OnHrSeekChanged(HrSeekType value)
         => SettingsToolkit.WriteLocalSetting(SettingNames.HrSeek, value);

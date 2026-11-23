@@ -15,6 +15,15 @@
   <data name="AppName" xml:space="preserve">
     <value>BiliFluent</value>
   </data>
+  <data name="Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="MpvAutoProfileFast" xml:space="preserve">
+    <value>Auto (currently using the fast profile)</value>
+  </data>
+  <data name="MpvAutoProfileHighQuality" xml:space="preserve">
+    <value>Auto (currently using the high-quality profile)</value>
+  </data>
   <data name="AboutDerivativeNotice" xml:space="preserve">
     <value>BiliFluent is derived from Richasy's 哔哩助理 (Bili Copilot) and licensed under GPL-3.0.</value>
   </data>

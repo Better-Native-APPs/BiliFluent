@@ -46,6 +46,29 @@ internal sealed class SettingsToolkit : SharedSettingsToolkit
     public static bool IsSettingKeyExist(SettingNames settingName)
         => GlobalDependencies.Services.GetRequiredService<ISettingsToolkit>().IsSettingKeyExist(settingName.ToString());
 
+    // Older versions persisted HighQuality even without an explicit user selection.
+    internal static MpvBuiltInProfile ReadMpvBuiltInProfile()
+    {
+        lock (_mpvProfileMigrationLock)
+        {
+            var profile = ReadLocalSetting(SettingNames.MpvBuiltInProfile, MpvBuiltInProfile.Auto);
+            if (!ReadLocalSetting(SettingNames.MpvBuiltInProfileAutoMigrated, false))
+            {
+                if (profile == MpvBuiltInProfile.HighQuality)
+                {
+                    profile = MpvBuiltInProfile.Auto;
+                    WriteLocalSetting(SettingNames.MpvBuiltInProfile, profile);
+                }
+
+                WriteLocalSetting(SettingNames.MpvBuiltInProfileAutoMigrated, true);
+            }
+
+            return profile;
+        }
+    }
+
+    private static readonly object _mpvProfileMigrationLock = new();
+
     protected override Microsoft.Windows.Storage.ApplicationDataContainer GetSettingContainer()
     {
         if (_settingContainer != null)
