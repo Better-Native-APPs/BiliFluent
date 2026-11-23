@@ -115,6 +115,7 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
 {
     private readonly List<TimeSpan> _cachePauses = [];
     private readonly List<(TimeSpan Start, TimeSpan End)> _bufferIntervals = [];
+    private readonly Dictionary<int, (int Attempts, TimeSpan RetryAt)> _deferredUpgrades = [];
     private AdaptiveBandwidthEstimate _currentEvidence;
     private AdaptiveBandwidthEstimate? _nodeUpgradeEvidence;
     private long _lastObservationSequence;
@@ -186,6 +187,16 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     {
         _noDecisionBefore = now + AdaptiveQualityThresholds.DiscontinuitySettle;
         ResetContinuity();
+    }
+
+    public (int Attempts, int RetryInSeconds) OnUpgradeDeferred(TimeSpan now, int targetQuality)
+    {
+        _deferredUpgrades.TryGetValue(targetQuality, out var previous);
+        var attempts = Math.Min(previous.Attempts + 1, AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget);
+        _deferredUpgrades[targetQuality] = (attempts, now + AdaptiveQualityThresholds.UpgradeRetryCooldown);
+        ClearUpgrade();
+        return (attempts, attempts < AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget
+            ? (int)AdaptiveQualityThresholds.UpgradeRetryCooldown.TotalSeconds : 0);
     }
 
     /// <summary>Count actual automatic changes, not preparations, cancellations or failed reloads.</summary>
@@ -315,11 +326,19 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         var upgradeRate = _nodeUpgradeEvidence is { } nodeEvidence
             ? nodeEvidence.IsFresh(now) ? Math.Min(estimate.BitsPerSecond, nodeEvidence.BitsPerSecond) : 0
             : estimate.BitsPerSecond;
-        var target = estimate.Source == AdaptiveBandwidthSource.None ? null : Affordable(levels, upgradeRate, sample.SelectedAudioBandwidth, speed, ratio);
+        var upgradeLevels = levels.Where(level => !_deferredUpgrades.TryGetValue(level.Quality, out var deferred)
+            || deferred.Attempts < AdaptiveQualityThresholds.MaxUpgradeAttemptsPerTarget);
+        var target = estimate.Source == AdaptiveBandwidthSource.None ? null : Affordable(upgradeLevels, upgradeRate, sample.SelectedAudioBandwidth, speed, ratio);
         if (sample.PausedForCache || sample.ForwardCacheSeconds < cacheSeconds || target is not { } upgrade || upgrade.Quality <= sample.CurrentQuality)
         {
             ClearUpgrade();
             return Hold(AdaptiveQualityReason.None);
+        }
+
+        if (_deferredUpgrades.TryGetValue(upgrade.Quality, out var deferred) && now < deferred.RetryAt)
+        {
+            ClearUpgrade();
+            return Hold(AdaptiveQualityReason.UpgradePending);
         }
 
         if (_initialCorrectionPending && _switches == 0)

@@ -35,6 +35,7 @@ internal static class Program
             case "all":
                 UnitChecks.Run(report);
                 DashChecks.Run(report);
+                SeamlessTimingChecks.Run(report);
                 await RelayChecks.RunAsync(report);
                 await MemoryRelayChecks.RunAsync(report);
                 await DisposeChecks.RunAsync(report);

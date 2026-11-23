@@ -20,6 +20,11 @@ internal static class SeamlessSwitchPolicy
     public static bool CanAttempt(bool onDemand, bool initialized, bool playing, bool paused, bool relayed, bool described)
         => onDemand && initialized && playing && !paused && relayed && described;
 
+    public static bool ShouldDeferUpgrade(MpvSeamlessSwitchResult result, SeamlessSwitchAction action,
+        bool silent, bool video, int fromQuality, int toQuality)
+        => action == SeamlessSwitchAction.Reload && result.Status == MpvSeamlessSwitchStatus.Failed
+            && silent && video && toQuality > fromQuality;
+
     public static SeamlessSwitchAction Decide(MpvSeamlessSwitchResult result, bool video, int retries,
         bool latest, bool sameFile, bool stablePlayback)
     {
