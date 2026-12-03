@@ -316,7 +316,7 @@ public sealed partial class PlayerViewModel
                 var hrSeek = SettingsToolkit.ReadLocalSetting(SettingNames.HrSeek, HrSeekType.Default);
                 if (CanSeek) await AwaitInitializationStepAsync(() => Client.SetHrSeekAsync(hrSeek));
 
-                MaxVolume = SettingsToolkit.ReadLocalSetting(SettingNames.MaxVolume, 100d);
+                MaxVolume = PlayerVolumePolicy.GetMaximum(SettingsToolkit.ReadLocalSetting(SettingNames.MaxVolume, PlayerVolumePolicy.DefaultVolume));
                 await AwaitInitializationStepAsync(() => Client.SetMaxVolumeAsync(Convert.ToInt32(MaxVolume)));
 
                 var audioExclusive = SettingsToolkit.ReadLocalSetting(SettingNames.AudioExclusiveEnabled, false);
@@ -325,7 +325,7 @@ public sealed partial class PlayerViewModel
             else
             {
                 // 直播不套用点播的解码与缓存偏好，但音量上限仍按用户设置；上限留在 0 时音量滑块、快捷键与手势都调不动.
-                MaxVolume = SettingsToolkit.ReadLocalSetting(SettingNames.MaxVolume, 100d);
+                MaxVolume = PlayerVolumePolicy.GetMaximum(SettingsToolkit.ReadLocalSetting(SettingNames.MaxVolume, PlayerVolumePolicy.DefaultVolume));
                 await AwaitInitializationStepAsync(() => Client.SetMaxVolumeAsync(Convert.ToInt32(MaxVolume)));
             }
 
@@ -876,8 +876,8 @@ public sealed partial class PlayerViewModel
                 IsVolumeChanging = false;
             }
 
-            CurrentVolume = Player.Volume;
-            SettingsToolkit.WriteLocalSetting(SettingNames.PlayerVolume, Player.Volume);
+            CurrentVolume = PlayerVolumePolicy.Clamp(Player.Volume, MaxVolume);
+            // Persist successful user commands only, never startup transitions or delayed native echoes.
         }
         else if (e.PropertyName == nameof(Player.PlaybackRate) && Player.IsPlaybackInitialized)
         {

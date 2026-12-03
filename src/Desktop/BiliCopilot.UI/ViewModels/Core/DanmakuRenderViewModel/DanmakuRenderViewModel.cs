@@ -14,11 +14,14 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
     internal const string DefaultDanmakuFontFamily = "Microsoft YaHei UI";
     private const string LegacyDefaultDanmakuFontFamily = "Segoe UI";
     private const string HoverActionsSettingKey = "IsDanmakuHoverActionsEnabled";
+    private bool _isInitializingVisibility = true;
 
     internal int Position => _position;
 
     public DanmakuRenderViewModel()
     {
+        IsShowDanmaku = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsShowDanmaku, true);
+
         // The old view model persisted its Win2D default on startup, so switch once to the mpv renderer.
         if (!SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuRendererMpvMigrated, false))
         {
@@ -41,6 +44,7 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
         Renderer = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, DanmakuRendererType.Mpv);
         DanmakuFontFamily = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuFontFamily, DefaultDanmakuFontFamily);
         IsHoverActionsEnabled = this.Get<ISettingsToolkit>().ReadLocalSetting(HoverActionsSettingKey, true);
+        _isInitializingVisibility = false;
     }
 
     public void Initialize(IList<DanmakuInformation> danmakus)
@@ -178,6 +182,7 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
 
     partial void OnIsShowDanmakuChanged(bool value)
     {
+        if (_isInitializingVisibility) return;
         if (value)
         {
             Redraw();
