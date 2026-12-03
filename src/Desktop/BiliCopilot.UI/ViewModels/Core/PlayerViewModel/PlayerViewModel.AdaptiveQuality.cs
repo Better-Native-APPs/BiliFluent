@@ -22,6 +22,9 @@ public sealed partial class PlayerViewModel
     private AdaptiveReload? _adaptiveReload;
     private Task _adaptiveSwitchWork = Task.CompletedTask;
     private AdaptiveQualityReason _adaptiveSwitchReason;
+    private AdaptiveDeviceWindow _adaptiveDeviceWindow = new();
+    private AdaptiveDeviceVerdict? _adaptiveDeviceVerdict;
+    private volatile bool _adaptiveWindowMinimized = false;
 
     partial void ResetAdaptiveQuality()
     {
@@ -37,12 +40,15 @@ public sealed partial class PlayerViewModel
         _adaptiveReload = null;
         _adaptiveSwitchWork = Task.CompletedTask;
         _adaptiveSwitchReason = AdaptiveQualityReason.None;
+        _adaptiveDeviceWindow = new();
+        _adaptiveDeviceVerdict = null;
         ResetAdaptiveCaps();
     }
 
     partial void OnAdaptiveSeek(TimeSpan now)
     {
         _adaptiveQuality.OnDiscontinuity(now);
+        _adaptiveDeviceWindow.OnDiscontinuity(now);
     }
 
     partial void PrepareAdaptiveSelection(ref OnDemandSelectionRequest request, bool silent)
@@ -101,6 +107,24 @@ public sealed partial class PlayerViewModel
         var candidates = adaptive.GetAdaptiveCandidates();
         var cap = adaptive.AutomaticCapProvider?.Invoke(candidates, speed, false) ?? default;
         var decision = _adaptiveQuality.OnSample(now, observation, candidates, cap);
+        var deviceSample = new AdaptiveDeviceSample(raw.DeviceReading, speed, sample.CacheSeconds,
+            Playing: !raw.CoreIdle && !reloading, Paused: raw.UserPaused, Seeking: raw.Seeking,
+            PausedForCache: raw.PausedForCache || sample.PausedForCache, Switching: switching, Reloading: reloading,
+            Minimized: _adaptiveWindowMinimized);
+        var deviceWindow = _adaptiveDeviceWindow.OnSample(raw.DeviceReading.Timestamp == default ? now : raw.DeviceReading.Timestamp, deviceSample);
+        if (deviceWindow is { } window)
+        {
+            if (window.Verdict != AdaptiveDeviceVerdict.Ok || _adaptiveDeviceVerdict != window.Verdict)
+                AdaptiveQualityDiagnostics.LogDeviceWindow(logger, window);
+            _adaptiveDeviceVerdict = window.Verdict;
+            if (window.Verdict == AdaptiveDeviceVerdict.Overloaded)
+            {
+                var deviceDecision = _adaptiveQuality.OnDeviceOverload(now, observation, candidates, window.FramesPerSecond, automatic, cap);
+                if (deviceDecision is { } down) decision = down;
+                else if (automatic && decision.Action == AdaptiveQualityAction.Up)
+                    decision = decision with { Action = AdaptiveQualityAction.Hold, ToQuality = decision.FromQuality, Reason = AdaptiveQualityReason.DeviceCap };
+            }
+        }
         DescribeAdaptiveSample(now, automatic);
         if (decision.ReportCap) LogAdaptiveDecision(decision);
         if (decision.Action is not (AdaptiveQualityAction.Up or AdaptiveQualityAction.Down)) return;
@@ -137,6 +161,7 @@ public sealed partial class PlayerViewModel
         if (!intent.Silent || !IsCurrentPlayback(intent.Version) || fromQuality == toQuality || !_adaptiveCommittedIntents.Add(intent.Id)) return;
         _adaptiveQuality.OnSelectionCompleted(NetworkNow, fromQuality, toQuality,
             _adaptiveReload?.IntentId == intent.Id ? _adaptiveReload.Reason : _adaptiveSwitchReason);
+        _adaptiveDeviceWindow.OnDiscontinuity(NetworkNow);
     }
 
     partial void OnAdaptiveUpgradeDeferred(SelectionIntent intent, int targetQuality, MpvSeamlessSwitchReason reason)
@@ -166,6 +191,7 @@ public sealed partial class PlayerViewModel
 
     partial void OnAdaptiveFileLoading(OnDemandSelectionLoad? load)
     {
+        _adaptiveDeviceWindow.OnDiscontinuity(NetworkNow);
         if (OnDemandResolver is IAdaptiveQualityResolver adaptive)
             _ = adaptive.AutomaticCapProvider?.Invoke(adaptive.GetAdaptiveCandidates(), Player?.PlaybackRate ?? 1, true);
         if (_adaptiveHasLoadedOnce) _adaptiveNodeSettleUntil = NetworkNow + AdaptiveQualityThresholds.ReloadObservationSettle;
@@ -177,6 +203,7 @@ public sealed partial class PlayerViewModel
 
     partial void OnAdaptiveFileLoaded(OnDemandSelectionLoad? load)
     {
+        _adaptiveDeviceWindow.OnDiscontinuity(NetworkNow);
         _adaptiveHasLoadedOnce = true;
         if (_adaptiveReload is not { } reload || load is not { } loaded || loaded.Generation != reload.LoadGeneration
             || !IsCurrentPlayback(reload.Version) || !ReferenceEquals(reload.Resolver, OnDemandResolver)) return;

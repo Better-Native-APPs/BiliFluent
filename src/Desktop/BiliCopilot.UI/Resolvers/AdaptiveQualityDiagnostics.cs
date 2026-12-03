@@ -34,6 +34,7 @@ internal static class AdaptiveQualityDiagnostics
             AdaptiveQualityReason.Initial => "initial",
             AdaptiveQualityReason.Direct => "direct",
             AdaptiveQualityReason.DisplayCap => "display-cap",
+            AdaptiveQualityReason.DeviceCap => "device-cap",
             _ => "affordable",
         };
         var evidence = decision.Estimate.Source switch
@@ -56,8 +57,23 @@ internal static class AdaptiveQualityDiagnostics
         logger.LogInformation("Playback | abr cap display={Width}x{Height} fit={FitWidth}x{FitHeight} display-cap={DisplayCap} device-cap={DeviceCap}",
             display.Width, display.Height, display.FitWidth.ToString("0.###", CultureInfo.InvariantCulture),
             display.FitHeight.ToString("0.###", CultureInfo.InvariantCulture),
-            display.Quality?.ToString(CultureInfo.InvariantCulture) ?? "none", "none");
+            display.Quality?.ToString(CultureInfo.InvariantCulture) ?? "none", cap.Device.Quality?.ToString(CultureInfo.InvariantCulture) ?? "none");
     }
+
+    public static void LogDeviceWindow(ILogger logger, AdaptiveDeviceWindowResult window)
+    {
+        if (!logger.IsEnabled(LogLevel.Information)) return;
+        logger.LogInformation("Playback | abr device window drop-pct={DropPercent} avsync-med={AvsyncMedian} avsync-first={AvsyncFirst} avsync-last={AvsyncLast} fps={Fps} speed={Speed} verdict={Verdict}",
+            Number(window.DropPercent), Number(window.AvsyncMedian), Number(window.AvsyncFirst), Number(window.AvsyncLast),
+            Number(window.FramesPerSecond), Number(window.Speed), window.Verdict switch
+            {
+                AdaptiveDeviceVerdict.Overloaded => "overloaded",
+                AdaptiveDeviceVerdict.DisplayLimited => "display-limited",
+                _ => "ok",
+            });
+    }
+
+    private static string Number(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
 
     public static void LogEvidence(ILogger logger, AdaptiveBandwidthEstimate estimate, RelayThroughputObservation? observation, bool nodeChanged)
     {
