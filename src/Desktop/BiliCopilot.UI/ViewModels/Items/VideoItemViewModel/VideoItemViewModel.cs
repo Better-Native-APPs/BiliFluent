@@ -26,6 +26,13 @@ namespace BiliCopilot.UI.ViewModels.Items;
 [GeneratedBindableCustomProperty]
 public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
 {
+    private static readonly CultureInfo ZhCnCulture = CultureInfo.GetCultureInfo("zh-CN");
+    private static readonly Lazy<CultureInfo> PrimaryLanguageCulture = new(static () =>
+    {
+        var languages = ApplicationLanguages.Languages;
+        return languages.Count > 0 ? CultureInfo.GetCultureInfo(languages[0]) : CultureInfo.CurrentUICulture;
+    });
+
     private readonly Action<VideoItemViewModel>? _removeAction;
     private readonly VideoFavoriteFolder? _favFolder;
     private readonly Action<VideoItemViewModel>? _playAction;
@@ -49,21 +56,20 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         _favFolder = favFolder;
         _playAction = playAction;
         _favPageNumber = favPageNumber;
-        var primaryLan = ApplicationLanguages.Languages[0];
         Style = style;
         Title = info.Identifier.Title ?? string.Empty;
         Cover = info.Identifier.Cover?.Uri;
         Author = info.Publisher?.User?.Name;
         Avatar = info.Publisher?.User?.Avatar?.Uri;
         Duration = AppToolkit.FormatDuration(TimeSpan.FromSeconds(info.Duration ?? 0));
-        PublishRelativeTime = info.PublishTime?.Humanize(culture: new CultureInfo(primaryLan));
+        PublishRelativeTime = info.PublishTime?.Humanize(culture: PrimaryLanguageCulture.Value);
         PlayCount = info.CommunityInformation?.PlayCount;
         DanmakuCount = info.CommunityInformation?.DanmakuCount;
         LikeCount = info.CommunityInformation?.LikeCount;
         TagName = info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.TagName);
         RecommendReason = info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.RecommendReason);
         Subtitle = info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.Subtitle);
-        CollectTime = info.GetExtensionIfNotNull<DateTimeOffset>(VideoExtensionDataId.CollectTime).Humanize(default, new CultureInfo("zh-CN"));
+        CollectTime = info.GetExtensionIfNotNull<DateTimeOffset>(VideoExtensionDataId.CollectTime).Humanize(default, ZhCnCulture);
         IsUserValid = info.Publisher?.User is not null;
         var progress = info.GetExtensionIfNotNull<int?>(VideoExtensionDataId.Progress);
         if (progress is not null)

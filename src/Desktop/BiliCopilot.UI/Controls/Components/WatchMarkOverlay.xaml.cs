@@ -41,6 +41,9 @@ public sealed partial class WatchMarkOverlay : UserControl
     // Kept free on the same row for the duration badge of the host card, up to an hour-long one, and the gap to it.
     private const double DurationRoom = 64d;
 
+    private const int MaxMeasuredTextWidthCacheEntries = 256;
+    private static readonly Dictionary<(string Text, double FontSize), double> _measuredTextWidthCache = new();
+
     /// <summary>Initializes a new instance of the <see cref="WatchMarkOverlay"/> class.</summary>
     public WatchMarkOverlay() => InitializeComponent();
 
@@ -126,20 +129,65 @@ public sealed partial class WatchMarkOverlay : UserControl
     /// </summary>
     private void FitLabel()
     {
-        StatusText.Visibility = Visibility.Visible;
         var width = Root.ActualWidth;
         if (width <= 0)
         {
             // Not laid out yet. The size change that follows settles it.
+            if (StatusText.Visibility != Visibility.Visible)
+            {
+                StatusText.Visibility = Visibility.Visible;
+            }
+
             return;
         }
 
-        StatusText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var needed = BadgeMargin.Left + BadgeMargin.Right + IconRoom + StatusText.DesiredSize.Width + DurationRoom;
-        if (needed > width)
+        var measuredWidth = GetMeasuredTextWidth();
+        var needed = BadgeMargin.Left + BadgeMargin.Right + IconRoom + measuredWidth + DurationRoom;
+        var targetVisibility = needed > width ? Visibility.Collapsed : Visibility.Visible;
+        if (StatusText.Visibility != targetVisibility)
         {
-            StatusText.Visibility = Visibility.Collapsed;
+            StatusText.Visibility = targetVisibility;
         }
+    }
+
+    private double GetMeasuredTextWidth()
+    {
+        var text = StatusText.Text;
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0d;
+        }
+
+        var key = (text, StatusText.FontSize);
+        lock (_measuredTextWidthCache)
+        {
+            if (_measuredTextWidthCache.TryGetValue(key, out var cachedWidth))
+            {
+                return cachedWidth;
+            }
+        }
+
+        if (StatusText.Visibility != Visibility.Visible)
+        {
+            StatusText.Visibility = Visibility.Visible;
+        }
+
+        StatusText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var measuredWidth = StatusText.DesiredSize.Width;
+        if (measuredWidth > 0)
+        {
+            lock (_measuredTextWidthCache)
+            {
+                if (_measuredTextWidthCache.Count >= MaxMeasuredTextWidthCacheEntries)
+                {
+                    _measuredTextWidthCache.Clear();
+                }
+
+                _measuredTextWidthCache[key] = measuredWidth;
+            }
+        }
+
+        return measuredWidth;
     }
 
     private void Apply(WatchMark? mark)
