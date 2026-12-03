@@ -48,6 +48,9 @@ public sealed partial class Shimmer : LayoutUserControlBase
 
     private bool _initialized;
     private bool _animationStarted;
+    private bool _isControlLoaded;
+    private bool _hasCountedInstance;
+    private long? _visibilityCallbackToken;
 
     /// <summary>
     /// 共享资源类，用于存储多个 Shimmer 实例共享的资源.
@@ -82,10 +85,8 @@ public sealed partial class Shimmer : LayoutUserControlBase
     public Shimmer()
     {
         InitializeComponent();
-        lock (_sharedResourceLock)
-        {
-            _instanceCount++;
-        }
+        Loaded += OnShimmerLoaded;
+        Unloaded += OnShimmerUnloaded;
     }
 
     /// <summary>
@@ -173,58 +174,108 @@ public sealed partial class Shimmer : LayoutUserControlBase
         return animation;
     }
 
-    /// <inheritdoc/>
-    protected override void OnControlLoaded()
+    private void OnShimmerLoaded(object sender, RoutedEventArgs e)
     {
-        if (_initialized is false && TryInitializationResource() && IsActive)
+        _isControlLoaded = true;
+        if (!_hasCountedInstance)
         {
-            TryStartAnimation();
+            lock (_sharedResourceLock)
+            {
+                _instanceCount++;
+            }
+
+            _hasCountedInstance = true;
         }
 
+        ActualThemeChanged -= OnActualThemeChanged;
         ActualThemeChanged += OnActualThemeChanged;
+
+        if (_visibilityCallbackToken is null)
+        {
+            _visibilityCallbackToken = RegisterPropertyChangedCallback(VisibilityProperty, OnVisibilityChanged);
+        }
+
+        UpdateAnimationState();
     }
 
-    /// <inheritdoc/>
-    protected override void OnControlUnloaded()
+    private void OnShimmerUnloaded(object sender, RoutedEventArgs e)
     {
+        _isControlLoaded = false;
         ActualThemeChanged -= OnActualThemeChanged;
+
+        if (_visibilityCallbackToken is { } token)
+        {
+            UnregisterPropertyChangedCallback(VisibilityProperty, token);
+            _visibilityCallbackToken = null;
+        }
+
         StopAnimation();
 
-        if (_initialized && RootShape != null)
+        if (_initialized)
         {
-            ElementCompositionPreview.SetElementChildVisual(RootShape, null);
+            if (RootShape != null)
+            {
+                ElementCompositionPreview.SetElementChildVisual(RootShape, null);
+            }
 
-            _rectangleGeometry!.Dispose();
-            _shapeVisual!.Dispose();
-            _shimmerMaskGradient!.Dispose();
+            _rectangleGeometry?.Dispose();
+            _rectangleGeometry = null;
+            _shapeVisual?.Dispose();
+            _shapeVisual = null;
+            _shimmerMaskGradient?.Dispose();
+            _shimmerMaskGradient = null;
 
             _initialized = false;
         }
 
         // 减少实例计数，如果是最后一个实例，清理共享资源
-        lock (_sharedResourceLock)
+        if (_hasCountedInstance)
         {
-            _instanceCount--;
-            if (_instanceCount <= 0)
+            lock (_sharedResourceLock)
             {
-                _sharedResources = null;
-                _instanceCount = 0;
+                _instanceCount--;
+                if (_instanceCount <= 0)
+                {
+                    _sharedResources = null;
+                    _instanceCount = 0;
+                }
             }
+
+            _hasCountedInstance = false;
         }
     }
 
     private static void PropertyChanged(DependencyObject s, DependencyPropertyChangedEventArgs e)
     {
         var self = (Shimmer)s;
-        if (self.IsActive)
+        self.UpdateAnimationState(restartIfRunning: e.Property == DurationProperty);
+    }
+
+    private void OnVisibilityChanged(DependencyObject sender, DependencyProperty dp)
+        => UpdateAnimationState();
+
+    private bool ShouldAnimate()
+        => _isControlLoaded && IsLoaded && IsActive && Visibility == Visibility.Visible;
+
+    private void UpdateAnimationState(bool restartIfRunning = false)
+    {
+        if (!ShouldAnimate())
         {
-            self.StopAnimation();
-            self.TryStartAnimation();
+            StopAnimation();
+            return;
         }
-        else
+
+        if (!TryInitializationResource())
         {
-            self.StopAnimation();
+            return;
         }
+
+        if (restartIfRunning && _animationStarted)
+        {
+            StopAnimation();
+        }
+
+        TryStartAnimation();
     }
 
     private void OnActualThemeChanged(FrameworkElement sender, object args)
@@ -371,14 +422,14 @@ public sealed partial class Shimmer : LayoutUserControlBase
             return;
         }
 
-        _shapeVisual!.StopAnimation(nameof(ShapeVisual.Size));
-        _rectangleGeometry!.StopAnimation(nameof(CompositionRoundedRectangleGeometry.Size));
-        _shimmerMaskGradient!.StopAnimation(nameof(CompositionLinearGradientBrush.StartPoint));
-        _shimmerMaskGradient.StopAnimation(nameof(CompositionLinearGradientBrush.EndPoint));
+        _shapeVisual?.StopAnimation(nameof(ShapeVisual.Size));
+        _rectangleGeometry?.StopAnimation(nameof(CompositionRoundedRectangleGeometry.Size));
+        _shimmerMaskGradient?.StopAnimation(nameof(CompositionLinearGradientBrush.StartPoint));
+        _shimmerMaskGradient?.StopAnimation(nameof(CompositionLinearGradientBrush.EndPoint));
 
         _sizeAnimation?.Dispose();
         _sizeAnimation = null;
-        
+
         _animationStarted = false;
     }
 }
