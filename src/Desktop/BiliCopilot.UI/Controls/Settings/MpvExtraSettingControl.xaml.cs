@@ -43,7 +43,10 @@ public sealed partial class MpvExtraSettingControl : SettingsPageControlBase
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ViewModel.MpvBuiltInProfile))
+        if (e.PropertyName is nameof(ViewModel.MpvBuiltInProfile)
+            or nameof(ViewModel.D3D11AdapterName)
+            or nameof(ViewModel.VulkanDeviceName)
+            or nameof(ViewModel.PreferDecode))
         {
             _ = UpdateProfileDescriptionAsync();
         }
@@ -57,8 +60,20 @@ public sealed partial class MpvExtraSettingControl : SettingsPageControlBase
             return;
         }
 
-        var adapter = await DxgiRenderAdapterQuery.GetAsync();
-        if (!_isLoaded || ViewModel.MpvBuiltInProfile != MpvBuiltInProfile.Auto)
+        var preferredAdapter = MpvGpuAdapterPolicy.SelectPreferredAdapterName(
+            ViewModel.PreferDecode,
+            ViewModel.PreferDecode == PreferDecodeType.Custom,
+            ViewModel.D3D11AdapterName,
+            ViewModel.VulkanDeviceName);
+        var adapter = preferredAdapter is null
+            ? await DxgiRenderAdapterQuery.GetAsync()
+            : (await DxgiRenderAdapterQuery.TryQueryAdapterAsync(preferredAdapter)).Adapter;
+        var currentPreferred = MpvGpuAdapterPolicy.SelectPreferredAdapterName(
+            ViewModel.PreferDecode,
+            ViewModel.PreferDecode == PreferDecodeType.Custom,
+            ViewModel.D3D11AdapterName,
+            ViewModel.VulkanDeviceName);
+        if (!_isLoaded || ViewModel.MpvBuiltInProfile != MpvBuiltInProfile.Auto || !string.Equals(preferredAdapter, currentPreferred, StringComparison.Ordinal))
         {
             return;
         }
