@@ -1,6 +1,8 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Resolvers;
+using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
 using Microsoft.Extensions.Logging;
 using Richasy.MpvKernel;
@@ -1121,6 +1123,7 @@ public sealed partial class PlayerViewModel
     {
         public bool CoreIdle { get; init; }
         public bool PositionKnown { get; init; } = true;
+        public AdaptiveDeviceReading DeviceReading { get; init; }
     }
 
     /// <summary>
@@ -1183,6 +1186,10 @@ public sealed partial class PlayerViewModel
                     }
 
                     var position = ReadDouble("time-pos");
+                    // Keep native reads on this existing worker, and only for the automatic preference.
+                    var device = SettingsToolkit.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto) == PreferQualityType.Auto
+                        ? new AdaptiveDeviceReading(ReadCounter("frame-drop-count"), ReadDouble("avsync"), ReadDouble("container-fps"),
+                            _client.GetPropertyString("hwdec-current"), NetworkNow) : default;
                     var sample = new NetworkSample(
                         ReadFlag("pause"),
                         ReadFlag("paused-for-cache"),
@@ -1195,6 +1202,7 @@ public sealed partial class PlayerViewModel
                     {
                         CoreIdle = ReadFlag("core-idle"),
                         PositionKnown = position is >= 0,
+                        DeviceReading = device,
                     };
                     if (_stopped)
                     {
@@ -1218,6 +1226,9 @@ public sealed partial class PlayerViewModel
 
         private double? ReadDouble(string property)
             => _client.GetProperty(property, out double value) == MpvError.Success && double.IsFinite(value) ? value : null;
+
+        private long? ReadCounter(string property)
+            => _client.GetProperty(property, out long value) == MpvError.Success && value >= 0 ? value : null;
     }
 }
 

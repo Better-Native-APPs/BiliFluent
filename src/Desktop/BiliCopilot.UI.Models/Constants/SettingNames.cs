@@ -153,4 +153,5 @@ public enum SettingNames
     HomeRecommendationFeedSource = 147,
     PerformanceSamplingEnabled = 148,
     MpvBuiltInProfileAutoMigrated = 149,
+    AdaptiveDeviceCapMemory = 150,
 }

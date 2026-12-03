@@ -66,7 +66,8 @@ public sealed partial class PlayerViewModel
         lock (_adaptiveCapsSync)
         {
             var display = AdaptiveQualityDisplayCap.Calculate(_adaptiveDisplayPixels.Width, _adaptiveDisplayPixels.Height, candidates);
-            var cap = new AdaptiveQualityCap(display);
+            var device = ReadAdaptiveDeviceCap(candidates, speed);
+            var cap = new AdaptiveQualityCap(display, device);
             if (loading || _adaptiveLoggedCap != cap)
             {
                 AdaptiveQualityDiagnostics.LogCap(logger, cap);
@@ -78,6 +79,7 @@ public sealed partial class PlayerViewModel
 
     private void OnAdaptiveCapWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
+        SetAdaptiveWindowMinimized(sender.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized });
         if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange) ScheduleAdaptiveDisplayRefresh();
     }
 
@@ -97,6 +99,7 @@ public sealed partial class PlayerViewModel
 
     private void RefreshAdaptiveDisplayPixels()
     {
+        SetAdaptiveWindowMinimized(_adaptiveCapWindow?.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized });
         var pixels = (Width: 0, Height: 0);
         try
         {

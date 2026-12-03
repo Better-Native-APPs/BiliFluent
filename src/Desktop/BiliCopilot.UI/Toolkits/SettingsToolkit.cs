@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Resolvers;
 using Richasy.WinUIKernel.Share.Toolkits;
 
 namespace BiliCopilot.UI.Toolkits;
@@ -29,7 +30,19 @@ internal sealed class SettingsToolkit : SharedSettingsToolkit
     /// <param name="settingName">Setting name.</param>
     /// <param name="value">Setting value.</param>
     public static void WriteLocalSetting<T>(SettingNames settingName, T value)
-        => GlobalDependencies.Services.GetRequiredService<ISettingsToolkit>().WriteLocalSetting(settingName.ToString(), value);
+    {
+        var toolkit = GlobalDependencies.Services.GetRequiredService<ISettingsToolkit>();
+        var decodingChanged = settingName == SettingNames.PreferDecode && value is PreferDecodeType decode
+            && toolkit.ReadLocalSetting(settingName.ToString(), PreferDecodeType.Auto) != decode;
+        var profileChanged = settingName == SettingNames.MpvBuiltInProfile && value is MpvBuiltInProfile profile
+            && toolkit.ReadLocalSetting(settingName.ToString(), MpvBuiltInProfile.Auto) != profile;
+        if (decodingChanged || profileChanged)
+        {
+            toolkit.DeleteLocalSetting(SettingNames.AdaptiveDeviceCapMemory.ToString());
+            AdaptiveDeviceMemory.InvalidateSettings();
+        }
+        toolkit.WriteLocalSetting(settingName.ToString(), value);
+    }
 
     /// <summary>
     /// Delete local setting.

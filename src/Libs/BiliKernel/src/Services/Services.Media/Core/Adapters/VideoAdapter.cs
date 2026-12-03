@@ -483,11 +483,11 @@ internal static class VideoAdapter
                     default,
                     default,
                     video.DashVideo.Codecid.ToString(),
+                    video.DashVideo.Width,
+                    video.DashVideo.Height,
                     default,
                     default,
-                    default,
-                    default,
-                    video.DashVideo.BackupUrl.ToList());
+                    video.DashVideo.BackupUrl.ToList()) { FrameRate = video.DashVideo.FrameRate };
                 var format = new PlayerFormatInformation(
                     Convert.ToInt32(video.StreamInfo.Quality),
                     video.StreamInfo.Description,
@@ -656,5 +656,5 @@ internal static class VideoAdapter
             item.SegmentBase?.Initialization ?? string.Empty,
             item.SegmentBase?.IndexRange ?? string.Empty,
             item.BackupUrl,
-            item.CodecId);
+            item.CodecId) { FrameRate = item.FrameRate };
 }
