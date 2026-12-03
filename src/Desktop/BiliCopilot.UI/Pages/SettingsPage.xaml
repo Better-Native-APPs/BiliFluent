@@ -63,6 +63,7 @@
                 <settings:ThemeSettingControl />
                 <settings:LayoutSettingSection />
                 <settings:CacheSettingControl />
+                <settings:InvalidFavoriteRestoreSettingSection />
                 <settings:NavigationSettingControl />
                 <settings:RecommendationFeedSettingSection />
                 <settings:SearchRecommendSettingSection />

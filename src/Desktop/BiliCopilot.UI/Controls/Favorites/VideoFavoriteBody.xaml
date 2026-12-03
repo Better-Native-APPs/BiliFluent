@@ -22,7 +22,7 @@
             SelectionMode="None">
             <ItemsView.ItemTemplate>
                 <DataTemplate x:DataType="items:VideoItemViewModel">
-                    <ItemContainer AutomationProperties.Name="{x:Bind Title}" IsTabStop="False">
+                    <ItemContainer AutomationProperties.Name="{x:Bind Title, Mode=OneWay}" IsTabStop="False">
                         <components:VideoCardControl Style="{StaticResource FavoriteVideoCardStyle}" ViewModel="{x:Bind}" />
                     </ItemContainer>
                 </DataTemplate>

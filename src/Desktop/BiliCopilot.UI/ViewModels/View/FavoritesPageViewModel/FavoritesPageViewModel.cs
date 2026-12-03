@@ -55,6 +55,11 @@ public sealed partial class FavoritesPageViewModel : LayoutPageViewModelBase
     {
         this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
+            foreach (var videoSection in Sections.OfType<VideoFavoriteSectionDetailViewModel>())
+            {
+                videoSection.CancelPendingRestore();
+            }
+
             Sections.Clear();
             await InitializeAsync();
         });
@@ -66,6 +71,11 @@ public sealed partial class FavoritesPageViewModel : LayoutPageViewModelBase
         if (vm is null || vm == CurrentSection)
         {
             return;
+        }
+
+        if (CurrentSection is VideoFavoriteSectionDetailViewModel previousVideoSection)
+        {
+            previousVideoSection.CancelPendingRestore();
         }
 
         var sectionSettingValue = string.Empty;
