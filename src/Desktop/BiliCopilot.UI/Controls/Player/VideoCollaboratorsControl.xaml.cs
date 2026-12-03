@@ -11,8 +11,6 @@ namespace BiliCopilot.UI.Controls.Player;
 /// </summary>
 public sealed partial class VideoCollaboratorsControl : LayoutUserControlBase
 {
-    private const double ScrollStep = 228d;
-
     /// <summary>
     /// Dependency property for <see cref="Collaborators"/>.
     /// </summary>
@@ -36,7 +34,6 @@ public sealed partial class VideoCollaboratorsControl : LayoutUserControlBase
         DependencyProperty.Register(nameof(Subtitle), typeof(string), typeof(VideoCollaboratorsControl), new PropertyMetadata(default));
 
     private readonly PointerEventHandler _wheelHandler;
-    private bool _isPointerOver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VideoCollaboratorsControl"/> class.
@@ -75,49 +72,13 @@ public sealed partial class VideoCollaboratorsControl : LayoutUserControlBase
         set => SetValue(SubtitleProperty, value);
     }
 
-    /// <inheritdoc/>
-    protected override void OnControlLoaded()
-        => UpdateScrollArrows();
-
-    /// <inheritdoc/>
-    protected override void OnControlUnloaded()
-    {
-        _isPointerOver = false;
-        UpdateScrollArrows();
-    }
-
     private static void OnCollaboratorsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is VideoCollaboratorsControl control && control.CollaboratorScrollViewer is not null)
         {
             control.CollaboratorScrollViewer.ChangeView(0, null, null, disableAnimation: true);
-            control.UpdateScrollArrows();
         }
     }
-
-    private void OnStripPointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        _isPointerOver = true;
-        UpdateScrollArrows();
-    }
-
-    private void OnStripPointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        _isPointerOver = false;
-        UpdateScrollArrows();
-    }
-
-    private void OnScrollViewerViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
-        => UpdateScrollArrows();
-
-    private void OnScrollViewerSizeChanged(object sender, SizeChangedEventArgs e)
-        => UpdateScrollArrows();
-
-    private void OnScrollLeftClick(object sender, RoutedEventArgs e)
-        => ScrollBy(-ScrollStep);
-
-    private void OnScrollRightClick(object sender, RoutedEventArgs e)
-        => ScrollBy(ScrollStep);
 
     private void OnStripPointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
@@ -150,31 +111,5 @@ public sealed partial class VideoCollaboratorsControl : LayoutUserControlBase
         var target = Math.Clamp(current + step, 0, max);
         CollaboratorScrollViewer.ChangeView(target, null, null, disableAnimation: false);
         e.Handled = true;
-    }
-
-    private void ScrollBy(double delta)
-    {
-        if (CollaboratorScrollViewer.ScrollableWidth <= 0.5)
-        {
-            return;
-        }
-
-        var target = Math.Clamp(CollaboratorScrollViewer.HorizontalOffset + delta, 0, CollaboratorScrollViewer.ScrollableWidth);
-        CollaboratorScrollViewer.ChangeView(target, null, null, disableAnimation: false);
-    }
-
-    private void UpdateScrollArrows()
-    {
-        if (CollaboratorScrollViewer is null || ScrollLeftButton is null || ScrollRightButton is null)
-        {
-            return;
-        }
-
-        var scrollable = CollaboratorScrollViewer.ScrollableWidth;
-        var offset = CollaboratorScrollViewer.HorizontalOffset;
-        var canLeft = _isPointerOver && scrollable > 1 && offset > 1;
-        var canRight = _isPointerOver && scrollable > 1 && offset < scrollable - 1;
-        ScrollLeftButton.Visibility = canLeft ? Visibility.Visible : Visibility.Collapsed;
-        ScrollRightButton.Visibility = canRight ? Visibility.Visible : Visibility.Collapsed;
     }
 }

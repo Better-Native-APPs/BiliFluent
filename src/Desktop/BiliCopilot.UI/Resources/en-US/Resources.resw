@@ -723,10 +723,4 @@
   <data name="CollaboratorFollowedLabel" xml:space="preserve">
     <value>Following</value>
   </data>
-  <data name="CollaboratorScrollLeft" xml:space="preserve">
-    <value>Scroll left</value>
-  </data>
-  <data name="CollaboratorScrollRight" xml:space="preserve">
-    <value>Scroll right</value>
-  </data>
 </root>

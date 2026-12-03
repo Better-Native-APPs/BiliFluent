@@ -83,18 +83,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <Style x:Key="CollaboratorScrollArrowButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="26" />
-            <Setter Property="Height" Value="38" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="13" />
-            <Setter Property="UseSystemFocusVisuals" Value="True" />
-        </Style>
     </base:LayoutUserControlBase.Resources>
 
     <StackPanel Spacing="6">
@@ -136,26 +124,21 @@
                 Visibility="{x:Bind Subtitle, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
         </Grid>
 
-        <!--  Horizontal mini-portrait card strip (Option C)  -->
-        <Grid
-            x:Name="ScrollStripHost"
-            PointerEntered="OnStripPointerEntered"
-            PointerExited="OnStripPointerExited">
-            <ScrollViewer
-                x:Name="CollaboratorScrollViewer"
-                Padding="0,2,0,4"
-                HorizontalScrollBarVisibility="Hidden"
-                HorizontalScrollMode="Auto"
-                IsVerticalScrollChainingEnabled="True"
-                SizeChanged="OnScrollViewerSizeChanged"
-                VerticalScrollBarVisibility="Disabled"
-                VerticalScrollMode="Disabled"
-                ViewChanged="OnScrollViewerViewChanged">
-                <ItemsRepeater
-                    x:Name="CollaboratorRepeater"
-                    HorizontalCacheLength="20"
-                    ItemsSource="{x:Bind Collaborators, Mode=OneWay}"
-                    TabFocusNavigation="Once">
+        <!--  Horizontal mini-portrait card strip (Option C) with native WinUI 3 scrollbar  -->
+        <ScrollViewer
+            x:Name="CollaboratorScrollViewer"
+            Padding="0,2,0,14"
+            HorizontalScrollBarVisibility="Auto"
+            HorizontalScrollMode="Auto"
+            IsHorizontalRailEnabled="True"
+            IsVerticalScrollChainingEnabled="True"
+            VerticalScrollBarVisibility="Disabled"
+            VerticalScrollMode="Disabled">
+            <ItemsRepeater
+                x:Name="CollaboratorRepeater"
+                HorizontalCacheLength="20"
+                ItemsSource="{x:Bind Collaborators, Mode=OneWay}"
+                TabFocusNavigation="Once">
                     <ItemsRepeater.Layout>
                         <StackLayout Orientation="Horizontal" Spacing="8" />
                     </ItemsRepeater.Layout>
@@ -286,31 +269,6 @@
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
-            </ScrollViewer>
-
-            <Button
-                x:Name="ScrollLeftButton"
-                Margin="2,0,0,2"
-                HorizontalAlignment="Left"
-                AutomationProperties.Name="{ext:Locale Name=CollaboratorScrollLeft}"
-                Click="OnScrollLeftClick"
-                Style="{StaticResource CollaboratorScrollArrowButtonStyle}"
-                ToolTipService.ToolTip="{ext:Locale Name=CollaboratorScrollLeft}"
-                Visibility="Collapsed">
-                <ic:SymbolIcon FontSize="12" Symbol="ChevronLeft" />
-            </Button>
-
-            <Button
-                x:Name="ScrollRightButton"
-                Margin="0,0,2,2"
-                HorizontalAlignment="Right"
-                AutomationProperties.Name="{ext:Locale Name=CollaboratorScrollRight}"
-                Click="OnScrollRightClick"
-                Style="{StaticResource CollaboratorScrollArrowButtonStyle}"
-                ToolTipService.ToolTip="{ext:Locale Name=CollaboratorScrollRight}"
-                Visibility="Collapsed">
-                <ic:SymbolIcon FontSize="12" Symbol="ChevronRight" />
-            </Button>
-        </Grid>
+        </ScrollViewer>
     </StackPanel>
 </base:LayoutUserControlBase>
