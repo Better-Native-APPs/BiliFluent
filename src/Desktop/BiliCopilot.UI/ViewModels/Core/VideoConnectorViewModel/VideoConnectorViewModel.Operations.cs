@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Richasy.BiliKernel.Bili.Media;
 using Richasy.BiliKernel.Bili.User;
+using Richasy.BiliKernel.Models.User;
 using Richasy.WinUIKernel.Share.Base;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Streams;
@@ -41,6 +42,7 @@ public sealed partial class VideoConnectorViewModel
                 }
 
                 IsFollow = false;
+                SyncPrimaryCollaboratorFollowState(false);
             }
             else
             {
@@ -51,12 +53,74 @@ public sealed partial class VideoConnectorViewModel
                 }
 
                 IsFollow = true;
+                SyncPrimaryCollaboratorFollowState(true);
             }
         }
         catch (Exception ex)
         {
             this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试关注/取消关注 UP 主时失败.");
         }
+    }
+
+    private async Task ToggleCollaboratorFollowAsync(VideoCollaboratorItemViewModel collaborator)
+    {
+        var generation = _requestGeneration;
+        var cancellationToken = _initializationCancellation;
+        if (!IsRequestCurrent(generation, cancellationToken)
+            || collaborator is null
+            || !collaborator.IsFollowButtonShown
+            || string.IsNullOrWhiteSpace(collaborator.UserId))
+        {
+            return;
+        }
+
+        try
+        {
+            var service = this.Get<IRelationshipService>();
+            var targetState = !collaborator.IsFollow;
+            if (targetState)
+            {
+                await service.FollowUserAsync(collaborator.UserId, cancellationToken);
+            }
+            else
+            {
+                await service.UnfollowUserAsync(collaborator.UserId, cancellationToken);
+            }
+
+            if (!IsRequestCurrent(generation, cancellationToken))
+            {
+                return;
+            }
+
+            collaborator.IsFollow = targetState;
+            if (collaborator.IsPrimary)
+            {
+                IsFollow = targetState;
+            }
+        }
+        catch (Exception ex)
+        {
+            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "Failed to toggle collaborator follow state.");
+        }
+    }
+
+    private void SyncPrimaryCollaboratorFollowState(bool isFollow)
+    {
+        var primary = Collaborators?.FirstOrDefault(p => p.IsPrimary);
+        if (primary is not null)
+        {
+            primary.IsFollow = isFollow;
+        }
+    }
+
+    private void OpenCollaboratorSpace(UserProfile profile)
+    {
+        if (profile is null || string.IsNullOrWhiteSpace(profile.Id))
+        {
+            return;
+        }
+
+        this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), profile);
     }
 
     [RelayCommand]

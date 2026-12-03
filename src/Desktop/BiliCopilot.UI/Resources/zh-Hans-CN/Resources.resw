@@ -2358,4 +2358,31 @@
   <data name="AppLinkDefaultOpenSettingsFailed" xml:space="preserve">
     <value>没能打开系统设置</value>
   </data>
+  <data name="JointSubmission" xml:space="preserve">
+    <value>联合投稿</value>
+  </data>
+  <data name="JointSubmissionCountTemplate" xml:space="preserve">
+    <value>{0} 位创作者</value>
+  </data>
+  <data name="CollaboratorDefaultRole" xml:space="preserve">
+    <value>UP主</value>
+  </data>
+  <data name="CollaboratorOpenSpaceTemplate" xml:space="preserve">
+    <value>{0}，查看个人空间</value>
+  </data>
+  <data name="CollaboratorOpenSpaceWithRoleTemplate" xml:space="preserve">
+    <value>{0}（{1}），查看个人空间</value>
+  </data>
+  <data name="CollaboratorFollowAction" xml:space="preserve">
+    <value>关注</value>
+  </data>
+  <data name="CollaboratorUnfollowAction" xml:space="preserve">
+    <value>取消关注</value>
+  </data>
+  <data name="CollaboratorFollowNameTemplate" xml:space="preserve">
+    <value>关注 {0}</value>
+  </data>
+  <data name="CollaboratorUnfollowNameTemplate" xml:space="preserve">
+    <value>取消关注 {0}</value>
+  </data>
 </root>

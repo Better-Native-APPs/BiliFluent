@@ -57,6 +57,15 @@ public sealed partial class VideoConnectorViewModel
     public partial bool IsFollow { get; set; }
 
     [ObservableProperty]
+    public partial bool IsJointSubmission { get; set; }
+
+    [ObservableProperty]
+    public partial List<VideoCollaboratorItemViewModel>? Collaborators { get; set; }
+
+    [ObservableProperty]
+    public partial string? CollaboratorCountText { get; set; }
+
+    [ObservableProperty]
     public partial double PlayCount { get; set; }
 
     [ObservableProperty]
