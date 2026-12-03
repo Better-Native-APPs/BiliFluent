@@ -60,6 +60,9 @@ public sealed class DashSegmentInformation(
     /// </summary>
     public int Height { get; } = height;
 
+    /// <summary>Container frame rate, optionally expressed as a rational number.</summary>
+    public string? FrameRate { get; init; }
+
     /// <summary>
     /// 起始位置.
     /// </summary>

@@ -5,7 +5,7 @@ using Richasy.MpvKernel.Relay;
 namespace BiliCopilot.UI.Resolvers;
 
 internal sealed record AdaptiveQualityCandidate(int Quality, int VideoBandwidth, bool IsHdr = false, bool IsDolbyVision = false, bool IsEightK = false,
-    int Width = 0, int Height = 0)
+    int Width = 0, int Height = 0, double FramesPerSecond = 0, string Codec = "")
 {
     public bool IsEligible => Quality > 0 && !IsHdr && !IsDolbyVision && !IsEightK
         && Quality != AdaptiveQualityThresholds.HdrQuality && Quality != AdaptiveQualityThresholds.DolbyVisionQuality
@@ -26,6 +26,8 @@ internal sealed record AdaptiveQualityCandidate(int Quality, int VideoBandwidth,
     public double PixelWidth => Width > 0 && Height > 0 ? Width : PixelHeight * 16d / 9;
 
     public double Pixels => PixelWidth * PixelHeight;
+
+    public double PixelRate => Pixels * FramesPerSecond;
 }
 
 /// <summary>Physical monitor pixels, not window bounds or DPI-scaled logical pixels.</summary>
@@ -48,9 +50,15 @@ internal readonly record struct AdaptiveQualityDisplayCap(int Width, int Height,
     }
 }
 
-internal readonly record struct AdaptiveQualityCap(AdaptiveQualityDisplayCap Display)
+internal readonly record struct AdaptiveQualityDeviceCap(double MaximumPixelRate, double Speed = 1, int? Quality = null)
 {
-    public bool Allows(AdaptiveQualityCandidate candidate) => Display.Allows(candidate);
+    public bool Allows(AdaptiveQualityCandidate candidate)
+        => MaximumPixelRate <= 0 || candidate.PixelRate <= 0 || candidate.PixelRate * Speed < MaximumPixelRate;
+}
+
+internal readonly record struct AdaptiveQualityCap(AdaptiveQualityDisplayCap Display, AdaptiveQualityDeviceCap Device = default)
+{
+    public bool Allows(AdaptiveQualityCandidate candidate) => Display.Allows(candidate) && Device.Allows(candidate);
 }
 
 internal enum AdaptiveQualityAction
@@ -80,6 +88,7 @@ internal enum AdaptiveQualityReason
     Initial,
     Direct,
     DisplayCap,
+    DeviceCap,
 }
 
 internal readonly record struct AdaptiveQualityDecision(
@@ -110,6 +119,91 @@ internal readonly record struct AdaptiveQualitySample(
     double? LimitedBitsPerSecond = null,
     bool NodeChanged = false);
 
+internal enum AdaptiveDeviceVerdict { Ok, Overloaded, DisplayLimited }
+
+internal readonly record struct AdaptiveDeviceReading(long? FrameDrops, double? Avsync, double? FramesPerSecond,
+    string? HardwareDecoder = null, TimeSpan Timestamp = default);
+
+internal readonly record struct AdaptiveDeviceSample(AdaptiveDeviceReading Reading, double Speed, double CacheSeconds,
+    bool OnDemand = true, bool Playing = true, bool Paused = false, bool Seeking = false,
+    bool PausedForCache = false, bool Switching = false, bool Reloading = false, bool Minimized = false);
+
+internal readonly record struct AdaptiveDeviceWindowResult(AdaptiveDeviceVerdict Verdict, double DropPercent,
+    double AvsyncMedian, double AvsyncFirst, double AvsyncLast, double FramesPerSecond, double Speed);
+
+/// <summary>Ten consecutive valid one-second intervals. All times come from the caller's monotonic clock.</summary>
+internal sealed class AdaptiveDeviceWindow
+{
+    private readonly List<double> _sync = [];
+    private (TimeSpan At, AdaptiveDeviceReading Reading)? _previous;
+    private TimeSpan? _settleUntil;
+    private double? _speed;
+    private bool _interrupted;
+    private long _drops;
+    private double _expected;
+    private double _firstSync;
+
+    public void OnDiscontinuity(TimeSpan now)
+    {
+        _settleUntil = now + TimeSpan.FromSeconds(5);
+        Reset();
+    }
+
+    public AdaptiveDeviceWindowResult? OnSample(TimeSpan now, AdaptiveDeviceSample sample)
+    {
+        var interrupted = sample.Paused || sample.Seeking || sample.Switching || sample.Reloading || !sample.Playing;
+        if (_settleUntil is null || (_interrupted && !interrupted)
+            || (_speed is { } speed && Math.Abs(speed - sample.Speed) > AdaptiveQualityThresholds.SpeedChangeTolerance)) OnDiscontinuity(now);
+        _speed = sample.Speed;
+        _interrupted = interrupted;
+        var reading = sample.Reading;
+        if (!sample.OnDemand || interrupted || sample.PausedForCache || sample.Minimized || sample.CacheSeconds < 5
+            || now < _settleUntil || reading.FrameDrops is not >= 0 || reading.Avsync is not { } sync || !double.IsFinite(sync)
+            || reading.FramesPerSecond is not > 0 || !double.IsFinite(reading.FramesPerSecond.Value)
+            || !double.IsFinite(sample.Speed) || sample.Speed <= 0)
+        {
+            Reset();
+            return null;
+        }
+
+        var previous = _previous;
+        _previous = (now, reading);
+        if (previous is not { } prior) return null;
+        var elapsed = (now - prior.At).TotalSeconds;
+        if (elapsed <= 0 || elapsed > 2 || reading.FrameDrops < prior.Reading.FrameDrops
+            || reading.FramesPerSecond != prior.Reading.FramesPerSecond)
+        {
+            Reset();
+            return null;
+        }
+
+        if (_sync.Count == 0) _firstSync = prior.Reading.Avsync!.Value;
+        _drops += reading.FrameDrops.Value - prior.Reading.FrameDrops!.Value;
+        _expected += reading.FramesPerSecond.Value * sample.Speed * elapsed;
+        _sync.Add(sync);
+        if (_sync.Count < 10) return null;
+        var sorted = _sync.Order().ToArray();
+        var median = (sorted[4] + sorted[5]) / 2;
+        var percent = _drops / _expected * 100;
+        // mpv avsync is audio PTS minus video PTS: positive means video is behind audio.
+        var verdict = percent >= 5 && median >= 0.2 && sync >= _firstSync ? AdaptiveDeviceVerdict.Overloaded
+            : percent >= 5 && Math.Abs(median) < 0.2 ? AdaptiveDeviceVerdict.DisplayLimited : AdaptiveDeviceVerdict.Ok;
+        var result = new AdaptiveDeviceWindowResult(verdict, percent, median, _firstSync, sync, reading.FramesPerSecond.Value, sample.Speed);
+        _sync.Clear();
+        _drops = 0;
+        _expected = 0;
+        return result;
+    }
+
+    private void Reset()
+    {
+        _previous = null;
+        _sync.Clear();
+        _drops = 0;
+        _expected = 0;
+    }
+}
+
 /// <summary>Timestamped evidence and playback observations in; tier decisions out. No clock or player access.</summary>
 internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
 {
@@ -138,10 +232,33 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     private double _displayMaximumPixels;
     private bool _displayCorrectionPending;
     private int _displaySwitches;
+    private int _deviceSwitches;
+    private double _deviceMaximumPixelRate;
 
     public int Switches => _switches;
 
     public int DisplaySwitches => _displaySwitches;
+
+    public int DeviceSwitches => _deviceSwitches;
+
+    public double DeviceMaximumPixelRate => _deviceMaximumPixelRate;
+
+    public AdaptiveQualityDecision? OnDeviceOverload(TimeSpan now, AdaptiveQualitySample sample,
+        IEnumerable<AdaptiveQualityCandidate> candidates, double framesPerSecond, bool automatic, AdaptiveQualityCap cap = default)
+    {
+        if (!automatic) return null;
+        var levels = Eligible(candidates);
+        var current = levels.Find(level => level.Quality == sample.CurrentQuality);
+        if (current is null || !double.IsFinite(framesPerSecond) || framesPerSecond <= 0) return null;
+        var rate = current.Pixels * framesPerSecond * NormalizeSpeed(sample.PlaybackSpeed);
+        _deviceMaximumPixelRate = _deviceMaximumPixelRate > 0 ? Math.Min(_deviceMaximumPixelRate, rate) : rate;
+        ClearUpgrade();
+        if (_deviceSwitches >= 2) return null;
+        var target = levels.Where(level => level.PixelRate > 0 && level.PixelRate * NormalizeSpeed(sample.PlaybackSpeed) < rate && cap.Allows(level))
+            .OrderByDescending(level => level.PixelRate).ThenByDescending(level => level.Quality).FirstOrDefault();
+        return target is null ? null : new(AdaptiveQualityAction.Down, sample.CurrentQuality, target.Quality, AdaptiveQualityReason.DeviceCap,
+            GetEstimate(now), target.RequiredBandwidth(sample.SelectedAudioBandwidth, NormalizeSpeed(sample.PlaybackSpeed), 1), sample.ForwardCacheSeconds);
+    }
 
     public bool IsAutomatic => _automatic;
 
@@ -202,7 +319,11 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
     /// <summary>Count actual automatic changes, not preparations, cancellations or failed reloads.</summary>
     public void OnSelectionCompleted(TimeSpan now, int fromQuality, int toQuality, AdaptiveQualityReason reason = AdaptiveQualityReason.None)
     {
-        if (fromQuality != toQuality && reason == AdaptiveQualityReason.DisplayCap)
+        if (fromQuality != toQuality && reason == AdaptiveQualityReason.DeviceCap)
+        {
+            _deviceSwitches++;
+        }
+        else if (fromQuality != toQuality && reason == AdaptiveQualityReason.DisplayCap)
         {
             _displaySwitches++;
             _displayCorrectionPending = false;
@@ -272,7 +393,8 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         }
 
         if (!_automatic) return Hold(AdaptiveQualityReason.Manual);
-        var levels = allLevels.Where(cap.Allows).ToList();
+        var sessionCap = new AdaptiveQualityDeviceCap(_deviceMaximumPixelRate, speed);
+        var levels = allLevels.Where(cap.Allows).Where(sessionCap.Allows).ToList();
         if (_displayCorrectionPending)
         {
             if (current is null || cap.Display.Allows(current)) _displayCorrectionPending = false;
