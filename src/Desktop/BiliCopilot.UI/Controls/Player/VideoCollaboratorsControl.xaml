@@ -13,20 +13,17 @@
     mc:Ignorable="d">
 
     <base:LayoutUserControlBase.Resources>
-        <Style x:Key="CollaboratorRowButtonStyle" TargetType="Button">
+        <Style x:Key="CollaboratorCardProfileButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
-            <Setter Property="Foreground" Value="{ThemeResource ButtonForeground}" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Padding" Value="2,2,2,2" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />
             <Setter Property="UseSystemFocusVisuals" Value="True" />
             <Setter Property="FocusVisualMargin" Value="-2" />
             <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
@@ -63,18 +60,12 @@
                                             <ObjectAnimationUsingKeyFrames Storyboard.TargetName="BackgroundBorder" Storyboard.TargetProperty="Background">
                                                 <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
                                             </ObjectAnimationUsingKeyFrames>
-                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentPresenter" Storyboard.TargetProperty="Foreground">
-                                                <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ButtonForegroundPointerOver}" />
-                                            </ObjectAnimationUsingKeyFrames>
                                         </Storyboard>
                                     </VisualState>
                                     <VisualState x:Name="Pressed">
                                         <Storyboard>
                                             <ObjectAnimationUsingKeyFrames Storyboard.TargetName="BackgroundBorder" Storyboard.TargetProperty="Background">
                                                 <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
-                                            </ObjectAnimationUsingKeyFrames>
-                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ContentPresenter" Storyboard.TargetProperty="Foreground">
-                                                <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ButtonForegroundPressed}" />
                                             </ObjectAnimationUsingKeyFrames>
                                         </Storyboard>
                                     </VisualState>
@@ -92,164 +83,234 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="CollaboratorScrollArrowButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+        </Style>
     </base:LayoutUserControlBase.Resources>
 
-    <Border
-        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-        BorderThickness="1"
-        CornerRadius="{StaticResource ControlCornerRadius}">
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <StackPanel Padding="12,10,12,8" Spacing="4">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <ic:SymbolIcon
-                        VerticalAlignment="Center"
-                        FontSize="14"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        Symbol="People" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        FontWeight="SemiBold"
-                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                        Text="{ext:Locale Name=JointSubmission}" />
-                    <Border
-                        Padding="6,1"
-                        VerticalAlignment="Center"
-                        Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                        CornerRadius="4"
-                        Visibility="{x:Bind CollaboratorCountText, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
-                        <TextBlock
-                            FontSize="11"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{x:Bind CollaboratorCountText, Mode=OneWay}" />
-                    </Border>
-                </StackPanel>
+    <StackPanel Spacing="6">
+        <!--  Lightweight header matching single-author weight without nested heavy boxes  -->
+        <Grid Padding="2,0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Symbol="People" />
                 <TextBlock
-                    HorizontalAlignment="Left"
-                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind Subtitle, Mode=OneWay}"
-                    TextWrapping="Wrap"
-                    Visibility="{x:Bind Subtitle, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                    Text="{ext:Locale Name=JointSubmission}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind CollaboratorCountText, Mode=OneWay}"
+                    Visibility="{x:Bind CollaboratorCountText, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
             </StackPanel>
+            <TextBlock
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                MaxLines="1"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind Subtitle, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                ToolTipService.ToolTip="{x:Bind Subtitle, Mode=OneWay}"
+                Visibility="{x:Bind Subtitle, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
+        </Grid>
 
-            <Border
-                Grid.Row="1"
-                Height="1"
-                Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
+        <!--  Horizontal mini-portrait card strip (Option C)  -->
+        <Grid
+            x:Name="ScrollStripHost"
+            PointerEntered="OnStripPointerEntered"
+            PointerExited="OnStripPointerExited">
             <ScrollViewer
-                Grid.Row="2"
-                MaxHeight="272"
-                Padding="4"
-                HorizontalScrollBarVisibility="Disabled"
-                HorizontalScrollMode="Disabled"
+                x:Name="CollaboratorScrollViewer"
+                Padding="0,2,0,4"
+                HorizontalScrollBarVisibility="Hidden"
+                HorizontalScrollMode="Auto"
                 IsVerticalScrollChainingEnabled="True"
-                VerticalScrollBarVisibility="Auto"
-                VerticalScrollMode="Auto">
+                SizeChanged="OnScrollViewerSizeChanged"
+                VerticalScrollBarVisibility="Disabled"
+                VerticalScrollMode="Disabled"
+                ViewChanged="OnScrollViewerViewChanged">
                 <ItemsRepeater
                     x:Name="CollaboratorRepeater"
+                    HorizontalCacheLength="20"
                     ItemsSource="{x:Bind Collaborators, Mode=OneWay}"
-                    TabFocusNavigation="Once"
-                    VerticalCacheLength="20">
+                    TabFocusNavigation="Once">
                     <ItemsRepeater.Layout>
-                        <StackLayout Spacing="2" />
+                        <StackLayout Orientation="Horizontal" Spacing="8" />
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="items:VideoCollaboratorItemViewModel">
-                            <Grid ColumnSpacing="4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Button
-                                    AutomationProperties.Name="{x:Bind OpenSpaceAccessibleName, Mode=OneWay}"
-                                    Command="{x:Bind OpenSpaceCommand}"
-                                    Style="{StaticResource CollaboratorRowButtonStyle}"
-                                    ToolTipService.ToolTip="{x:Bind OpenSpaceTooltip, Mode=OneWay}">
-                                    <Grid ColumnSpacing="10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border
-                                            Width="34"
-                                            Height="34"
-                                            VerticalAlignment="Center"
-                                            Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                                            CornerRadius="17">
-                                            <controls:BasicCoverImage
-                                                Width="34"
-                                                Height="34"
-                                                CornerRadius="17"
-                                                DecodeWidth="72"
-                                                Source="{x:Bind Avatar, Mode=OneWay}" />
-                                        </Border>
-                                        <StackPanel
-                                            Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            Spacing="2">
-                                            <base:TrimTextBlock
+                            <Border
+                                Width="106"
+                                Padding="7,8,7,7"
+                                VerticalAlignment="Stretch"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource ControlCornerRadius}">
+                                <Grid RowSpacing="6">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <Button
+                                        AutomationProperties.Name="{x:Bind OpenSpaceAccessibleName, Mode=OneWay}"
+                                        Command="{x:Bind OpenSpaceCommand}"
+                                        Style="{StaticResource CollaboratorCardProfileButtonStyle}"
+                                        ToolTipService.ToolTip="{x:Bind OpenSpaceTooltip, Mode=OneWay}">
+                                        <StackPanel HorizontalAlignment="Stretch" Spacing="6">
+                                            <Grid
+                                                Padding="0,0,0,7"
+                                                HorizontalAlignment="Center">
+                                                <Border
+                                                    Width="40"
+                                                    Height="40"
+                                                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                                                    CornerRadius="20">
+                                                    <controls:BasicCoverImage
+                                                        Width="40"
+                                                        Height="40"
+                                                        CornerRadius="20"
+                                                        DecodeWidth="84"
+                                                        Source="{x:Bind Avatar, Mode=OneWay}" />
+                                                </Border>
+                                                <Border
+                                                    MaxWidth="90"
+                                                    Margin="0,0,0,-7"
+                                                    Padding="6,1"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Bottom"
+                                                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    CornerRadius="3"
+                                                    Visibility="{x:Bind IsPrimaryRoleVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock
+                                                        FontSize="10"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                                        MaxLines="1"
+                                                        Text="{x:Bind Role, Mode=OneWay}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </Border>
+                                                <Border
+                                                    MaxWidth="90"
+                                                    Margin="0,0,0,-7"
+                                                    Padding="6,1"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Bottom"
+                                                    Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
+                                                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3"
+                                                    Visibility="{x:Bind IsSecondaryRoleVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock
+                                                        FontSize="10"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        MaxLines="1"
+                                                        Text="{x:Bind Role, Mode=OneWay}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </Border>
+                                            </Grid>
+
+                                            <TextBlock
+                                                HorizontalAlignment="Stretch"
+                                                FontSize="12"
                                                 FontWeight="SemiBold"
+                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                                                 MaxLines="1"
-                                                Text="{x:Bind Name, Mode=OneWay}" />
-                                            <Border
-                                                Padding="6,1"
-                                                HorizontalAlignment="Left"
-                                                Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                                                CornerRadius="4"
-                                                Visibility="{x:Bind IsPrimaryRoleVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                <TextBlock
-                                                    FontSize="11"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                    MaxLines="1"
-                                                    Text="{x:Bind Role, Mode=OneWay}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                            </Border>
-                                            <Border
-                                                Padding="6,1"
-                                                HorizontalAlignment="Left"
-                                                Background="{ThemeResource ControlFillColorSecondaryBrush}"
-                                                CornerRadius="4"
-                                                Visibility="{x:Bind IsSecondaryRoleVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                <TextBlock
-                                                    FontSize="11"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    MaxLines="1"
-                                                    Text="{x:Bind Role, Mode=OneWay}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                            </Border>
+                                                Text="{x:Bind Name, Mode=OneWay}"
+                                                TextAlignment="Center"
+                                                TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
+                                    </Button>
+
+                                    <Grid Grid.Row="1" MinHeight="26">
+                                        <Button
+                                            Height="26"
+                                            Padding="6,0"
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.Name="{x:Bind FollowButtonAccessibleName, Mode=OneWay}"
+                                            Command="{x:Bind ToggleFollowCommand}"
+                                            CornerRadius="{StaticResource ControlCornerRadius}"
+                                            FontSize="11"
+                                            ToolTipService.ToolTip="{x:Bind FollowButtonTooltip, Mode=OneWay}"
+                                            Visibility="{x:Bind IsFollowButtonShown, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <StackPanel
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Orientation="Horizontal"
+                                                Spacing="4">
+                                                <ic:SymbolIcon
+                                                    VerticalAlignment="Center"
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                    Symbol="Add"
+                                                    Visibility="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
+                                                <ic:SymbolIcon
+                                                    VerticalAlignment="Center"
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                    Symbol="Checkmark"
+                                                    Visibility="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    FontSize="11"
+                                                    Text="{x:Bind FollowButtonLabel, Mode=OneWay}" />
+                                            </StackPanel>
+                                        </Button>
                                     </Grid>
-                                </Button>
-                                <Button
-                                    Grid.Column="1"
-                                    Margin="0,0,4,0"
-                                    Padding="8"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.Name="{x:Bind FollowButtonAccessibleName, Mode=OneWay}"
-                                    Command="{x:Bind ToggleFollowCommand}"
-                                    ToolTipService.ToolTip="{x:Bind FollowButtonTooltip, Mode=OneWay}"
-                                    Visibility="{x:Bind IsFollowButtonShown, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <ic:SymbolIcon
-                                        VerticalAlignment="Center"
-                                        FontSize="14"
-                                        IconVariant="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToIconVariantConverter}}"
-                                        Symbol="Heart" />
-                                </Button>
-                            </Grid>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
             </ScrollViewer>
+
+            <Button
+                x:Name="ScrollLeftButton"
+                Margin="2,0,0,2"
+                HorizontalAlignment="Left"
+                AutomationProperties.Name="{ext:Locale Name=CollaboratorScrollLeft}"
+                Click="OnScrollLeftClick"
+                Style="{StaticResource CollaboratorScrollArrowButtonStyle}"
+                ToolTipService.ToolTip="{ext:Locale Name=CollaboratorScrollLeft}"
+                Visibility="Collapsed">
+                <ic:SymbolIcon FontSize="12" Symbol="ChevronLeft" />
+            </Button>
+
+            <Button
+                x:Name="ScrollRightButton"
+                Margin="0,0,2,2"
+                HorizontalAlignment="Right"
+                AutomationProperties.Name="{ext:Locale Name=CollaboratorScrollRight}"
+                Click="OnScrollRightClick"
+                Style="{StaticResource CollaboratorScrollArrowButtonStyle}"
+                ToolTipService.ToolTip="{ext:Locale Name=CollaboratorScrollRight}"
+                Visibility="Collapsed">
+                <ic:SymbolIcon FontSize="12" Symbol="ChevronRight" />
+            </Button>
         </Grid>
-    </Border>
+    </StackPanel>
 </base:LayoutUserControlBase>

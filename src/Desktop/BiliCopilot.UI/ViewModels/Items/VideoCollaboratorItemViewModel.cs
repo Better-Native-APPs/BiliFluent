@@ -18,6 +18,7 @@ public sealed partial class VideoCollaboratorItemViewModel : ViewModelBase<Publi
     private readonly Action<UserProfile> _openSpaceAction;
     private readonly Func<VideoCollaboratorItemViewModel, Task> _toggleFollowFunc;
     private readonly string _followActionText;
+    private readonly string _followedLabel;
     private readonly string _unfollowActionText;
     private readonly string _followNameTemplate;
     private readonly string _unfollowNameTemplate;
@@ -46,6 +47,7 @@ public sealed partial class VideoCollaboratorItemViewModel : ViewModelBase<Publi
         IsFollow = entry.IsFollow;
 
         _followActionText = ResourceToolkit.GetLocalizedString(StringNames.CollaboratorFollowAction);
+        _followedLabel = ResourceToolkit.GetLocalizedString(StringNames.CollaboratorFollowedLabel);
         _unfollowActionText = ResourceToolkit.GetLocalizedString(StringNames.CollaboratorUnfollowAction);
         _followNameTemplate = ResourceToolkit.GetLocalizedString(StringNames.CollaboratorFollowNameTemplate);
         _unfollowNameTemplate = ResourceToolkit.GetLocalizedString(StringNames.CollaboratorUnfollowNameTemplate);
@@ -140,6 +142,11 @@ public sealed partial class VideoCollaboratorItemViewModel : ViewModelBase<Publi
     public partial bool IsFollow { get; set; }
 
     /// <summary>
+    /// Short label shown inside the card follow button.
+    /// </summary>
+    public string FollowButtonLabel => IsFollow ? _followedLabel : _followActionText;
+
+    /// <summary>
     /// Tooltip for the follow button reflecting the current follow state.
     /// </summary>
     public string FollowButtonTooltip => IsFollow ? _unfollowActionText : _followActionText;
@@ -154,6 +161,7 @@ public sealed partial class VideoCollaboratorItemViewModel : ViewModelBase<Publi
 
     partial void OnIsFollowChanged(bool value)
     {
+        OnPropertyChanged(nameof(FollowButtonLabel));
         OnPropertyChanged(nameof(FollowButtonTooltip));
         OnPropertyChanged(nameof(FollowButtonAccessibleName));
     }
