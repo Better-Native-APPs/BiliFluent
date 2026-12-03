@@ -141,14 +141,25 @@ public sealed partial class PlayerViewModel
         if (!IsLiveReady || IsPlaybackClosing || IsConnecting || Client is not { } client)
             return Task.CompletedTask;
         var version = _mediaVersion;
-        return RunWithoutPlayerInputAsync(async () =>
+        var token = _activeMediaToken;
+        return OwnWork(ApplyAsync());
+        async Task ApplyAsync()
         {
-            if (!IsLiveReady || !IsCurrentPlayback(version) || !ReferenceEquals(client, Client)) return;
-            var muted = !IsMute;
-            var result = await client.SetMuteAsync(muted);
-            if (result.IsFailed) throw new InvalidOperationException("Live mute change failed.");
-            if (IsCurrentPlayback(version) && ReferenceEquals(client, Client)) IsMute = muted;
-        });
+            var entered = false;
+            try
+            {
+                // Order against live refresh/close without consulting a retired on-demand Sponsor binding.
+                await _initializationGate.WaitAsync(token);
+                entered = true;
+                token.ThrowIfCancellationRequested();
+                if (!IsLiveReady || !IsCurrentPlayback(version) || !ReferenceEquals(client, Client)) return;
+                var muted = !IsMute;
+                await client.SetMuteAsync(muted);
+                if (IsCurrentPlayback(version) && ReferenceEquals(client, Client)) IsMute = muted;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            finally { if (entered) _initializationGate.Release(); }
+        }
     }
 
     /// <summary>Coalesces an in-flight refresh and reuses the player's real media generation/gate.</summary>
