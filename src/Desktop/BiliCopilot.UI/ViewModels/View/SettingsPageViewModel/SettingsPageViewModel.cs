@@ -2,6 +2,7 @@
 
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Pages;
+using BiliCopilot.UI.Services.Favorites;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.Mvvm.Input;
@@ -105,6 +106,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         MTCBehavior = SettingsToolkit.ReadLocalSetting(SettingNames.MTCBehavior, MTCBehavior.Automatic);
         BottomProgressVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsBottomProgressBarVisible, true);
         ShowSearchRecommend = SettingsToolkit.ReadLocalSetting(SettingNames.ShowSearchRecommend, true);
+        RestoreInvalidFavoriteVideos = SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, false);
 
         ScreenshotAction = SettingsToolkit.ReadLocalSetting(SettingNames.ScreenshotAction, ScreenshotAction.Open);
         var customScreenshotFolderPath = SettingsToolkit.ReadLocalSetting(SettingNames.CustomScreenshotFolderPath, string.Empty);
@@ -199,6 +201,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             {
                 var cacheFolder = await Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.CreateFolderAsync("ImageExCache", CreationCollisionOption.OpenIfExists);
                 await cacheFolder.DeleteAsync(StorageDeleteOption.PermanentDelete);
+                this.Get<IInvalidFavoriteRestoreService>().ClearCache();
             }
             finally
             {
@@ -227,7 +230,8 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             }
 
             var cachePath = cacheFolder.Path;
-            var size = await Task.Run(() => ImageCacheSizeCalculator.Calculate(cachePath));
+            var invalidFavoriteService = this.Get<IInvalidFavoriteRestoreService>();
+            var size = await Task.Run(() => ImageCacheSizeCalculator.Calculate(cachePath) + invalidFavoriteService.GetTempCacheSizeBytes());
             if (refreshVersion != _cacheSizeRefreshVersion)
             {
                 return;
@@ -478,6 +482,16 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
     partial void OnShowSearchRecommendChanged(bool value)
         => SettingsToolkit.WriteLocalSetting(SettingNames.ShowSearchRecommend, value);
+
+    partial void OnRestoreInvalidFavoriteVideosChanged(bool value)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, value);
+        if (!value && _isInitialized)
+        {
+            this.Get<IInvalidFavoriteRestoreService>().ClearCache();
+            _ = LoadCacheSizeAsync();
+        }
+    }
 
     partial void OnHomeRecommendationFeedSourceChanged(RecommendationFeedSource value)
         => SettingsToolkit.WriteLocalSetting(SettingNames.HomeRecommendationFeedSource, value);

@@ -390,6 +390,196 @@ internal sealed class MyClient
         return responseObj.Data.ToVideoFavoriteFolderDetail();
     }
 
+    public async Task<IReadOnlyDictionary<string, VideoInformation>> TryGetInvalidFavoriteHintsAsync(VideoFavoriteFolder folder, int pageNumber, CancellationToken cancellationToken = default)
+    {
+        var empty = new Dictionary<string, VideoInformation>(StringComparer.Ordinal);
+        if (folder is null || string.IsNullOrWhiteSpace(folder.Id))
+        {
+            return empty;
+        }
+
+        try
+        {
+            await _authenticationService.EnsureTokenAsync(cancellationToken).ConfigureAwait(false);
+            var parameters = new Dictionary<string, string>
+            {
+                { "media_id", folder.Id },
+                { "ps", "20" },
+                { "pn", Math.Max(1, pageNumber).ToString() },
+            };
+
+            var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Account.VideoFavoriteAppResources));
+            _authenticator.AuthorizeRestRequest(request, parameters);
+            var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return empty;
+            }
+
+            return ParseAppFavoriteHints(content);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return empty;
+        }
+    }
+
+    internal static IReadOnlyDictionary<string, VideoInformation> ParseAppFavoriteHints(string json)
+    {
+        var result = new Dictionary<string, VideoInformation>(StringComparer.Ordinal);
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return result;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return result;
+            }
+
+            if (!root.TryGetProperty("code", out var codeProp) || codeProp.ValueKind != JsonValueKind.Number || codeProp.GetInt32() != 0)
+            {
+                return result;
+            }
+
+            if (!root.TryGetProperty("data", out var dataProp) || dataProp.ValueKind != JsonValueKind.Object)
+            {
+                return result;
+            }
+
+            JsonElement listProp;
+            if (!dataProp.TryGetProperty("medias", out listProp) || listProp.ValueKind != JsonValueKind.Array)
+            {
+                if (!dataProp.TryGetProperty("list", out listProp) || listProp.ValueKind != JsonValueKind.Array)
+                {
+                    return result;
+                }
+            }
+
+            foreach (var item in listProp.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                var aid = ReadIdString(item, "id") ?? ReadIdString(item, "aid");
+                if (string.IsNullOrWhiteSpace(aid))
+                {
+                    continue;
+                }
+
+                var title = ReadString(item, "title");
+                var coverText = ReadString(item, "cover") ?? ReadString(item, "pic");
+                var intro = ReadString(item, "intro") ?? ReadString(item, "desc");
+                var bvid = ReadString(item, "bvid");
+
+                Richasy.BiliKernel.Models.Appearance.BiliImage? cover = null;
+                if (!string.IsNullOrWhiteSpace(coverText)
+                    && Uri.TryCreate(coverText.Trim(), UriKind.Absolute, out var coverUri)
+                    && (coverUri.Scheme == Uri.UriSchemeHttp || coverUri.Scheme == Uri.UriSchemeHttps))
+                {
+                    cover = new Richasy.BiliKernel.Models.Appearance.BiliImage(coverUri);
+                }
+
+                PublisherProfile? publisher = null;
+                if (item.TryGetProperty("upper", out var upperProp) && upperProp.ValueKind == JsonValueKind.Object)
+                {
+                    var mid = ReadInt64(upperProp, "mid");
+                    var name = ReadString(upperProp, "name");
+                    var face = ReadString(upperProp, "face");
+                    if (!string.IsNullOrWhiteSpace(name) || mid > 0)
+                    {
+                        publisher = new PublisherInfo
+                        {
+                            UserId = mid,
+                            Publisher = name ?? string.Empty,
+                            PublisherAvatar = face ?? string.Empty,
+                        }.ToPublisherProfile();
+                    }
+                }
+
+                var identifier = new MediaIdentifier(aid, title, cover);
+                var info = new VideoInformation(identifier, publisher, bvId: bvid);
+                if (!string.IsNullOrWhiteSpace(intro))
+                {
+                    info.AddExtensionIfNotNull(VideoExtensionDataId.Description, intro);
+                }
+
+                result[aid] = info;
+            }
+        }
+        catch
+        {
+            // Silently ignore malformed responses from the optional fallback endpoint.
+        }
+
+        return result;
+    }
+
+    private static string? ReadString(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out var prop))
+        {
+            return null;
+        }
+
+        return prop.ValueKind == JsonValueKind.String ? prop.GetString() : null;
+    }
+
+    private static string? ReadIdString(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out var prop))
+        {
+            return null;
+        }
+
+        if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt64(out var numericId) && numericId > 0)
+        {
+            return numericId.ToString();
+        }
+
+        if (prop.ValueKind == JsonValueKind.String)
+        {
+            var raw = prop.GetString()?.Trim();
+            if (!string.IsNullOrEmpty(raw))
+            {
+                return raw;
+            }
+        }
+
+        return null;
+    }
+
+    private static long ReadInt64(JsonElement element, string propertyName)
+    {
+        if (!element.TryGetProperty(propertyName, out var prop))
+        {
+            return 0;
+        }
+
+        if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt64(out var val))
+        {
+            return val;
+        }
+
+        if (prop.ValueKind == JsonValueKind.String && long.TryParse(prop.GetString(), out var parsed))
+        {
+            return parsed;
+        }
+
+        return 0;
+    }
+
     public async Task<(IReadOnlyList<VideoInformation> Videos, int TotalCount, int? NextPageNumber)> GetUgcSeasonVideosAsync(VideoFavoriteFolder folder, int pageNumber, CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>

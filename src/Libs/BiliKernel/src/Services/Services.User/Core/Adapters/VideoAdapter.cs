@@ -94,9 +94,13 @@ internal static class VideoAdapter
 
     public static VideoInformation ToVideoInformation(this FavoriteMedia media)
     {
-        var publisher = media.Publisher.ToPublisherProfile();
+        var publisher = media.Publisher?.ToPublisherProfile();
         var cover = media.Cover.ToVideoCover();
-        var communityInfo = new VideoCommunityInformation(media.Id.ToString(), media.Stat.PlayCount, media.Stat.DanmakuCount, favoriteCount: media.Stat.FavoriteCount);
+        var communityInfo = new VideoCommunityInformation(
+            media.Id.ToString(),
+            media.Stat?.PlayCount ?? 0,
+            media.Stat?.DanmakuCount ?? 0,
+            favoriteCount: media.Stat?.FavoriteCount ?? 0);
         var collectTime = DateTimeOffset.FromUnixTimeSeconds(media.FavoriteTime).ToLocalTime();
         var identifier = new MediaIdentifier(media.Id.ToString(), media.Title, cover);
         var publishTime = DateTimeOffset.FromUnixTimeSeconds(media.PublishTime).ToLocalTime();
@@ -109,6 +113,16 @@ internal static class VideoAdapter
             communityInformation: communityInfo);
         info.AddExtensionIfNotNull(VideoExtensionDataId.MediaType, MediaType.Video);
         info.AddExtensionIfNotNull(VideoExtensionDataId.CollectTime, collectTime);
+        if (!string.IsNullOrWhiteSpace(media.Description))
+        {
+            info.AddExtensionIfNotNull(VideoExtensionDataId.Description, media.Description);
+        }
+
+        if (media.IsValid != 0 || string.Equals(media.Title?.Trim(), "已失效视频", StringComparison.Ordinal))
+        {
+            info.AddExtensionIfNotNull(VideoExtensionDataId.IsInvalidFavorite, true);
+        }
+
         return info;
     }
 

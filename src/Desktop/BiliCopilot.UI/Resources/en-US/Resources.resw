@@ -723,4 +723,46 @@
   <data name="CollaboratorFollowedLabel" xml:space="preserve">
     <value>Following</value>
   </data>
+  <data name="RestoreInvalidFavoriteVideos" xml:space="preserve">
+    <value>Restore invalidated favorites metadata</value>
+  </data>
+  <data name="RestoreInvalidFavoriteVideosDescription" xml:space="preserve">
+    <value>Automatically restore original titles, covers, and descriptions for invalidated favorite videos via Bilibili and archive sources (biliplus, jijidown), and lightly remember valid favorites you browse for later recovery. Cached metadata is stored in Windows TemporaryFolder so Storage Sense or Disk Cleanup can reclaim it automatically, and it is cleared immediately when you turn this off or click Clear cache.</value>
+  </data>
+  <data name="InvalidFavoriteBadge" xml:space="preserve">
+    <value>Invalidated</value>
+  </data>
+  <data name="InvalidFavoriteRestoringBadge" xml:space="preserve">
+    <value>Restoring…</value>
+  </data>
+  <data name="InvalidFavoriteRestoredBadge" xml:space="preserve">
+    <value>Invalidated · Restored</value>
+  </data>
+  <data name="InvalidFavoriteCannotPlayTip" xml:space="preserve">
+    <value>This video is no longer available to play. Right-click to copy its details or view it on BiliPlus.</value>
+  </data>
+  <data name="NoValidFavoriteVideosToPlay" xml:space="preserve">
+    <value>No playable valid videos in this favorites folder.</value>
+  </data>
+  <data name="FindInvalidFavoriteInfo" xml:space="preserve">
+    <value>Look up original info</value>
+  </data>
+  <data name="RetryFindInvalidFavoriteInfo" xml:space="preserve">
+    <value>Retry looking up info</value>
+  </data>
+  <data name="CopyAvCode" xml:space="preserve">
+    <value>Copy AV ID</value>
+  </data>
+  <data name="CopyInvalidVideoInfo" xml:space="preserve">
+    <value>Copy full info</value>
+  </data>
+  <data name="OpenInBiliPlus" xml:space="preserve">
+    <value>View on BiliPlus</value>
+  </data>
+  <data name="InvalidFavoriteRestoreSuccessTip" xml:space="preserve">
+    <value>Original video metadata restored</value>
+  </data>
+  <data name="InvalidFavoriteRestoreNotFoundTip" xml:space="preserve">
+    <value>No archived metadata found for this video</value>
+  </data>
 </root>

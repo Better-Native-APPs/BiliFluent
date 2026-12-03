@@ -914,7 +914,26 @@
                             <controls:BasicCoverImage
                                 CornerRadius="4,4,0,0"
                                 DecodeWidth="400"
+                                Opacity="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.CoverOpacity}"
                                 Source="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Cover}" />
+                            <Border
+                                Margin="6"
+                                Padding="6,3"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.IsInvalidFavorite, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Border.Background>
+                                    <SolidColorBrush Opacity="0.78" Color="Black" />
+                                </Border.Background>
+                                <TextBlock
+                                    Foreground="White"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.InvalidFavoriteBadgeText}"
+                                    TextLineBounds="Tight" />
+                            </Border>
                             <Border
                                 Margin="4"
                                 Padding="4"
@@ -978,7 +997,7 @@
                                     Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Title}"
                                     TextTrimming="CharacterEllipsis"
                                     TextWrapping="Wrap"
-                                    ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Title}" />
+                                    ToolTipService.ToolTip="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.TitleToolTip}" />
                                 <Grid Grid.Row="2" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition />

@@ -2388,4 +2388,46 @@
   <data name="CollaboratorFollowedLabel" xml:space="preserve">
     <value>已关注</value>
   </data>
+  <data name="RestoreInvalidFavoriteVideos" xml:space="preserve">
+    <value>还原失效收藏视频信息</value>
+  </data>
+  <data name="RestoreInvalidFavoriteVideosDescription" xml:space="preserve">
+    <value>开启后在收藏夹中自动通过 B 站接口与第三方归档（biliplus、jijidown）还原已失效视频的原标题、封面与简介，并在浏览时轻量记录有效视频信息以便日后找回；缓存保存在 Windows 系统临时目录，可由存储感知/磁盘清理自动回收，也可通过关闭开关或“清除缓存”立即清除。</value>
+  </data>
+  <data name="InvalidFavoriteBadge" xml:space="preserve">
+    <value>已失效</value>
+  </data>
+  <data name="InvalidFavoriteRestoringBadge" xml:space="preserve">
+    <value>找回中…</value>
+  </data>
+  <data name="InvalidFavoriteRestoredBadge" xml:space="preserve">
+    <value>已失效 · 已找回</value>
+  </data>
+  <data name="InvalidFavoriteCannotPlayTip" xml:space="preserve">
+    <value>该视频已失效，无法播放；可右键复制信息或在 BiliPlus 查看</value>
+  </data>
+  <data name="NoValidFavoriteVideosToPlay" xml:space="preserve">
+    <value>当前收藏夹中没有可播放的有效视频</value>
+  </data>
+  <data name="FindInvalidFavoriteInfo" xml:space="preserve">
+    <value>查找失效信息</value>
+  </data>
+  <data name="RetryFindInvalidFavoriteInfo" xml:space="preserve">
+    <value>重新查询失效信息</value>
+  </data>
+  <data name="CopyAvCode" xml:space="preserve">
+    <value>复制 AV 号</value>
+  </data>
+  <data name="CopyInvalidVideoInfo" xml:space="preserve">
+    <value>复制完整信息</value>
+  </data>
+  <data name="OpenInBiliPlus" xml:space="preserve">
+    <value>在 BiliPlus 查看</value>
+  </data>
+  <data name="InvalidFavoriteRestoreSuccessTip" xml:space="preserve">
+    <value>已找回失效视频信息</value>
+  </data>
+  <data name="InvalidFavoriteRestoreNotFoundTip" xml:space="preserve">
+    <value>未找到该失效视频的归档信息</value>
+  </data>
 </root>

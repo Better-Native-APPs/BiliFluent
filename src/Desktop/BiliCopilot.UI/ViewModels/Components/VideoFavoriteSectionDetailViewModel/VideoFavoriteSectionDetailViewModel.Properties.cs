@@ -18,6 +18,7 @@ public sealed partial class VideoFavoriteSectionDetailViewModel
 
     private int _pageNumber;
     private bool _preventLoadMore;
+    private CancellationTokenSource? _restoreCts;
 
     [ObservableProperty]
     private bool _isEmpty;

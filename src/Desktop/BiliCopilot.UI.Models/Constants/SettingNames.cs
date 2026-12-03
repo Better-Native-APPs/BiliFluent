@@ -154,4 +154,5 @@ public enum SettingNames
     PerformanceSamplingEnabled = 148,
     MpvBuiltInProfileAutoMigrated = 149,
     AdaptiveDeviceCapMemory = 150,
+    RestoreInvalidFavoriteVideos = 151,
 }

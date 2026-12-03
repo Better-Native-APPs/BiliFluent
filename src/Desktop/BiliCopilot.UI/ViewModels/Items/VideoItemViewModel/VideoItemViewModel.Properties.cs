@@ -18,22 +18,25 @@ public sealed partial class VideoItemViewModel
     /// <summary>
     /// 标题.
     /// </summary>
-    public string Title { get; init; }
+    [ObservableProperty]
+    public partial string? Title { get; set; }
 
     /// <summary>
     /// 副标题.
     /// </summary>
-    public string Subtitle { get; init; }
+    public string? Subtitle { get; init; }
 
     /// <summary>
     /// 封面.
     /// </summary>
-    public Uri Cover { get; init; }
+    [ObservableProperty]
+    public partial Uri? Cover { get; set; }
 
     /// <summary>
     /// 作者.
     /// </summary>
-    public string Author { get; init; }
+    [ObservableProperty]
+    public partial string? Author { get; set; }
 
     /// <summary>
     /// 视频时长.
@@ -99,4 +102,46 @@ public sealed partial class VideoItemViewModel
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
+
+    /// <summary>
+    /// 是否为收藏夹中已失效的视频.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsInvalidFavorite { get; set; }
+
+    /// <summary>
+    /// 是否正在还原该失效视频的元数据.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsRestoringInvalidFavorite { get; set; }
+
+    /// <summary>
+    /// 该失效视频是否已成功找回标题或封面.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsInvalidFavoriteRestored { get; set; }
+
+    /// <summary>
+    /// 失效状态徽标文本.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? InvalidFavoriteBadgeText { get; set; }
+
+    /// <summary>
+    /// 失效视频简介（用于悬浮提示补充展示）.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? InvalidFavoriteDescription { get; set; }
+
+    /// <summary>
+    /// 标题悬浮提示（普通卡片为标题，失效卡片附加 AV/BV 号与简介）.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? TitleToolTip { get; set; }
+
+    /// <summary>
+    /// 封面不透明度（普通卡片为 1.0，失效卡片为 0.62）.
+    /// </summary>
+    [ObservableProperty]
+    public partial double CoverOpacity { get; set; } = 1.0;
 }

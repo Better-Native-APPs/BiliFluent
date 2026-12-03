@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Pages.Overlay;
+using BiliCopilot.UI.Services.Favorites;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.Mvvm.Input;
@@ -28,6 +29,8 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
     private readonly Action<VideoItemViewModel>? _removeAction;
     private readonly VideoFavoriteFolder? _favFolder;
     private readonly Action<VideoItemViewModel>? _playAction;
+    private readonly int _favPageNumber;
+    private InvalidFavoriteMetadata? _restoredMetadata;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VideoItemViewModel"/> class.
@@ -37,12 +40,14 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         VideoCardStyle style,
         Action<VideoItemViewModel> removeAction = default,
         VideoFavoriteFolder? favFolder = default,
-        Action<VideoItemViewModel>? playAction = default)
+        Action<VideoItemViewModel>? playAction = default,
+        int favPageNumber = 0)
         : base(info)
     {
         _removeAction = removeAction;
         _favFolder = favFolder;
         _playAction = playAction;
+        _favPageNumber = favPageNumber;
         var primaryLan = ApplicationLanguages.Languages[0];
         Style = style;
         Title = info.Identifier.Title;
@@ -64,11 +69,85 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         {
             ProgressText = AppToolkit.FormatDuration(TimeSpan.FromSeconds(progress.Value));
         }
+
+        IsInvalidFavorite = style == VideoCardStyle.Favorite
+            && info.GetExtensionIfNotNull<bool>(VideoExtensionDataId.IsInvalidFavorite);
+        CoverOpacity = IsInvalidFavorite ? 0.62 : 1.0;
+        if (IsInvalidFavorite)
+        {
+            InvalidFavoriteBadgeText = ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteBadge);
+            InvalidFavoriteDescription = InvalidFavoriteRestoreParser.NormalizeDescription(
+                info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.Description));
+        }
+
+        TitleToolTip = BuildTitleToolTip();
+    }
+
+    internal void SetInvalidFavoriteRestoring(bool isRestoring)
+    {
+        if (!IsInvalidFavorite)
+        {
+            return;
+        }
+
+        IsRestoringInvalidFavorite = isRestoring;
+        InvalidFavoriteBadgeText = isRestoring
+            ? ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoringBadge)
+            : ResourceToolkit.GetLocalizedString(IsInvalidFavoriteRestored
+                ? StringNames.InvalidFavoriteRestoredBadge
+                : StringNames.InvalidFavoriteBadge);
+    }
+
+    internal bool ApplyInvalidFavoriteMetadata(InvalidFavoriteMetadata? metadata)
+    {
+        if (!IsInvalidFavorite)
+        {
+            return false;
+        }
+
+        IsRestoringInvalidFavorite = false;
+        if (metadata is not null && metadata.HasRestoredContent)
+        {
+            _restoredMetadata = metadata;
+            if (!string.IsNullOrWhiteSpace(metadata.Title))
+            {
+                Title = metadata.Title;
+            }
+
+            if (metadata.CoverUri is not null)
+            {
+                Cover = metadata.CoverUri;
+            }
+
+            if (!string.IsNullOrWhiteSpace(metadata.Author))
+            {
+                Author = metadata.Author;
+            }
+
+            if (!string.IsNullOrWhiteSpace(metadata.Description))
+            {
+                InvalidFavoriteDescription = metadata.Description;
+            }
+
+            IsInvalidFavoriteRestored = !string.IsNullOrWhiteSpace(metadata.Title) || metadata.CoverUri is not null;
+        }
+
+        InvalidFavoriteBadgeText = ResourceToolkit.GetLocalizedString(IsInvalidFavoriteRestored
+            ? StringNames.InvalidFavoriteRestoredBadge
+            : StringNames.InvalidFavoriteBadge);
+        TitleToolTip = BuildTitleToolTip();
+        return IsInvalidFavoriteRestored;
     }
 
     [RelayCommand]
     private void Play()
     {
+        if (IsInvalidFavorite)
+        {
+            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteCannotPlayTip), InfoType.Warning));
+            return;
+        }
+
         if (_playAction is not null)
         {
             _playAction(this);
@@ -81,6 +160,12 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
     [RelayCommand]
     private void PlayInPrivate()
     {
+        if (IsInvalidFavorite)
+        {
+            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteCannotPlayTip), InfoType.Warning));
+            return;
+        }
+
         if (_playAction is not null)
         {
             _playAction(this);
@@ -178,6 +263,116 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
     {
         var pinItem = new PinItem(Data.Identifier.Id, Data.Identifier.Title, Data.Identifier.Cover.Uri.ToString(), PinContentType.Video);
         this.Get<PinnerViewModel>().AddItemCommand.Execute(pinItem);
+    }
+
+    [RelayCommand]
+    private void CopyAvCode()
+    {
+        var avCode = InvalidFavoriteRestoreParser.TryNormalizePositiveAid(Data.Identifier.Id, out var aid)
+            ? $"av{aid}"
+            : $"av{Data.Identifier.Id}";
+        var dp = new DataPackage();
+        dp.SetText(avCode);
+        Clipboard.SetContent(dp);
+        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+    }
+
+    [RelayCommand]
+    private void CopyInvalidVideoInfo()
+    {
+        var metadata = _restoredMetadata ?? new InvalidFavoriteMetadata
+        {
+            Aid = Data.Identifier.Id,
+            BvId = Data.BvId,
+            Title = InvalidFavoriteRestoreParser.NormalizeTitle(Title),
+            CoverUri = Cover,
+            Author = InvalidFavoriteRestoreParser.NormalizeAuthor(Author),
+            Description = InvalidFavoriteDescription,
+            Source = InvalidFavoriteSource.None,
+            ArchiveUri = InvalidFavoriteRestoreParser.BuildArchiveUri(Data.Identifier.Id),
+        };
+
+        var formatted = InvalidFavoriteRestoreParser.FormatClipboardInfo(metadata, Title, Author);
+        var dp = new DataPackage();
+        dp.SetText(formatted);
+        Clipboard.SetContent(dp);
+        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+    }
+
+    [RelayCommand]
+    private async Task OpenInBiliPlusAsync()
+    {
+        var archiveUri = _restoredMetadata?.ArchiveUri
+            ?? InvalidFavoriteRestoreParser.BuildArchiveUri(Data.Identifier.Id);
+        if (archiveUri is not null)
+        {
+            await Windows.System.Launcher.LaunchUriAsync(archiveUri).AsTask();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RetryRestoreInvalidFavoriteAsync()
+    {
+        if (!IsInvalidFavorite || IsRestoringInvalidFavorite)
+        {
+            return;
+        }
+
+        SetInvalidFavoriteRestoring(true);
+        try
+        {
+            var metadata = await this.Get<IInvalidFavoriteRestoreService>()
+                .RestoreSingleAsync(_favFolder, _favPageNumber, Data, forceRefresh: true);
+            var restored = ApplyInvalidFavoriteMetadata(metadata);
+            this.Get<AppViewModel>().ShowTipCommand.Execute(restored
+                ? (ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreSuccessTip), InfoType.Success)
+                : (ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreNotFoundTip), InfoType.Information));
+        }
+        catch (Exception ex)
+        {
+            this.Get<ILogger<VideoItemViewModel>>().LogWarning(ex, "手动查询失效收藏视频信息失败");
+            ApplyInvalidFavoriteMetadata(null);
+            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreNotFoundTip), InfoType.Warning));
+        }
+    }
+
+    private string? BuildTitleToolTip()
+    {
+        if (!IsInvalidFavorite)
+        {
+            return Title;
+        }
+
+        var sb = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(Title))
+        {
+            sb.AppendLine(Title.Trim());
+        }
+
+        var idParts = new List<string>(2);
+        if (InvalidFavoriteRestoreParser.TryNormalizePositiveAid(Data.Identifier.Id, out var aid))
+        {
+            idParts.Add($"av{aid}");
+        }
+
+        var bvid = _restoredMetadata?.BvId ?? Data.BvId;
+        if (!string.IsNullOrWhiteSpace(bvid))
+        {
+            idParts.Add(bvid.Trim());
+        }
+
+        if (idParts.Count > 0)
+        {
+            sb.AppendLine(string.Join(" · ", idParts));
+        }
+
+        if (!string.IsNullOrWhiteSpace(InvalidFavoriteDescription))
+        {
+            sb.Append(InvalidFavoriteDescription.Trim());
+        }
+
+        var result = sb.ToString().Trim();
+        return string.IsNullOrEmpty(result) ? Title : result;
     }
 
     private Uri GetWebUri()
