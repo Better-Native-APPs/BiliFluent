@@ -107,12 +107,13 @@ public sealed partial class LiveDanmakuOverlay : UserControl
     }
 
     private static void OnDanmakuVisibleChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+        => ((LiveDanmakuOverlay)sender).SynchronizeDanmakuVisibility();
+
+    private void SynchronizeDanmakuVisibility()
     {
-        var overlay = (LiveDanmakuOverlay)sender;
-        var visible = (bool)args.NewValue;
-        overlay._danmakuVisible = visible;
-        overlay.DanmakuCanvas.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        if (!visible) overlay.ClearAll();
+        _danmakuVisible = IsDanmakuVisible;
+        DanmakuCanvas.Visibility = _danmakuVisible ? Visibility.Visible : Visibility.Collapsed;
+        if (!_danmakuVisible) ClearAll();
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -121,6 +122,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
     {
         if (_attached) return;
         _attached = true;
+        SynchronizeDanmakuVisibility();
         SubscribeConnector(Connector);
 
         Snapshot(); // Subscribe first, then read current state.
