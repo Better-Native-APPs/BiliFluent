@@ -146,7 +146,8 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
     private void UpdateInvalidFavoriteVisualState()
     {
         OnPropertyChanged(nameof(ShowInvalidFavoriteVisual));
-        CoverOpacity = ShowInvalidFavoriteVisual ? 0.62 : 1.0;
+        CoverOpacity = ShowInvalidFavoriteVisual ? 0.85 : 1.0;
+        TitleOpacity = ShowInvalidFavoriteVisual ? 0.72 : 1.0;
     }
 
     [RelayCommand]

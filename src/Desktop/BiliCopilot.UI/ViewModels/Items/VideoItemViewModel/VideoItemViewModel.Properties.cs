@@ -139,8 +139,14 @@ public sealed partial class VideoItemViewModel
     public partial string TitleToolTip { get; set; } = string.Empty;
 
     /// <summary>
-    /// 封面不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.62）.
+    /// 封面不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.85 配合阴影蒙版）.
     /// </summary>
     [ObservableProperty]
     public partial double CoverOpacity { get; set; } = 1.0;
+
+    /// <summary>
+    /// 标题不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.72）.
+    /// </summary>
+    [ObservableProperty]
+    public partial double TitleOpacity { get; set; } = 1.0;
 }
