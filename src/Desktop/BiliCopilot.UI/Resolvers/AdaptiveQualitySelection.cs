@@ -45,8 +45,8 @@ internal static class AdaptiveQualitySelection
 
     public static IEnumerable<PlayerFormatInformation> ApplyCap(IEnumerable<PlayerFormatInformation> playable,
         IReadOnlyList<AdaptiveQualityCandidate> candidates, AdaptiveQualityCap cap)
-        => cap.Display.MaximumPixels <= 0 && cap.Device.MaximumPixelRate <= 0 ? playable
-            : playable.Where(format => candidates.Any(candidate => candidate.Quality == format.Quality && cap.Allows(candidate)));
+        => cap.Display.MaximumPixels <= 0 && !cap.Device.IsLimited ? playable
+            : playable.Where(format => cap.StartCandidates(candidates).Any(candidate => candidate.Quality == format.Quality));
 
     public static double ParseFrameRate(string? value)
     {

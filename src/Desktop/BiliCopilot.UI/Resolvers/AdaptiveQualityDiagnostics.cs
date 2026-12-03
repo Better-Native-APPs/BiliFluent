@@ -75,6 +75,13 @@ internal static class AdaptiveQualityDiagnostics
 
     private static string Number(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
 
+    public static void LogDeviceMemory(ILogger logger, AdaptiveDeviceMemoryEvent item)
+    {
+        if (!logger.IsEnabled(LogLevel.Information)) return;
+        logger.LogInformation("Playback | abr device memory action={Action} codec={Codec} hw={Hardware} pixel-rate={PixelRate}",
+            item.Action, item.Codec, item.Hardware ? "hw" : "sw", Number(item.PixelRate));
+    }
+
     public static void LogEvidence(ILogger logger, AdaptiveBandwidthEstimate estimate, RelayThroughputObservation? observation, bool nodeChanged)
     {
         if (!logger.IsEnabled(LogLevel.Information)) return;

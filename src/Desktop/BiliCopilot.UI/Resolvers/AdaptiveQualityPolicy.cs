@@ -1,6 +1,7 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
 using Richasy.MpvKernel.Relay;
+using System.Text.Json;
 
 namespace BiliCopilot.UI.Resolvers;
 
@@ -50,15 +51,35 @@ internal readonly record struct AdaptiveQualityDisplayCap(int Width, int Height,
     }
 }
 
-internal readonly record struct AdaptiveQualityDeviceCap(double MaximumPixelRate, double Speed = 1, int? Quality = null)
+internal readonly record struct AdaptiveQualityDeviceCap(double MaximumPixelRate, double Speed = 1, int? Quality = null,
+    double AvcMaximum = 0, double HevcMaximum = 0, double Av1Maximum = 0)
 {
+    public bool IsLimited => MaximumPixelRate > 0 || AvcMaximum > 0 || HevcMaximum > 0 || Av1Maximum > 0;
+
     public bool Allows(AdaptiveQualityCandidate candidate)
-        => MaximumPixelRate <= 0 || candidate.PixelRate <= 0 || candidate.PixelRate * Speed < MaximumPixelRate;
+    {
+        var remembered = candidate.Codec switch { "avc" => AvcMaximum, "hevc" => HevcMaximum, "av1" => Av1Maximum, _ => 0 };
+        return candidate.PixelRate <= 0 || ((MaximumPixelRate <= 0 || candidate.PixelRate * Speed < MaximumPixelRate)
+            && (remembered <= 0 || candidate.PixelRate * Speed < remembered));
+    }
 }
 
 internal readonly record struct AdaptiveQualityCap(AdaptiveQualityDisplayCap Display, AdaptiveQualityDeviceCap Device = default)
 {
     public bool Allows(AdaptiveQualityCandidate candidate) => Display.Allows(candidate) && Device.Allows(candidate);
+
+    public IReadOnlyList<AdaptiveQualityCandidate> StartCandidates(IEnumerable<AdaptiveQualityCandidate> candidates)
+    {
+        var display = Display;
+        var device = Device;
+        var levels = candidates.Where(candidate => candidate.IsEligible && display.Allows(candidate)).ToList();
+        var allowed = levels.Where(device.Allows).ToList();
+        // Never fail startup solely because every available tier exceeds remembered device evidence.
+        if (allowed.Count == 0 && (device.AvcMaximum > 0 || device.HevcMaximum > 0 || device.Av1Maximum > 0) && levels.Count > 0)
+            return (AdaptiveQualityCandidate[])[levels.OrderBy(candidate => candidate.PixelRate > 0 ? candidate.PixelRate : double.MaxValue)
+                .ThenBy(candidate => candidate.Pixels).ThenBy(candidate => candidate.Quality).First()];
+        return allowed;
+    }
 }
 
 internal enum AdaptiveQualityAction
@@ -204,6 +225,171 @@ internal sealed class AdaptiveDeviceWindow
     }
 }
 
+internal readonly record struct AdaptiveDeviceMemoryEvent(string Action, string Codec, bool Hardware, double PixelRate);
+
+/// <summary>Small persisted evidence set. Playback tokens contain no media or account identifiers.</summary>
+internal sealed class AdaptiveDeviceMemory
+{
+    private sealed record Entry(double PixelRate, DateTimeOffset At, Guid Playback, bool Stored);
+    private readonly Dictionary<(string Codec, bool Hardware), Entry> _entries = [];
+    private readonly Dictionary<string, bool> _observed = [];
+    private int? _decode;
+    private int? _profile;
+    private int _generation = SettingsGeneration;
+    private static int _settingsGeneration;
+    public static int SettingsGeneration => Volatile.Read(ref _settingsGeneration);
+    public static void InvalidateSettings() => Interlocked.Increment(ref _settingsGeneration);
+
+    public bool SyncSettings(int decode, int profile, Action<AdaptiveDeviceMemoryEvent> notify)
+    {
+        var changed = _generation != SettingsGeneration || (_decode is { } prior && (prior != decode || _profile != profile));
+        _generation = SettingsGeneration;
+        _decode = decode;
+        _profile = profile;
+        if (!changed) return false;
+        foreach (var (key, entry) in _entries) notify(new("clear", key.Codec, key.Hardware, entry.PixelRate));
+        _entries.Clear();
+        _observed.Clear();
+        return true;
+    }
+
+    public bool ObserveDecoder(string codec, bool hardware)
+    {
+        if (!IsCodec(codec) || (_observed.TryGetValue(codec, out var before) && before == hardware)) return false;
+        _observed[codec] = hardware;
+        return true;
+    }
+
+    public bool? LastDecoder(string codec) => _observed.TryGetValue(codec, out var hardware) ? hardware : null;
+
+    public double Read(string codec, bool hardware, DateTimeOffset now, Action<AdaptiveDeviceMemoryEvent> notify)
+    {
+        Expire(now, notify);
+        return _entries.TryGetValue((codec, hardware), out var entry) && entry.Stored ? entry.PixelRate : 0;
+    }
+
+    public void Overloaded(string codec, bool hardware, double pixelRate, Guid playback, DateTimeOffset now, Action<AdaptiveDeviceMemoryEvent> notify)
+    {
+        if (!IsCodec(codec) || !double.IsFinite(pixelRate) || pixelRate <= 0 || playback == Guid.Empty) return;
+        Expire(now, notify);
+        var key = (codec, hardware);
+        var prior = _entries.GetValueOrDefault(key);
+        var stored = prior is { Stored: true } || prior is not null && prior.Playback != playback;
+        var rate = prior is null ? pixelRate : Math.Min(prior.PixelRate, pixelRate);
+        _entries[key] = new(rate, now, prior?.Playback ?? playback, stored);
+        notify(new(stored ? "store" : "pending", codec, hardware, rate));
+    }
+
+    public bool Clear(string codec, bool hardware, Action<AdaptiveDeviceMemoryEvent> notify)
+    {
+        if (!_entries.Remove((codec, hardware), out var entry)) return false;
+        notify(new("clear", codec, hardware, entry.PixelRate));
+        return true;
+    }
+
+    public bool Expire(DateTimeOffset now, Action<AdaptiveDeviceMemoryEvent> notify)
+    {
+        var expired = _entries.Where(item => now - item.Value.At >= TimeSpan.FromDays(7)).ToList();
+        foreach (var (key, entry) in expired)
+        {
+            _entries.Remove(key);
+            notify(new("expire", key.Codec, key.Hardware, entry.PixelRate));
+        }
+        return expired.Count > 0;
+    }
+
+    public string Serialize()
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber("version", 1);
+            writer.WriteNumber("decode", _decode ?? 0);
+            writer.WriteNumber("profile", _profile ?? 0);
+            writer.WriteStartObject("observed");
+            foreach (var (codec, hardware) in _observed) writer.WriteBoolean(codec, hardware);
+            writer.WriteEndObject();
+            writer.WriteStartArray("entries");
+            foreach (var (key, entry) in _entries)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("codec", key.Codec);
+                writer.WriteBoolean("hw", key.Hardware);
+                writer.WriteNumber("rate", entry.PixelRate);
+                writer.WriteString("at", entry.At);
+                writer.WriteString("play", entry.Playback);
+                writer.WriteBoolean("stored", entry.Stored);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+            writer.WriteEndObject();
+        }
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    public static AdaptiveDeviceMemory Parse(string? json)
+    {
+        var memory = new AdaptiveDeviceMemory();
+        if (string.IsNullOrEmpty(json)) return memory;
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.GetProperty("version").GetInt32() != 1) return memory;
+            memory._decode = root.GetProperty("decode").GetInt32();
+            memory._profile = root.GetProperty("profile").GetInt32();
+            foreach (var item in root.GetProperty("observed").EnumerateObject())
+            {
+                if (!IsCodec(item.Name)) return new();
+                memory._observed[item.Name] = item.Value.GetBoolean();
+            }
+            foreach (var item in root.GetProperty("entries").EnumerateArray())
+            {
+                var codec = item.GetProperty("codec").GetString() ?? "";
+                var rate = item.GetProperty("rate").GetDouble();
+                var at = item.GetProperty("at").GetDateTimeOffset();
+                var play = item.GetProperty("play").GetGuid();
+                if (!IsCodec(codec) || !double.IsFinite(rate) || rate <= 0 || play == Guid.Empty) return new();
+                memory._entries.Add((codec, item.GetProperty("hw").GetBoolean()), new(rate, at, play, item.GetProperty("stored").GetBoolean()));
+            }
+            return memory;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or ArgumentException or OverflowException)
+        {
+            return new();
+        }
+    }
+
+    private static bool IsCodec(string codec) => codec is "avc" or "hevc" or "av1";
+}
+
+internal sealed class AdaptiveDeviceStability
+{
+    private (string Codec, bool Hardware)? _key;
+    private TimeSpan? _since;
+    private TimeSpan? _last;
+    private double? _speed;
+
+    public bool OnSample(TimeSpan now, string codec, bool hardware, double pixelRate, double rememberedRate, bool valid, bool overloaded, double speed = 1)
+    {
+        var key = (codec, hardware);
+        if (!valid || overloaded || rememberedRate <= 0 || pixelRate < rememberedRate)
+        {
+            Reset();
+            return false;
+        }
+        if (_key != key || _last is not { } last || now <= last || now - last > TimeSpan.FromSeconds(2)
+            || _speed is { } previousSpeed && Math.Abs(speed - previousSpeed) > AdaptiveQualityThresholds.SpeedChangeTolerance) _since = now;
+        _key = key;
+        _speed = speed;
+        _last = now;
+        return now - _since >= TimeSpan.FromSeconds(60);
+    }
+
+    public void Reset() { _key = null; _since = null; _last = null; _speed = null; }
+}
+
 /// <summary>Timestamped evidence and playback observations in; tier decisions out. No clock or player access.</summary>
 internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
 {
@@ -271,7 +457,7 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
 
     public AdaptiveQualityDecision SelectStart(TimeSpan now, IEnumerable<AdaptiveQualityCandidate> candidates, int audioBandwidth, double speed, AdaptiveQualityCap cap = default)
     {
-        var levels = Eligible(candidates).Where(cap.Allows).ToList();
+        var levels = cap.StartCandidates(Eligible(candidates)).ToList();
         var estimate = GetEstimate(now);
         if (levels.Count == 0) return new(AdaptiveQualityAction.Hold, 0, 0, AdaptiveQualityReason.NoCandidates, estimate, 0, 0);
         var selected = estimate.Source == AdaptiveBandwidthSource.None
@@ -395,6 +581,14 @@ internal sealed class AdaptiveQualityPolicy(AdaptiveBandwidthHistory history)
         if (!_automatic) return Hold(AdaptiveQualityReason.Manual);
         var sessionCap = new AdaptiveQualityDeviceCap(_deviceMaximumPixelRate, speed);
         var levels = allLevels.Where(cap.Allows).Where(sessionCap.Allows).ToList();
+        if (current is not null && !cap.Device.Allows(current) && _deviceSwitches < 2
+            && levels.Where(level => level.PixelRate > 0 && level.PixelRate < current.PixelRate)
+                .OrderByDescending(level => level.PixelRate).ThenByDescending(level => level.Quality).FirstOrDefault() is { } deviceTarget)
+        {
+            ClearUpgrade();
+            return new(AdaptiveQualityAction.Down, sample.CurrentQuality, deviceTarget.Quality, AdaptiveQualityReason.DeviceCap, estimate,
+                deviceTarget.RequiredBandwidth(sample.SelectedAudioBandwidth, speed, 1), sample.ForwardCacheSeconds);
+        }
         if (_displayCorrectionPending)
         {
             if (current is null || cap.Display.Allows(current)) _displayCorrectionPending = false;
