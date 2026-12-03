@@ -111,6 +111,7 @@ namespace Richasy.BiliKernel;
 [JsonSerializable(typeof(VideoPageVideo.Rights))]
 [JsonSerializable(typeof(Dimension))]
 [JsonSerializable(typeof(VideoPagePart))]
+[JsonSerializable(typeof(VideoPageStaff))]
 [JsonSerializable(typeof(VideoPageAuthor))]
 [JsonSerializable(typeof(VideoPageAuthorDetail))]
 [JsonSerializable(typeof(VideoPageAuthorDetail.Level_Info))]

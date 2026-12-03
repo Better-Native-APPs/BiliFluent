@@ -693,4 +693,31 @@
   <data name="AppLinkDefaultOpenSettingsFailed" xml:space="preserve">
     <value>Couldn't open Windows Settings</value>
   </data>
+  <data name="JointSubmission" xml:space="preserve">
+    <value>Co-authored</value>
+  </data>
+  <data name="JointSubmissionCountTemplate" xml:space="preserve">
+    <value>{0} creators</value>
+  </data>
+  <data name="CollaboratorDefaultRole" xml:space="preserve">
+    <value>Uploader</value>
+  </data>
+  <data name="CollaboratorOpenSpaceTemplate" xml:space="preserve">
+    <value>{0}, view space</value>
+  </data>
+  <data name="CollaboratorOpenSpaceWithRoleTemplate" xml:space="preserve">
+    <value>{0} ({1}), view space</value>
+  </data>
+  <data name="CollaboratorFollowAction" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="CollaboratorUnfollowAction" xml:space="preserve">
+    <value>Unfollow</value>
+  </data>
+  <data name="CollaboratorFollowNameTemplate" xml:space="preserve">
+    <value>Follow {0}</value>
+  </data>
+  <data name="CollaboratorUnfollowNameTemplate" xml:space="preserve">
+    <value>Unfollow {0}</value>
+  </data>
 </root>

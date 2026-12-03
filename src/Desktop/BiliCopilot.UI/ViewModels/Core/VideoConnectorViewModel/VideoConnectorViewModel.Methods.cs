@@ -7,6 +7,7 @@ using BiliCopilot.UI.ViewModels.Items;
 using Humanizer;
 using Richasy.BiliKernel.Bili.Authorization;
 using Richasy.BiliKernel.Models.Media;
+using System.Globalization;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
@@ -24,13 +25,18 @@ public sealed partial class VideoConnectorViewModel
         Title = view.Information.Identifier.Title;
         AvId = view.Information.Identifier.Id;
         BvId = view.Information.BvId;
-        IsMyVideo = _view.Information.Publisher.User.Id == this.Get<IBiliTokenResolver>().GetToken().UserId.ToString();
-        UpAvatar = view.Information.Publisher.User.Avatar.Uri;
+        var token = this.Get<IBiliTokenResolver>().GetToken();
+        var currentUserId = token is { UserId: > 0 }
+            ? token.UserId.ToString(CultureInfo.InvariantCulture)
+            : null;
+        IsMyVideo = !string.IsNullOrEmpty(currentUserId) && _view.Information.Publisher.User.Id == currentUserId;
+        UpAvatar = view.Information.Publisher.User.Avatar?.Uri;
         UpName = view.Information.Publisher.User.Name;
         var relativeTime = DateTimeOffset.Now - view.Information.PublishTime > TimeSpan.FromDays(90) ? view.Information.PublishTime!.Value.ToString("yyyy-MM-dd HH:mm:ss") : view.Information.PublishTime.Humanize(default, new System.Globalization.CultureInfo("zh-CN"));
         PublishRelativeTime = string.Format(ResourceToolkit.GetLocalizedString(StringNames.AuthorPublishTime), relativeTime);
         Description = view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description);
-        IsFollow = view.OwnerCommunity.Relation != Richasy.BiliKernel.Models.User.UserRelationStatus.Unfollow && view.OwnerCommunity.Relation != Richasy.BiliKernel.Models.User.UserRelationStatus.Unknown;
+        IsFollow = VideoCollaboratorProjection.IsFollowedRelation(view.OwnerCommunity.Relation);
+        InitializeCollaborators(view, currentUserId);
         IsInteractionVideo = view.IsInteractiveVideo;
         Tags = [.. view.Tags];
         InitializeCommunityInformation(view.Information.CommunityInformation);
@@ -107,7 +113,12 @@ public sealed partial class VideoConnectorViewModel
         _part = default;
         Tags = default;
         UpAvatar = default;
+        UpName = default;
+        PublishRelativeTime = default;
         IsFollow = false;
+        IsJointSubmission = false;
+        Collaborators = default;
+        CollaboratorCountText = default;
         PlayCount = 0;
         DanmakuCount = 0;
         CommentCount = 0;
@@ -123,6 +134,29 @@ public sealed partial class VideoConnectorViewModel
         FavoriteFolders = default;
         SelectedSection = default;
         Sections?.Clear();
+    }
+
+    private void InitializeCollaborators(VideoPlayerView view, string? currentUserId)
+    {
+        var defaultPrimaryRole = ResourceToolkit.GetLocalizedString(StringNames.CollaboratorDefaultRole);
+        var entries = VideoCollaboratorProjection.Build(view, currentUserId, defaultPrimaryRole);
+        if (entries.Count >= 2)
+        {
+            Collaborators = entries
+                .Select(entry => new VideoCollaboratorItemViewModel(entry, OpenCollaboratorSpace, ToggleCollaboratorFollowAsync))
+                .ToList();
+            IsJointSubmission = true;
+            CollaboratorCountText = string.Format(
+                CultureInfo.CurrentCulture,
+                ResourceToolkit.GetLocalizedString(StringNames.JointSubmissionCountTemplate),
+                Collaborators.Count);
+        }
+        else
+        {
+            Collaborators = default;
+            IsJointSubmission = false;
+            CollaboratorCountText = default;
+        }
     }
 
     private string GetWebLink()

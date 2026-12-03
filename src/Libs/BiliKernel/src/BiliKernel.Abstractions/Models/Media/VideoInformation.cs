@@ -178,4 +178,9 @@ public static class VideoExtensionDataId
     /// 视频是否为原创.
     /// </summary>
     public const string IsOriginal = "IsOriginal";
+
+    /// <summary>
+    /// Per-collaborator relation status keyed by user id when supplied by the detail API. <see cref="IReadOnlyDictionary{TKey, TValue}"/> of <see cref="string"/> to <see cref="UserRelationStatus"/>.
+    /// </summary>
+    public const string CollaboratorRelations = "CollaboratorRelations";
 }
