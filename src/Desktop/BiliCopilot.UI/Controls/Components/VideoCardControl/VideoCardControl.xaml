@@ -917,18 +917,25 @@
                                     DecodeWidth="400"
                                     Opacity="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.CoverOpacity}"
                                     Source="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Cover}" />
-                                <!--  Restrained dark shadow scrim on the cover to mark invalidated favorites at a glance  -->
+                                <!--  Noticeable yet restrained dark shadow scrim with subtle EyeOff watermark for invalidated favorites  -->
                                 <Border
                                     CornerRadius="4,4,0,0"
                                     IsHitTestVisible="False"
                                     Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.ShowInvalidFavoriteVisual, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                            <GradientStop Offset="0.0" Color="#66000000" />
-                                            <GradientStop Offset="0.45" Color="#4D000000" />
-                                            <GradientStop Offset="1.0" Color="#94000000" />
+                                            <GradientStop Offset="0.0" Color="#99000000" />
+                                            <GradientStop Offset="0.48" Color="#78000000" />
+                                            <GradientStop Offset="1.0" Color="#BA000000" />
                                         </LinearGradientBrush>
                                     </Border.Background>
+                                    <ic:SymbolIcon
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="26"
+                                        Foreground="White"
+                                        Opacity="0.76"
+                                        Symbol="EyeOff" />
                                 </Border>
                                 <Border
                                     Margin="4"
