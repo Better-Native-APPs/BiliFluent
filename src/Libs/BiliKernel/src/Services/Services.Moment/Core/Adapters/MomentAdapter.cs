@@ -39,9 +39,8 @@ internal static class MomentAdapter
                 : item.Extend.BusinessId;
         var momentType = GetMomentItemType(mainModule);
         var momentData = GetMomentContent(mainModule);
-        if (userModule != null)
+        if (userModule?.Author is { } author)
         {
-            var author = userModule.Author;
             user = UserAdapterBase.CreateUserProfile(author.Mid, author.Name, author.Face, 64d);
             tip = userModule.PtimeLabelText;
         }
@@ -53,6 +52,18 @@ internal static class MomentAdapter
                 var name = forwardUserModule.Title.FirstOrDefault()?.Text ?? "--";
                 user = UserAdapterBase.CreateUserProfile(forwardUserModule.Uid, name, forwardUserModule.FaceUrl, 48d);
                 tip = forwardUserModule.PtimeLabelText;
+            }
+            else
+            {
+                var cooperationModule = modules.Where(p => p.ModuleType == DynModuleType.ModuleCooperation).FirstOrDefault()?.ModuleCooperation;
+                var primaryCoopUser = cooperationModule?.UpList.FirstOrDefault(p => p?.UserInfo is not null && p.UserInfo.Mid > 0)?.UserInfo;
+                if (primaryCoopUser is not null)
+                {
+                    user = UserAdapterBase.CreateUserProfile(primaryCoopUser.Mid, primaryCoopUser.Name, primaryCoopUser.Face, 64d);
+                    tip = !string.IsNullOrWhiteSpace(primaryCoopUser.NameSubText)
+                        ? primaryCoopUser.NameSubText
+                        : cooperationModule!.FloatTitle;
+                }
             }
         }
 
@@ -128,6 +139,17 @@ internal static class MomentAdapter
             {
                 var titles = forward.Title.Select(p => new ContentLink("ModuleAuthorForward.Title", null, p.Text, p.Url));
                 origins.Add(new ContentOrigin((int)module.ModuleType, forward.Uid, null, forward.Url, titles));
+            }
+
+            if (module.ModuleCooperation is { } cooperation)
+            {
+                foreach (var entry in cooperation.UpList)
+                {
+                    if (entry?.UserInfo is { } coopUser)
+                    {
+                        origins.Add(new ContentOrigin((int)module.ModuleType, coopUser.Mid, coopUser.Name, coopUser.JumpUri, null));
+                    }
+                }
             }
         }
 

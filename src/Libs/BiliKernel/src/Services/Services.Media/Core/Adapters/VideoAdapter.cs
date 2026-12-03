@@ -7,6 +7,7 @@ using Richasy.BiliKernel.Adapters;
 using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Base;
 using Richasy.BiliKernel.Models.Media;
+using Richasy.BiliKernel.Models.User;
 using Richasy.BiliKernel.Services.Media.Core.Models;
 using RestDashItem = Richasy.BiliKernel.Services.Media.Core.Models.DashItem;
 using System.Globalization;
@@ -164,9 +165,34 @@ internal static class VideoAdapter
         var author = archive.Author.ToPublisherProfile();
         var desc = archive.Desc;
         var isOriginal = archive.Copyright == 1;
-        var collaborators = reply.Staff?.Select(p => p.ToPublisherProfile()).ToList();
+        var validStaff = reply.Staff?.Where(p => p is not null && p.Mid > 0).ToList();
+        var collaborators = validStaff is { Count: > 0 }
+            ? validStaff.Select(p => p.ToPublisherProfile()).ToList()
+            : default;
         var createTime = DateTimeOffset.FromUnixTimeSeconds(archive.Ctime).ToLocalTime();
         var videoInfo = new VideoInformation(identifier, author, archive.Duration, reply.Bvid, publishTime, collaborators, communityInfo);
+        if (validStaff is { Count: > 0 })
+        {
+            var collaboratorRelations = new Dictionary<string, UserRelationStatus>(StringComparer.Ordinal);
+            foreach (var staff in validStaff)
+            {
+                var staffId = staff.Mid.ToString(CultureInfo.InvariantCulture);
+                if (!collaboratorRelations.ContainsKey(staffId))
+                {
+                    collaboratorRelations.Add(
+                        staffId,
+                        staff.Attention == 1 ? UserRelationStatus.Following : UserRelationStatus.Unfollow);
+                }
+            }
+
+            if (collaboratorRelations.Count > 0)
+            {
+                videoInfo.AddExtensionIfNotNull<IReadOnlyDictionary<string, UserRelationStatus>>(
+                    VideoExtensionDataId.CollaboratorRelations,
+                    collaboratorRelations);
+            }
+        }
+
         videoInfo.AddExtensionIfNotNull(VideoExtensionDataId.TagName, archive.Tag);
         videoInfo.AddExtensionIfNotNull(VideoExtensionDataId.Description, desc);
         videoInfo.AddExtensionIfNotNull(VideoExtensionDataId.MediaType, MediaType.Video);
@@ -215,11 +241,17 @@ internal static class VideoAdapter
         var duration = video.duration;
         var cover = video.pic.ToVideoCover();
         var publisher = video.owner.ToPublisherProfile();
+        var collaborators = video.staff?.Where(p => p is not null && p.mid > 0).Select(p => p.ToPublisherProfile()).ToList();
+        if (collaborators?.Count == 0)
+        {
+            collaborators = default;
+        }
+
         var desc = video.desc;
         var publishTime = DateTimeOffset.FromUnixTimeSeconds(video.pubdate).ToLocalTime();
         var communityInfo = video.stat.ToVideoCommunityInformation();
         var identifier = new MediaIdentifier(id, title, cover);
-        var info = new VideoInformation(identifier, publisher, duration, bvid, publishTime, communityInformation: communityInfo);
+        var info = new VideoInformation(identifier, publisher, duration, bvid, publishTime, collaborators, communityInfo);
         info.AddExtensionIfNotNull(VideoExtensionDataId.Description, desc);
         info.AddExtensionIfNotNull(VideoExtensionDataId.MediaType, MediaType.Video);
         info.AddExtensionIfNotNull(VideoExtensionDataId.Cid, video.cid);

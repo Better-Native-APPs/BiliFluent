@@ -26,6 +26,12 @@ internal static class UserAdapter
         return new PublisherProfile(user, staff.Title);
     }
 
+    public static PublisherProfile ToPublisherProfile(this VideoPageStaff staff)
+    {
+        var user = UserAdapterBase.CreateUserProfile(staff.mid, staff.name, staff.face, 96d);
+        return new PublisherProfile(user, staff.title);
+    }
+
     public static UserCommunityInformation ToUserCommunityInformation(this ViewReply reply)
     {
         var relation = UserRelationStatus.Unfollow;

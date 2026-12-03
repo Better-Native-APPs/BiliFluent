@@ -44,6 +44,7 @@ internal sealed class VideoPageVideo
     public string vt_display { get; set; }
     public bool no_cache { get; set; }
     public IList<VideoPagePart> pages { get; set; }
+    public IList<VideoPageStaff> staff { get; set; }
     public bool need_jump_bv { get; set; }
     public bool disable_show_up_info { get; set; }
     public int is_story_play { get; set; }
@@ -73,6 +74,16 @@ internal sealed class VideoPagePart
     public string weblink { get; set; }
     public Dimension dimension { get; set; }
     public string first_frame { get; set; }
+}
+
+internal sealed class VideoPageStaff
+{
+    public long mid { get; set; }
+    public string title { get; set; }
+    public string name { get; set; }
+    public string face { get; set; }
+    public long follower { get; set; }
+    public int label_style { get; set; }
 }
 
 internal sealed class VideoPageAuthor
