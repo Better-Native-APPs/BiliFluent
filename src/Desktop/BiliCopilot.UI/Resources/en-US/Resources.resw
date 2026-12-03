@@ -727,16 +727,7 @@
     <value>Restore invalidated favorites metadata</value>
   </data>
   <data name="RestoreInvalidFavoriteVideosDescription" xml:space="preserve">
-    <value>Automatically restore original titles, covers, and descriptions for invalidated favorite videos via Bilibili and archive sources (biliplus, jijidown), and lightly remember valid favorites you browse for later recovery. Cached metadata is stored in Windows TemporaryFolder so Storage Sense or Disk Cleanup can reclaim it automatically, and it is cleared immediately when you turn this off or click Clear cache.</value>
-  </data>
-  <data name="InvalidFavoriteBadge" xml:space="preserve">
-    <value>Invalidated</value>
-  </data>
-  <data name="InvalidFavoriteRestoringBadge" xml:space="preserve">
-    <value>Restoring…</value>
-  </data>
-  <data name="InvalidFavoriteRestoredBadge" xml:space="preserve">
-    <value>Invalidated · Restored</value>
+    <value>Automatically try to restore titles, covers, and descriptions for invalidated favorite videos.</value>
   </data>
   <data name="InvalidFavoriteCannotPlayTip" xml:space="preserve">
     <value>This video is no longer available to play. Right-click to copy its details or view it on BiliPlus.</value>

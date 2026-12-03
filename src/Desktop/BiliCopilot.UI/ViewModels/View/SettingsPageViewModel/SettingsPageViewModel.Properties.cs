@@ -123,7 +123,7 @@ public sealed partial class SettingsPageViewModel
     private bool _showSearchRecommend;
 
     [ObservableProperty]
-    public partial bool RestoreInvalidFavoriteVideos { get; set; }
+    public partial bool RestoreInvalidFavoriteVideos { get; set; } = true;
 
     [ObservableProperty]
     private bool _isPopularNavVisible;

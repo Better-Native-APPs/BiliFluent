@@ -41,7 +41,8 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         Action<VideoItemViewModel> removeAction = default,
         VideoFavoriteFolder? favFolder = default,
         Action<VideoItemViewModel>? playAction = default,
-        int favPageNumber = 0)
+        int favPageNumber = 0,
+        bool startAsRestoring = false)
         : base(info)
     {
         _removeAction = removeAction;
@@ -50,7 +51,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         _favPageNumber = favPageNumber;
         var primaryLan = ApplicationLanguages.Languages[0];
         Style = style;
-        Title = info.Identifier.Title;
+        Title = info.Identifier.Title ?? string.Empty;
         Cover = info.Identifier.Cover?.Uri;
         Author = info.Publisher?.User?.Name;
         Avatar = info.Publisher?.User?.Avatar?.Uri;
@@ -72,16 +73,21 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
 
         IsInvalidFavorite = style == VideoCardStyle.Favorite
             && info.GetExtensionIfNotNull<bool>(VideoExtensionDataId.IsInvalidFavorite);
-        CoverOpacity = IsInvalidFavorite ? 0.62 : 1.0;
         if (IsInvalidFavorite)
         {
-            InvalidFavoriteBadgeText = ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteBadge);
             InvalidFavoriteDescription = InvalidFavoriteRestoreParser.NormalizeDescription(
                 info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.Description));
+            if (startAsRestoring)
+            {
+                IsRestoringInvalidFavorite = true;
+            }
         }
 
+        UpdateInvalidFavoriteVisualState();
         TitleToolTip = BuildTitleToolTip();
     }
+
+    internal int FavPageNumber => _favPageNumber;
 
     internal void SetInvalidFavoriteRestoring(bool isRestoring)
     {
@@ -91,11 +97,6 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         }
 
         IsRestoringInvalidFavorite = isRestoring;
-        InvalidFavoriteBadgeText = isRestoring
-            ? ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoringBadge)
-            : ResourceToolkit.GetLocalizedString(IsInvalidFavoriteRestored
-                ? StringNames.InvalidFavoriteRestoredBadge
-                : StringNames.InvalidFavoriteBadge);
     }
 
     internal bool ApplyInvalidFavoriteMetadata(InvalidFavoriteMetadata? metadata)
@@ -105,7 +106,6 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
             return false;
         }
 
-        IsRestoringInvalidFavorite = false;
         if (metadata is not null && metadata.HasRestoredContent)
         {
             _restoredMetadata = metadata;
@@ -132,11 +132,21 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
             IsInvalidFavoriteRestored = !string.IsNullOrWhiteSpace(metadata.Title) || metadata.CoverUri is not null;
         }
 
-        InvalidFavoriteBadgeText = ResourceToolkit.GetLocalizedString(IsInvalidFavoriteRestored
-            ? StringNames.InvalidFavoriteRestoredBadge
-            : StringNames.InvalidFavoriteBadge);
+        IsRestoringInvalidFavorite = false;
         TitleToolTip = BuildTitleToolTip();
         return IsInvalidFavoriteRestored;
+    }
+
+    partial void OnIsInvalidFavoriteChanged(bool value)
+        => UpdateInvalidFavoriteVisualState();
+
+    partial void OnIsRestoringInvalidFavoriteChanged(bool value)
+        => UpdateInvalidFavoriteVisualState();
+
+    private void UpdateInvalidFavoriteVisualState()
+    {
+        OnPropertyChanged(nameof(ShowInvalidFavoriteVisual));
+        CoverOpacity = ShowInvalidFavoriteVisual ? 0.62 : 1.0;
     }
 
     [RelayCommand]
@@ -336,7 +346,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         }
     }
 
-    private string? BuildTitleToolTip()
+    private string BuildTitleToolTip()
     {
         if (!IsInvalidFavorite)
         {
