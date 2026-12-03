@@ -62,6 +62,7 @@ internal static class GlobalDependencies
             .AddMessageService()
             .AddMessageNotifications()
             .AddFavoriteService()
+            .AddSingleton<BiliCopilot.UI.Services.Favorites.IInvalidFavoriteRestoreService, BiliCopilot.UI.Services.Favorites.InvalidFavoriteRestoreService>()
             .AddSearchService()
             .AddDanmakuService()
             .AddSubtitleService()
