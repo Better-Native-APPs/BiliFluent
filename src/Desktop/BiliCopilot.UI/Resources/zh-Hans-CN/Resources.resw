@@ -2385,4 +2385,13 @@
   <data name="CollaboratorUnfollowNameTemplate" xml:space="preserve">
     <value>取消关注 {0}</value>
   </data>
+  <data name="CollaboratorFollowedLabel" xml:space="preserve">
+    <value>已关注</value>
+  </data>
+  <data name="CollaboratorScrollLeft" xml:space="preserve">
+    <value>向左滚动</value>
+  </data>
+  <data name="CollaboratorScrollRight" xml:space="preserve">
+    <value>向右滚动</value>
+  </data>
 </root>
