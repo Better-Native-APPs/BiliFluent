@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Controls.Danmaku;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -20,6 +21,11 @@ namespace BiliCopilot.UI.ViewModels.Core;
 /// </summary>
 public sealed partial class PlayerViewModel
 {
+    // Managed gate only; collected with the VM like _initializationGate.
+#pragma warning disable CA2213
+    private readonly SemaphoreSlim _volumeChangeGate = new(1, 1);
+#pragma warning restore CA2213
+
     [RelayCommand]
     private async Task BackAsync()
     {
@@ -47,15 +53,8 @@ public sealed partial class PlayerViewModel
             return;
         }
 
-        var newVolume = Math.Min(MaxVolume, Player.Volume + 5);
-        IsVolumeChanging = true;
-        LastVolumeChangingTime = DateTimeOffset.Now;
-        CurrentVolume = newVolume;
-
-        if (Math.Abs(newVolume - Player.Volume) >= 1)
-        {
-            await Client!.SetVolumeAsync(newVolume);
-        }
+        var volume = IsVolumeChanging ? CurrentVolume : Player.Volume;
+        await ChangeVolumeAsync(volume + 5);
     }
 
     [RelayCommand]
@@ -67,15 +66,8 @@ public sealed partial class PlayerViewModel
             return;
         }
 
-        var newVolume = Math.Max(0, Player.Volume - 5);
-        IsVolumeChanging = true;
-        LastVolumeChangingTime = DateTimeOffset.Now;
-        CurrentVolume = newVolume;
-
-        if (Math.Abs(newVolume - Player.Volume) >= 1)
-        {
-            await Client!.SetVolumeAsync(newVolume);
-        }
+        var volume = IsVolumeChanging ? CurrentVolume : Player.Volume;
+        await ChangeVolumeAsync(Math.Max(0, volume - 5));
     }
 
     [RelayCommand(CanExecute = nameof(CanChangePlaybackRate))]
@@ -166,19 +158,27 @@ public sealed partial class PlayerViewModel
 
     private async Task ChangeVolumeCoreAsync(double volume)
     {
-        if (Player is null || volume < 0)
+        if (Player is null || Client is not { } client || !double.IsFinite(volume) || volume < 0)
         {
             return;
         }
 
+        var version = _mediaVersion;
+        volume = PlayerVolumePolicy.Clamp(volume, MaxVolume);
         IsVolumeChanging = true;
         LastVolumeChangingTime = DateTimeOffset.Now;
         CurrentVolume = volume;
-
-        if (Math.Abs(Player.Volume - volume) >= 1)
+        // Serialize rapid slider/keyboard requests so an older native completion cannot win.
+        await _volumeChangeGate.WaitAsync();
+        try
         {
-            await Client!.SetVolumeAsync(volume);
+            if (!IsCurrentPlayback(version) || !ReferenceEquals(client, Client)) return;
+            var result = await client.SetVolumeAsync(volume);
+            if (result.IsFailed) throw new InvalidOperationException("Player volume change failed.");
+            if (IsCurrentPlayback(version) && ReferenceEquals(client, Client))
+                SettingsToolkit.WriteLocalSetting(SettingNames.PlayerVolume, volume);
         }
+        finally { _volumeChangeGate.Release(); }
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -454,7 +454,8 @@ public sealed partial class PlayerViewModel
             return;
         }
 
-        await ToggleUserMuteAsync();
+        if (IsLiveMedia) await ToggleLiveMuteAsync();
+        else await ToggleUserMuteAsync();
     }
 
     [RelayCommand]

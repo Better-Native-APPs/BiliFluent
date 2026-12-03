@@ -136,6 +136,21 @@ public sealed partial class PlayerViewModel
         });
     }
 
+    private Task ToggleLiveMuteAsync()
+    {
+        if (!IsLiveReady || IsPlaybackClosing || IsConnecting || Client is not { } client)
+            return Task.CompletedTask;
+        var version = _mediaVersion;
+        return RunWithoutPlayerInputAsync(async () =>
+        {
+            if (!IsLiveReady || !IsCurrentPlayback(version) || !ReferenceEquals(client, Client)) return;
+            var muted = !IsMute;
+            var result = await client.SetMuteAsync(muted);
+            if (result.IsFailed) throw new InvalidOperationException("Live mute change failed.");
+            if (IsCurrentPlayback(version) && ReferenceEquals(client, Client)) IsMute = muted;
+        });
+    }
+
     /// <summary>Coalesces an in-flight refresh and reuses the player's real media generation/gate.</summary>
     public Task RefreshLiveAsync()
     {
@@ -248,6 +263,9 @@ public sealed partial class PlayerViewModel
             _sourceResolver = resolver;
             var tokens = this.Get<IBiliTokenResolver>();
             var account = this.Get<AccountViewModel>();
+            MaxVolume = PlayerVolumePolicy.GetMaximum(SettingsToolkit.ReadLocalSetting(SettingNames.MaxVolume, PlayerVolumePolicy.DefaultVolume));
+            CurrentVolume = PlayerVolumePolicy.Clamp(SettingsToolkit.ReadLocalSetting(SettingNames.PlayerVolume, PlayerVolumePolicy.DefaultVolume), MaxVolume);
+            if (previous is null) IsMute = false;
             await resolver.ResolveAsync(_snapshot, Window!.RenderHwnd, CurrentVolume, tokens.GetToken() is not null,
                 account.MyProfile?.IsVip == true, _livePreferHdr, scope.Token);
             CheckMediaAdmission();
