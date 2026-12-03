@@ -13,21 +13,26 @@
     mc:Ignorable="d">
 
     <Grid>
-        <ItemsView
+        <controls:IncrementVerticalScrollControl
             x:Name="View"
-            Padding="16,12"
-            controls:ItemsViewLoadMore.Command="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
-            ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
-            Layout="{StaticResource MomentLayout}"
-            SelectionMode="None">
-            <ItemsView.ItemTemplate>
-                <DataTemplate x:DataType="items:MomentItemViewModel">
-                    <ItemContainer AutomationProperties.Name="{x:Bind VideoTitle}" IsTabStop="False">
-                        <components:MomentCardControl Style="{StaticResource PersonalVideoMomentCardStyle}" ViewModel="{x:Bind}" />
-                    </ItemContainer>
-                </DataTemplate>
-            </ItemsView.ItemTemplate>
-        </ItemsView>
+            LoadMoreCommand="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
+            RefreshCommand="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+            ScrollPadding="16,0">
+            <controls:IncrementVerticalScrollControl.Element>
+                <Grid Margin="0,12">
+                    <ItemsRepeater
+                        x:Name="MomentRepeater"
+                        ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
+                        Layout="{StaticResource MomentLayout}">
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="items:MomentItemViewModel">
+                                <components:MomentCardControl Style="{StaticResource PersonalVideoMomentCardStyle}" ViewModel="{x:Bind}" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </Grid>
+            </controls:IncrementVerticalScrollControl.Element>
+        </controls:IncrementVerticalScrollControl>
 
         <StackPanel
             HorizontalAlignment="Center"

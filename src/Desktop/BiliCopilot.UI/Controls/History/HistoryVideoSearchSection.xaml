@@ -13,21 +13,26 @@
     mc:Ignorable="d">
 
     <Grid>
-        <ItemsView
+        <controls:IncrementVerticalScrollControl
             x:Name="View"
-            Padding="16,12"
-            controls:ItemsViewLoadMore.Command="{x:Bind ViewModel.LoadMoreSearchResultCommand, Mode=OneWay}"
-            ItemsSource="{x:Bind ViewModel.SearchVideos, Mode=OneWay}"
-            Layout="{StaticResource VideoLayout}"
-            SelectionMode="None">
-            <ItemsView.ItemTemplate>
-                <DataTemplate x:DataType="items:VideoItemViewModel">
-                    <ItemContainer AutomationProperties.Name="{x:Bind Title}" IsTabStop="False">
-                        <components:VideoCardControl Style="{StaticResource HistoryVideoCardStyle}" ViewModel="{x:Bind}" />
-                    </ItemContainer>
-                </DataTemplate>
-            </ItemsView.ItemTemplate>
-        </ItemsView>
+            LoadMoreCommand="{x:Bind ViewModel.LoadMoreSearchResultCommand, Mode=OneWay}"
+            RefreshCommand="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+            ScrollPadding="16,0">
+            <controls:IncrementVerticalScrollControl.Element>
+                <Grid Margin="0,12">
+                    <ItemsRepeater
+                        x:Name="VideoRepeater"
+                        ItemsSource="{x:Bind ViewModel.SearchVideos, Mode=OneWay}"
+                        Layout="{StaticResource VideoLayout}">
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="items:VideoItemViewModel">
+                                <components:VideoCardControl Style="{StaticResource HistoryVideoCardStyle}" ViewModel="{x:Bind}" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </Grid>
+            </controls:IncrementVerticalScrollControl.Element>
+        </controls:IncrementVerticalScrollControl>
 
         <StackPanel
             HorizontalAlignment="Center"

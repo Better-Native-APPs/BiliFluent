@@ -37,7 +37,9 @@ public sealed partial class VideoHistorySection : VideoHistorySectionBase
             return;
         }
 
+        View.ResetScrollPosition();
         newValue.ListUpdated += OnVideoListUpdatedAsync;
+        _ = View.DelayCheckItemsAsync();
     }
 
     private async void OnVideoListUpdatedAsync(object? sender, EventArgs e)

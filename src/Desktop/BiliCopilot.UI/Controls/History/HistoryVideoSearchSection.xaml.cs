@@ -15,13 +15,21 @@ public sealed partial class HistoryVideoSearchSection : HistoryPageControlBase
     /// <inheritdoc/>
     protected override void OnControlLoaded()
     {
-        ViewModel.SearchUpdated += OnSearchUpdatedAsync;
+        if (ViewModel is not null)
+        {
+            ViewModel.SearchUpdated -= OnSearchUpdatedAsync;
+            ViewModel.SearchUpdated += OnSearchUpdatedAsync;
+            _ = View.DelayCheckItemsAsync();
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnControlUnloaded()
     {
-        ViewModel.SearchUpdated -= OnSearchUpdatedAsync;
+        if (ViewModel is not null)
+        {
+            ViewModel.SearchUpdated -= OnSearchUpdatedAsync;
+        }
     }
 
     private async void OnSearchUpdatedAsync(object? sender, EventArgs e)

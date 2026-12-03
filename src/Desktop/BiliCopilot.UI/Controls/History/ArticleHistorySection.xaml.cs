@@ -37,7 +37,9 @@ public sealed partial class ArticleHistorySection : ArticleHistorySectionBase
             return;
         }
 
+        View.ResetScrollPosition();
         newValue.ListUpdated += OnArticleListUpdatedAsync;
+        _ = View.DelayCheckItemsAsync();
     }
 
     private async void OnArticleListUpdatedAsync(object? sender, EventArgs e)
