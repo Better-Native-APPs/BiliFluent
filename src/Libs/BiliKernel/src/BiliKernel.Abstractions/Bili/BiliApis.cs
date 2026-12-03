@@ -256,6 +256,11 @@ public static class BiliApis
         public const string VideoFavoriteDelta = _apiBase + "/x/v3/fav/resource/list";
 
         /// <summary>
+        /// 获取视频收藏夹 App 端资源列表.
+        /// </summary>
+        public const string VideoFavoriteAppResources = _apiBase + "/x/v3/fav/folder/resources";
+
+        /// <summary>
         /// 获取视频合集详情.
         /// </summary>
         public const string UgcSeasonDetail = _apiBase + "/x/polymer/web-space/seasons_archives_list";

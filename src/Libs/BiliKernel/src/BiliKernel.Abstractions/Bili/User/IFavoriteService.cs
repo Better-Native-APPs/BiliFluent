@@ -31,6 +31,11 @@ public interface IFavoriteService
     Task<(VideoFavoriteFolderDetail Detail, int? NextPageNumber)> GetVideoFavoriteFolderDetailAsync(VideoFavoriteFolder folder, int pageNumber = 0, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// 尝试通过官方 App 接口获取收藏夹指定页的原始视频提示信息（失败时静默返回空字典）.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, VideoInformation>> TryGetInvalidFavoriteHintsAsync(VideoFavoriteFolder folder, int pageNumber = 1, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 获取用户的 UGC 视频收藏夹视频列表.
     /// </summary>
     Task<(IReadOnlyList<VideoInformation> Videos, int TotalCount, int? NextPageNumber)> GetUgcSeasonVideosAsync(VideoFavoriteFolder folder, int pageNumber = 0, CancellationToken cancellationToken = default);

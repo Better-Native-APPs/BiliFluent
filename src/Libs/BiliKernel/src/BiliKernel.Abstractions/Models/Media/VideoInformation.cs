@@ -183,4 +183,9 @@ public static class VideoExtensionDataId
     /// Per-collaborator relation status keyed by user id when supplied by the detail API. <see cref="IReadOnlyDictionary{TKey, TValue}"/> of <see cref="string"/> to <see cref="UserRelationStatus"/>.
     /// </summary>
     public const string CollaboratorRelations = "CollaboratorRelations";
+
+    /// <summary>
+    /// 视频在收藏夹中是否已失效. <see cref="bool"/>.
+    /// </summary>
+    public const string IsInvalidFavorite = "IsInvalidFavorite";
 }

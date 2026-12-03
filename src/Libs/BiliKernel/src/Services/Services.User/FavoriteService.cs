@@ -81,6 +81,10 @@ public sealed class FavoriteService : IFavoriteService
     }
 
     /// <inheritdoc/>
+    public Task<IReadOnlyDictionary<string, VideoInformation>> TryGetInvalidFavoriteHintsAsync(VideoFavoriteFolder folder, int pageNumber = 1, CancellationToken cancellationToken = default)
+        => _myClient.TryGetInvalidFavoriteHintsAsync(folder, pageNumber, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<(IReadOnlyList<VideoInformation> Videos, int TotalCount, int? NextPageNumber)> GetUgcSeasonVideosAsync(VideoFavoriteFolder folder, int pageNumber = 0, CancellationToken cancellationToken = default)
     {
         if (pageNumber < 0)
