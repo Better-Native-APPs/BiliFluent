@@ -138,6 +138,17 @@ public sealed partial class PlayerViewModel
                 CheckMediaAdmission();
             }
 
+            var hasCustomConfig = !string.IsNullOrEmpty(configPath);
+            var d3d11AdapterSetting = SettingsToolkit.ReadLocalSetting(SettingNames.D3D11AdapterName, "Auto");
+            var vulkanDeviceSetting = SettingsToolkit.ReadLocalSetting(SettingNames.VulkanDeviceName, "Auto");
+            var preferredAdapterName = MpvGpuAdapterPolicy.SelectPreferredAdapterName(
+                decodeType, hasCustomConfig, d3d11AdapterSetting, vulkanDeviceSetting);
+            var adapterSelection = await DxgiRenderAdapterQuery.TryQueryAdapterAsync(preferredAdapterName);
+            CheckMediaAdmission();
+            var gpuAdapterPlan = MpvGpuAdapterPolicy.Resolve(
+                decodeType, hasCustomConfig, d3d11AdapterSetting, vulkanDeviceSetting, adapterSelection);
+            var adapter = adapterSelection.Adapter;
+
             var options = new MpvInitializeOptions
             {
                 UseConfig = false,
@@ -146,6 +157,8 @@ public sealed partial class PlayerViewModel
                     && SettingsToolkit.ReadLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, false),
                 UseDisplayResample = !IsLiveMedia && SettingsToolkit.ReadLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, false)
                     && SettingsToolkit.ReadLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, false),
+                D3D11Adapter = gpuAdapterPlan.EffectiveD3D11Adapter,
+                VulkanDevice = gpuAdapterPlan.EffectiveVulkanDevice,
             };
             _curlDisableRequested = options.DisableCurl;
             _displaySyncRequested = options.UseDisplayResample;
@@ -221,8 +234,6 @@ public sealed partial class PlayerViewModel
             }
 
             var profile = SettingsToolkit.ReadMpvBuiltInProfile();
-            var adapter = await DxgiRenderAdapterQuery.GetAsync();
-            CheckMediaAdmission();
             var renderProfile = MpvRenderProfilePolicy.Decide(profile, adapter, hasCustomConfig: !string.IsNullOrEmpty(configPath));
             if (renderProfile.UseFast)
             {
@@ -231,8 +242,21 @@ public sealed partial class PlayerViewModel
 
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Playback | render-profile setting={Setting} applied={Applied} vendor=0x{Vendor:x4} dedicated-mb={DedicatedMb} reason={Reason}",
-                    profile.ToString().ToLowerInvariant(), renderProfile.UseFast ? "fast" : "default", adapter.VendorId, adapter.DedicatedMebibytes, renderProfile.Reason);
+                var adapterApplied = gpuAdapterPlan.EffectiveD3D11Adapter is not null
+                    ? "d3d11"
+                    : gpuAdapterPlan.EffectiveVulkanDevice is not null
+                        ? "vulkan"
+                        : "none";
+                logger.LogInformation(
+                    "Playback | render-profile setting={Setting} applied={Applied} vendor=0x{Vendor:x4} dedicated-mb={DedicatedMb} reason={Reason} adapter-requested={AdapterRequested} adapter-matched={AdapterMatched} adapter-applied={AdapterApplied}",
+                    profile.ToString().ToLowerInvariant(),
+                    renderProfile.UseFast ? "fast" : "default",
+                    adapter.VendorId,
+                    adapter.DedicatedMebibytes,
+                    renderProfile.Reason,
+                    adapterSelection.WasPreferredRequested ? "true" : "false",
+                    adapterSelection.AdapterMatched ? "true" : "false",
+                    adapterApplied);
             }
 
             if (decodeType != PreferDecodeType.Custom && string.IsNullOrEmpty(configPath))

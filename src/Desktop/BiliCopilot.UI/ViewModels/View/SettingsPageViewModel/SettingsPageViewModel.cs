@@ -134,10 +134,10 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
                 GpuDevices.Add(name);
             }
 
-            var localD3D11Name = SettingsToolkit.ReadLocalSetting(SettingNames.D3D11AdapterName, "Auto");
-            D3D11AdapterName = GpuDevices.Contains(localD3D11Name) ? localD3D11Name : "Auto";
-            var localVulkanName = SettingsToolkit.ReadLocalSetting(SettingNames.VulkanDeviceName, "Auto");
-            VulkanDeviceName = GpuDevices.Contains(localVulkanName) ? localVulkanName : "Auto";
+            var localD3D11Name = SettingsToolkit.ReadLocalSetting(SettingNames.D3D11AdapterName, "Auto")?.Trim();
+            D3D11AdapterName = GpuDevices.FirstOrDefault(item => string.Equals(item, localD3D11Name, StringComparison.OrdinalIgnoreCase)) ?? "Auto";
+            var localVulkanName = SettingsToolkit.ReadLocalSetting(SettingNames.VulkanDeviceName, "Auto")?.Trim();
+            VulkanDeviceName = GpuDevices.FirstOrDefault(item => string.Equals(item, localVulkanName, StringComparison.OrdinalIgnoreCase)) ?? "Auto";
         }
 
         _isInitialized = true;
@@ -546,8 +546,22 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         => PlayerViewModel.WriteTemporaryAccelerationFactor(value);
 
     partial void OnD3D11AdapterNameChanged(string value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.D3D11AdapterName, value);
+    {
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        SettingsToolkit.WriteLocalSetting(SettingNames.D3D11AdapterName, string.IsNullOrWhiteSpace(value) ? "Auto" : value.Trim());
+    }
 
     partial void OnVulkanDeviceNameChanged(string value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.VulkanDeviceName, value);
+    {
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        SettingsToolkit.WriteLocalSetting(SettingNames.VulkanDeviceName, string.IsNullOrWhiteSpace(value) ? "Auto" : value.Trim());
+    }
 }
