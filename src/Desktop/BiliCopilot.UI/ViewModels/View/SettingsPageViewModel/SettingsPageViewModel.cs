@@ -106,7 +106,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         MTCBehavior = SettingsToolkit.ReadLocalSetting(SettingNames.MTCBehavior, MTCBehavior.Automatic);
         BottomProgressVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsBottomProgressBarVisible, true);
         ShowSearchRecommend = SettingsToolkit.ReadLocalSetting(SettingNames.ShowSearchRecommend, true);
-        RestoreInvalidFavoriteVideos = SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, false);
+        RestoreInvalidFavoriteVideos = SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, InvalidFavoriteRestoreService.DefaultRestoreEnabled);
 
         ScreenshotAction = SettingsToolkit.ReadLocalSetting(SettingNames.ScreenshotAction, ScreenshotAction.Open);
         var customScreenshotFolderPath = SettingsToolkit.ReadLocalSetting(SettingNames.CustomScreenshotFolderPath, string.Empty);

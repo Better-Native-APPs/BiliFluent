@@ -13,6 +13,11 @@ namespace BiliCopilot.UI.Services.Favorites;
 /// </summary>
 public sealed class InvalidFavoriteRestoreService : IInvalidFavoriteRestoreService, IDisposable
 {
+    /// <summary>
+    /// 失效收藏视频自动还原设置的默认值（默认开启）.
+    /// </summary>
+    public const bool DefaultRestoreEnabled = true;
+
     private const int BiliPlusBatchLimit = 15;
     private static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan BiliPlusRateLimitBackoff = TimeSpan.FromSeconds(2);
@@ -458,11 +463,11 @@ public sealed class InvalidFavoriteRestoreService : IInvalidFavoriteRestoreServi
     {
         try
         {
-            return SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, false);
+            return SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, DefaultRestoreEnabled);
         }
         catch
         {
-            return false;
+            return DefaultRestoreEnabled;
         }
     }
 

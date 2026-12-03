@@ -19,7 +19,7 @@ public sealed partial class VideoItemViewModel
     /// 标题.
     /// </summary>
     [ObservableProperty]
-    public partial string? Title { get; set; }
+    public partial string Title { get; set; } = string.Empty;
 
     /// <summary>
     /// 副标题.
@@ -122,10 +122,9 @@ public sealed partial class VideoItemViewModel
     public partial bool IsInvalidFavoriteRestored { get; set; }
 
     /// <summary>
-    /// 失效状态徽标文本.
+    /// 是否展示已失效视觉样式（仅当失效且不在还原加载骨架态时为 true）.
     /// </summary>
-    [ObservableProperty]
-    public partial string? InvalidFavoriteBadgeText { get; set; }
+    public bool ShowInvalidFavoriteVisual => IsInvalidFavorite && !IsRestoringInvalidFavorite;
 
     /// <summary>
     /// 失效视频简介（用于悬浮提示补充展示）.
@@ -137,10 +136,10 @@ public sealed partial class VideoItemViewModel
     /// 标题悬浮提示（普通卡片为标题，失效卡片附加 AV/BV 号与简介）.
     /// </summary>
     [ObservableProperty]
-    public partial string? TitleToolTip { get; set; }
+    public partial string TitleToolTip { get; set; } = string.Empty;
 
     /// <summary>
-    /// 封面不透明度（普通卡片为 1.0，失效卡片为 0.62）.
+    /// 封面不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.62）.
     /// </summary>
     [ObservableProperty]
     public partial double CoverOpacity { get; set; } = 1.0;

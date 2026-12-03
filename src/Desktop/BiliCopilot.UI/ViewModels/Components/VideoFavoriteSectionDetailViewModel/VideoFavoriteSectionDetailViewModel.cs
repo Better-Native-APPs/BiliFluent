@@ -37,49 +37,76 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
     {
         _pageNumber = 1;
         TotalCount = detail.TotalCount;
+        var restoreEnabled = IsAutoRestoreEnabled();
         var validVideos = new List<VideoInformation>();
         var invalidTargets = new List<VideoItemViewModel>();
-        foreach (var item in detail.Videos)
+        if (detail.Videos is not null)
         {
-            var vm = new VideoItemViewModel(item, VideoCardStyle.Favorite, removeAction: RemoveVideo, favFolder: Data, favPageNumber: 1);
-            Items.Add(vm);
-            if (vm.IsInvalidFavorite)
+            foreach (var item in detail.Videos)
             {
-                invalidTargets.Add(vm);
-            }
-            else
-            {
-                validVideos.Add(item);
+                var vm = new VideoItemViewModel(
+                    item,
+                    VideoCardStyle.Favorite,
+                    removeAction: RemoveVideo,
+                    favFolder: Data,
+                    favPageNumber: 1,
+                    startAsRestoring: restoreEnabled);
+                Items.Add(vm);
+                if (vm.IsInvalidFavorite)
+                {
+                    invalidTargets.Add(vm);
+                }
+                else
+                {
+                    validVideos.Add(item);
+                }
             }
         }
 
         IsEmpty = Items.Count == 0;
-        ProcessLoadedPageMetadata(1, validVideos, invalidTargets);
+        ProcessLoadedPageMetadata(1, validVideos, invalidTargets, restoreEnabled);
     }
 
     internal void CancelPendingRestore()
     {
-        var previous = Interlocked.Exchange(ref _restoreCts, null);
-        if (previous is not null)
+        _restoreScope.CancelInFlight();
+        foreach (var item in Items)
         {
-            try
+            if (item.IsRestoringInvalidFavorite)
             {
-                previous.Cancel();
+                item.SetInvalidFavoriteRestoring(false);
             }
-            catch (ObjectDisposedException)
-            {
-            }
-            finally
-            {
-                previous.Dispose();
-            }
+        }
+    }
+
+    internal void EnsurePendingInvalidRestores()
+    {
+        if (!IsAutoRestoreEnabled() || Items.Count == 0)
+        {
+            return;
+        }
+
+        var pendingGroups = Items
+            .Where(p => p.IsInvalidFavorite && !p.IsInvalidFavoriteRestored && !p.IsRestoringInvalidFavorite)
+            .GroupBy(p => p.FavPageNumber)
+            .ToList();
+
+        foreach (var group in pendingGroups)
+        {
+            StartBatchRestore(group.Key, group.ToList());
         }
     }
 
     [RelayCommand]
     private async Task TryFirstLoadAsync()
     {
-        if (Items.Count > 0 || _preventLoadMore)
+        if (Items.Count > 0)
+        {
+            EnsurePendingInvalidRestores();
+            return;
+        }
+
+        if (_preventLoadMore)
         {
             return;
         }
@@ -90,7 +117,8 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        CancelPendingRestore();
+        _loadGeneration++;
+        _restoreScope.Reset();
         IsEmpty = false;
         Items.Clear();
         _preventLoadMore = false;
@@ -106,21 +134,34 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
             return;
         }
 
+        var generation = _loadGeneration;
         try
         {
             IsLoading = true;
             var requestedPage = _pageNumber + 1;
             var (detail, nextPn) = await _service.GetVideoFavoriteFolderDetailAsync(Data, _pageNumber);
+            if (generation != _loadGeneration)
+            {
+                return;
+            }
+
             _preventLoadMore = detail is null || detail.Videos is null || nextPn is null;
             _pageNumber = nextPn ?? 0;
-            TotalCount = detail.TotalCount;
-            if (!_preventLoadMore || detail.Videos?.Count > 0)
+            TotalCount = detail?.TotalCount ?? TotalCount;
+            if (detail?.Videos is { Count: > 0 })
             {
+                var restoreEnabled = IsAutoRestoreEnabled();
                 var validVideos = new List<VideoInformation>();
                 var invalidTargets = new List<VideoItemViewModel>();
                 foreach (var item in detail.Videos)
                 {
-                    var vm = new VideoItemViewModel(item, VideoCardStyle.Favorite, removeAction: RemoveVideo, favFolder: Data, favPageNumber: requestedPage);
+                    var vm = new VideoItemViewModel(
+                        item,
+                        VideoCardStyle.Favorite,
+                        removeAction: RemoveVideo,
+                        favFolder: Data,
+                        favPageNumber: requestedPage,
+                        startAsRestoring: restoreEnabled);
                     Items.Add(vm);
                     if (vm.IsInvalidFavorite)
                     {
@@ -133,7 +174,7 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
                 }
 
                 ListUpdated?.Invoke(this, EventArgs.Empty);
-                ProcessLoadedPageMetadata(requestedPage, validVideos, invalidTargets);
+                ProcessLoadedPageMetadata(requestedPage, validVideos, invalidTargets, restoreEnabled);
             }
         }
         catch (Exception ex)
@@ -143,8 +184,11 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
         }
         finally
         {
-            IsEmpty = Items.Count == 0;
-            IsLoading = false;
+            if (generation == _loadGeneration)
+            {
+                IsEmpty = Items.Count == 0;
+                IsLoading = false;
+            }
         }
     }
 
@@ -179,13 +223,22 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
         ListUpdated?.Invoke(this, EventArgs.Empty);
     }
 
+    private static bool IsAutoRestoreEnabled()
+        => SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, InvalidFavoriteRestoreService.DefaultRestoreEnabled);
+
     private void ProcessLoadedPageMetadata(
         int pageNumber,
         List<VideoInformation> validVideos,
-        List<VideoItemViewModel> invalidTargets)
+        List<VideoItemViewModel> invalidTargets,
+        bool restoreEnabled)
     {
-        if (!SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, false))
+        if (!restoreEnabled)
         {
+            foreach (var target in invalidTargets)
+            {
+                target.SetInvalidFavoriteRestoring(false);
+            }
+
             return;
         }
 
@@ -195,48 +248,76 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
             restoreService.RecordValidFavorites(validVideos);
         }
 
-        if (invalidTargets.Count == 0)
+        if (invalidTargets.Count > 0)
+        {
+            StartBatchRestore(pageNumber, invalidTargets);
+        }
+    }
+
+    private void StartBatchRestore(int pageNumber, List<VideoItemViewModel> candidates)
+    {
+        if (candidates.Count == 0)
         {
             return;
         }
 
-        CancelPendingRestore();
-        var cts = new CancellationTokenSource();
-        _restoreCts = cts;
+        var (acceptedAids, token) = _restoreScope.TryBeginBatch(candidates.Select(c => c.Data.Identifier.Id));
+        var acceptedSet = new HashSet<string>(acceptedAids, StringComparer.Ordinal);
+        var acceptedTargets = new List<VideoItemViewModel>(candidates.Count);
 
-        foreach (var target in invalidTargets)
+        foreach (var target in candidates)
         {
-            target.SetInvalidFavoriteRestoring(true);
+            if (InvalidFavoriteRestoreParser.TryNormalizePositiveAid(target.Data.Identifier.Id, out var aid)
+                && acceptedSet.Contains(aid))
+            {
+                target.SetInvalidFavoriteRestoring(true);
+                acceptedTargets.Add(target);
+            }
+            else if (target.IsRestoringInvalidFavorite)
+            {
+                target.SetInvalidFavoriteRestoring(false);
+            }
         }
 
-        _ = RestoreInvalidFavoritesAsync(restoreService, pageNumber, invalidTargets, cts);
+        if (acceptedTargets.Count == 0)
+        {
+            return;
+        }
+
+        var restoreService = this.Get<IInvalidFavoriteRestoreService>();
+        _ = RestoreInvalidFavoritesAsync(restoreService, pageNumber, acceptedTargets, acceptedAids, token);
     }
 
     private async Task RestoreInvalidFavoritesAsync(
         IInvalidFavoriteRestoreService restoreService,
         int pageNumber,
         IReadOnlyList<VideoItemViewModel> targets,
-        CancellationTokenSource cts)
+        IReadOnlyList<string> acceptedAids,
+        CancellationToken token)
     {
         var dispatcher = this.Get<DispatcherQueue>();
-        var token = cts.Token;
         IReadOnlyDictionary<string, InvalidFavoriteMetadata>? restoredMap = null;
+        var completedWithoutCancellation = false;
         try
         {
             var videos = targets.Select(t => t.Data).ToList();
             restoredMap = await restoreService
                 .RestoreBatchAsync(Data, pageNumber, videos, forceRefresh: false, token)
                 .ConfigureAwait(false);
+            completedWithoutCancellation = !token.IsCancellationRequested;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
         }
         catch (Exception ex)
         {
+            completedWithoutCancellation = !token.IsCancellationRequested;
             _logger.LogWarning(ex, "后台还原失效收藏视频信息时发生异常");
         }
         finally
         {
+            _restoreScope.EndBatch(acceptedAids, completedWithoutCancellation);
+
             dispatcher.TryEnqueue(() =>
             {
                 foreach (var target in targets)
@@ -254,11 +335,6 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
                     }
                 }
             });
-
-            if (ReferenceEquals(Interlocked.CompareExchange(ref _restoreCts, null, cts), cts))
-            {
-                cts.Dispose();
-            }
         }
     }
 }
