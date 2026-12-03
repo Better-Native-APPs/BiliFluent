@@ -20,12 +20,16 @@ public sealed partial class IncrementVerticalScrollControl : LayoutUserControlBa
         DependencyProperty.Register(nameof(ScrollPadding), typeof(Thickness), typeof(IncrementVerticalScrollControl), new PropertyMetadata(new Thickness(20, 0, 20, 0)));
 
     private readonly LoadMoreGate _loadMoreGate = new();
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueHandler _executePendingItemsCheck;
     private bool _isControlLoaded;
+    private bool _checkQueued;
+    private bool _pendingFollowUp;
     private RefreshContainer? _refreshContainer;
 
     public IncrementVerticalScrollControl()
     {
         InitializeComponent();
+        _executePendingItemsCheck = ExecutePendingItemsCheck;
         // The shared base detaches its own lifecycle hooks after the first unload.
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -112,6 +116,8 @@ public sealed partial class IncrementVerticalScrollControl : LayoutUserControlBa
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         _isControlLoaded = false;
+        _checkQueued = false;
+        _pendingFollowUp = false;
         View.ViewChanged -= OnViewChanged;
         View.SizeChanged -= OnViewSizeChanged;
     }
@@ -221,14 +227,38 @@ public sealed partial class IncrementVerticalScrollControl : LayoutUserControlBa
             return;
         }
 
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        if (_checkQueued)
         {
-            // 页面被隐藏、窗口最小化或加载没有带来新内容时，内容高度不会变化，不能据此继续加载.
-            if (_isControlLoaded
-                && _loadMoreGate.TryEnter(View, View.Content as FrameworkElement, View.ExtentHeight, View.ViewportHeight, View.VerticalOffset, 1600, isFollowUp))
+            // 用户主动滚动或尺寸变化比跟进检查更强：一旦期间出现非跟进请求，本次合并检查按主动请求执行。
+            if (!isFollowUp)
             {
-                LoadMoreCommand?.Execute(default);
+                _pendingFollowUp = false;
             }
-        });
+
+            return;
+        }
+
+        _checkQueued = true;
+        _pendingFollowUp = isFollowUp;
+
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, _executePendingItemsCheck))
+        {
+            _checkQueued = false;
+            _pendingFollowUp = false;
+        }
+    }
+
+    private void ExecutePendingItemsCheck()
+    {
+        var isFollowUp = _pendingFollowUp;
+        _checkQueued = false;
+        _pendingFollowUp = false;
+
+        // 页面被隐藏、窗口最小化或加载没有带来新内容时，内容高度不会变化，不能据此继续加载.
+        if (_isControlLoaded
+            && _loadMoreGate.TryEnter(View, View.Content as FrameworkElement, View.ExtentHeight, View.ViewportHeight, View.VerticalOffset, 1600, isFollowUp))
+        {
+            LoadMoreCommand?.Execute(default);
+        }
     }
 }

@@ -13,27 +13,32 @@
     mc:Ignorable="d">
 
     <Grid>
-        <ItemsView
+        <controls:IncrementVerticalScrollControl
             x:Name="View"
-            Padding="20,12"
-            controls:ItemsViewLoadMore.Command="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
-            ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}"
-            SelectionMode="None">
-            <ItemsView.Layout>
-                <StackLayout />
-            </ItemsView.Layout>
-            <ItemsView.ItemTemplate>
-                <DataTemplate x:DataType="items:MomentItemViewModel">
-                    <ItemContainer AutomationProperties.Name="{x:Bind Author}" IsTabStop="False">
-                        <components:MomentCardControl
-                            Margin="0,6"
-                            MaxWidth="1200"
-                            Style="{StaticResource PersonalFullMomentCardStyle}"
-                            ViewModel="{x:Bind}" />
-                    </ItemContainer>
-                </DataTemplate>
-            </ItemsView.ItemTemplate>
-        </ItemsView>
+            LoadMoreCommand="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
+            RefreshCommand="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+            ScrollPadding="20,0">
+            <controls:IncrementVerticalScrollControl.Element>
+                <Grid Margin="0,12">
+                    <ItemsRepeater
+                        x:Name="MomentRepeater"
+                        ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="items:MomentItemViewModel">
+                                <components:MomentCardControl
+                                    Margin="0,6"
+                                    MaxWidth="1200"
+                                    Style="{StaticResource PersonalFullMomentCardStyle}"
+                                    ViewModel="{x:Bind}" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </Grid>
+            </controls:IncrementVerticalScrollControl.Element>
+        </controls:IncrementVerticalScrollControl>
 
         <StackPanel
             HorizontalAlignment="Center"

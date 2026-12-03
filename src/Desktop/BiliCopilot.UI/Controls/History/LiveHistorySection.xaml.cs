@@ -37,7 +37,9 @@ public sealed partial class LiveHistorySection : LiveHistorySectionBase
             return;
         }
 
+        View.ResetScrollPosition();
         newValue.ListUpdated += OnLiveListUpdatedAsync;
+        _ = View.DelayCheckItemsAsync();
     }
 
     private async void OnLiveListUpdatedAsync(object? sender, EventArgs e)

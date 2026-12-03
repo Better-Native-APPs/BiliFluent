@@ -22,8 +22,9 @@ public sealed partial class BasicCoverImage : UserControl
         DependencyProperty.Register(nameof(IsImageLoading), typeof(bool), typeof(BasicCoverImage), new PropertyMetadata(false, OnLoadingPropertyChanged));
 
     private readonly Image _image = new() { Stretch = Stretch.UniformToFill, IsHitTestVisible = false };
-    private readonly Shimmer _shimmer = new() { IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+    private readonly Grid _content = new();
     private readonly Border _border = new() { Background = new SolidColorBrush(Colors.Transparent) };
+    private Shimmer? _shimmer;
     private CancellationTokenSource? _loadCancellation;
     private Uri? _loadedSource;
     private int _loadedDecodeWidth;
@@ -31,10 +32,8 @@ public sealed partial class BasicCoverImage : UserControl
     public BasicCoverImage()
     {
         IsTabStop = false;
-        var content = new Grid();
-        content.Children.Add(_image);
-        content.Children.Add(_shimmer);
-        _border.Child = content;
+        _content.Children.Add(_image);
+        _border.Child = _content;
         Content = _border;
         RegisterPropertyChangedCallback(CornerRadiusProperty, (_, _) => _border.CornerRadius = CornerRadius);
         Loaded += OnLoaded;
@@ -79,14 +78,47 @@ public sealed partial class BasicCoverImage : UserControl
     private static void OnLoadingPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var control = (BasicCoverImage)d;
-        control._shimmer.Visibility = control.IsImageLoading && control.IsShimmerEnabled ? Visibility.Visible : Visibility.Collapsed;
+        control.UpdateShimmerState();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
-        => StartLoading();
+    {
+        StartLoading();
+        UpdateShimmerState();
+    }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
-        => CancelLoading();
+    {
+        CancelLoading();
+        UpdateShimmerState();
+    }
+
+    private void UpdateShimmerState()
+    {
+        if (IsLoaded && IsImageLoading && IsShimmerEnabled)
+        {
+            if (_shimmer is null)
+            {
+                _shimmer = new Shimmer
+                {
+                    IsHitTestVisible = false,
+                    IsActive = true,
+                    Visibility = Visibility.Visible,
+                };
+                _content.Children.Add(_shimmer);
+            }
+            else
+            {
+                _shimmer.Visibility = Visibility.Visible;
+                _shimmer.IsActive = true;
+            }
+        }
+        else if (_shimmer is not null)
+        {
+            _shimmer.IsActive = false;
+            _shimmer.Visibility = Visibility.Collapsed;
+        }
+    }
 
     private void OnImageOpened(object sender, RoutedEventArgs e)
     {

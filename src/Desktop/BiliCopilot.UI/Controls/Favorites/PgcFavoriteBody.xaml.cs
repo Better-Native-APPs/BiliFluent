@@ -36,7 +36,9 @@ public sealed partial class PgcFavoriteBody : PgcFavoriteControlBase
             return;
         }
 
+        View.ResetScrollPosition();
         newValue.ListUpdated += OnSeasonListUpdatedAsync;
+        _ = View.DelayCheckItemsAsync();
     }
 
     private async void OnSeasonListUpdatedAsync(object? sender, EventArgs e)

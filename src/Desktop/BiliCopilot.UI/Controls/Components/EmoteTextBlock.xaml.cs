@@ -30,6 +30,11 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     public static readonly DependencyProperty TextProperty =
         DependencyProperty.Register(nameof(Text), typeof(EmoteText), typeof(EmoteTextBlock), new PropertyMetadata(default, new PropertyChangedCallback(OnTextChanged)));
 
+    private bool _hasRenderedText;
+    private string? _lastRenderedText;
+    private Dictionary<string, BiliImage>? _lastRenderedEmotes;
+    private IReadOnlyList<TextLink>? _lastRenderedLinks;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="EmoteTextBlock"/> class.
     /// </summary>
@@ -59,23 +64,55 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var instance = d as EmoteTextBlock;
-        if (e.NewValue != null)
+        if (instance is null)
+        {
+            return;
+        }
+
+        if (e.NewValue is not null)
         {
             instance.InitializeContent();
         }
-
-        instance.FlyoutRichBlock?.Blocks?.Clear();
+        else
+        {
+            instance.FlyoutRichBlock?.Blocks?.Clear();
+        }
     }
+
+    private static bool AreEmotesEquivalent(Dictionary<string, BiliImage>? left, Dictionary<string, BiliImage>? right)
+        => ReferenceEquals(left, right) || (left is not { Count: > 0 } && right is not { Count: > 0 });
+
+    private static bool AreLinksEquivalent(IReadOnlyList<TextLink>? left, IReadOnlyList<TextLink>? right)
+        => ReferenceEquals(left, right) || (left is not { Count: > 0 } && right is not { Count: > 0 });
+
+    private bool IsSameRenderedText(EmoteText text)
+        => _hasRenderedText
+            && string.Equals(_lastRenderedText, text.Text, StringComparison.Ordinal)
+            && AreEmotesEquivalent(_lastRenderedEmotes, text.Emotes)
+            && AreLinksEquivalent(_lastRenderedLinks, text.Links);
 
     private void InitializeContent()
     {
-        if (RichBlock != null)
+        if (RichBlock != null && (Text is null || !IsSameRenderedText(Text)))
         {
             RichBlock.Blocks.Clear();
+            FlyoutRichBlock?.Blocks?.Clear();
+
             Paragraph para = null;
             if (Text != null)
             {
+                _hasRenderedText = true;
+                _lastRenderedText = Text.Text;
+                _lastRenderedEmotes = Text.Emotes;
+                _lastRenderedLinks = Text.Links;
                 para = ParseText();
+            }
+            else
+            {
+                _hasRenderedText = false;
+                _lastRenderedText = null;
+                _lastRenderedEmotes = null;
+                _lastRenderedLinks = null;
             }
 
             if (para != null)
@@ -91,11 +128,18 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
             CheckTextTrim();
         }
 
-        if (Text.Pictures?.Count > 0)
+        if (Text?.Pictures?.Count > 0)
         {
             var gallery = FindName("Gallery") as ItemsRepeater;
-            gallery.ItemsSource = Text.Pictures;
-            gallery.Visibility = Visibility.Visible;
+            if (gallery is not null)
+            {
+                if (!ReferenceEquals(gallery.ItemsSource, Text.Pictures))
+                {
+                    gallery.ItemsSource = Text.Pictures;
+                }
+
+                gallery.Visibility = Visibility.Visible;
+            }
         }
         else if (Gallery is not null)
         {
