@@ -425,6 +425,26 @@ public sealed partial class MpvClient : IAsyncDisposable
                 }
             }
 
+            var d3d11Adapter = NormalizeGpuDeviceOption(options?.D3D11Adapter);
+            if (d3d11Adapter is not null)
+            {
+                var adapterError = _handle.SetOptionString("d3d11-adapter", d3d11Adapter);
+                if (adapterError != MpvError.Success)
+                {
+                    _logger.LogWarning("Mpv | set d3d11-adapter failed error={Error}", adapterError);
+                }
+            }
+
+            var vulkanDevice = NormalizeGpuDeviceOption(options?.VulkanDevice);
+            if (vulkanDevice is not null)
+            {
+                var deviceError = _handle.SetOptionString("vulkan-device", vulkanDevice);
+                if (deviceError != MpvError.Success)
+                {
+                    _logger.LogWarning("Mpv | set vulkan-device failed error={Error}", deviceError);
+                }
+            }
+
             errorCode = _handle.Initialize();
         });
 

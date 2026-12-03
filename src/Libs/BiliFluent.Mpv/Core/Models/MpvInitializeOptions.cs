@@ -49,4 +49,14 @@ public sealed class MpvInitializeOptions
     /// A rejected option is logged without failing initialization.
     /// </summary>
     public bool UseDisplayResample { get; set; }
+
+    /// <summary>
+    /// 同 <c>--d3d11-adapter</c> 选项；为空、空白或 <c>Auto</c>（忽略大小写）时不传入，保持 mpv 默认自动选择.
+    /// </summary>
+    public string? D3D11Adapter { get; set; }
+
+    /// <summary>
+    /// 同 <c>--vulkan-device</c> 选项；为空、空白或 <c>Auto</c>（忽略大小写）时不传入，保持 mpv 默认自动选择.
+    /// </summary>
+    public string? VulkanDevice { get; set; }
 }

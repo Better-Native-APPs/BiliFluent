@@ -73,6 +73,58 @@ public sealed partial class MpvClient
     }
 
     /// <summary>
+    /// 设置 D3D11 渲染适配器（<c>--d3d11-adapter</c>）.
+    /// 当 <paramref name="adapterName"/> 为 <see langword="null"/>、空白或 <c>Auto</c>（忽略大小写）时不传入，保持 mpv 默认自动选择.
+    /// </summary>
+    /// <param name="adapterName">DXGI 适配器描述名.</param>
+    /// <returns><see cref="Task"/>.</returns>
+    public async Task SetD3D11AdapterAsync(string? adapterName)
+    {
+        var normalized = NormalizeGpuDeviceOption(adapterName);
+        if (normalized is null)
+        {
+            return;
+        }
+
+        var errorCode = MpvError.Success;
+        await Task.Run(() => errorCode = _handle.SetOptionString("d3d11-adapter", normalized));
+        ThrowIfFailed(errorCode, "Mpv | set d3d11-adapter failed");
+    }
+
+    /// <summary>
+    /// 设置 Vulkan 渲染设备（<c>--vulkan-device</c>）.
+    /// 当 <paramref name="deviceName"/> 为 <see langword="null"/>、空白或 <c>Auto</c>（忽略大小写）时不传入，保持 mpv 默认自动选择.
+    /// </summary>
+    /// <param name="deviceName">Vulkan 设备名或 UUID.</param>
+    /// <returns><see cref="Task"/>.</returns>
+    public async Task SetVulkanDeviceAsync(string? deviceName)
+    {
+        var normalized = NormalizeGpuDeviceOption(deviceName);
+        if (normalized is null)
+        {
+            return;
+        }
+
+        var errorCode = MpvError.Success;
+        await Task.Run(() => errorCode = _handle.SetOptionString("vulkan-device", normalized));
+        ThrowIfFailed(errorCode, "Mpv | set vulkan-device failed");
+    }
+
+    /// <summary>
+    /// 规范化 GPU 适配器/设备选项；为空、空白或 <c>Auto</c>（忽略大小写）时返回 <see langword="null"/>.
+    /// </summary>
+    internal static string? NormalizeGpuDeviceOption(string? deviceName)
+    {
+        if (string.IsNullOrWhiteSpace(deviceName))
+        {
+            return null;
+        }
+
+        var trimmed = deviceName.Trim();
+        return string.Equals(trimmed, "Auto", StringComparison.OrdinalIgnoreCase) ? null : trimmed;
+    }
+
+    /// <summary>
     /// 设置硬件解码类型.
     /// </summary>
     /// <returns><see cref="Task"/>.</returns>
