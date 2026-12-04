@@ -2,7 +2,11 @@ using BiliCopilot.UI.SponsorBlock.Models;
 
 namespace BiliCopilot.UI.SponsorBlock.Api;
 
-public sealed record SponsorNetworkConsent(bool NetworkEnabled = false, bool ViewedReportingEnabled = false);
+public sealed record SponsorNetworkConsent(
+    bool NetworkEnabled = false,
+    bool ViewedReportingEnabled = false,
+    string? CustomServerAddress = null,
+    bool AllowHttpMirrorFallback = false);
 
 internal sealed record WireResponse(ReadStatus Status, byte[]? Bytes = null, int? HttpStatus = null);
 
@@ -15,6 +19,10 @@ internal sealed class SponsorTransport : IDisposable
     private readonly HttpClient http;
     private readonly TimeProvider clock;
     private readonly TimeSpan timeout;
+    private readonly SponsorServerRegistry servers;
+    private readonly string? customServerAddress;
+    private readonly bool allowHttpMirrorFallback;
+    private readonly bool enableAutoOta;
     private readonly CancellationTokenSource lifetime = new();
     private readonly SemaphoreSlim requestBudget = new(4);
     private readonly object gate = new();
@@ -25,11 +33,33 @@ internal sealed class SponsorTransport : IDisposable
     private bool cleanupStarted;
     private System.Runtime.ExceptionServices.ExceptionDispatchInfo? shutdownFailure;
 
-    internal SponsorTransport(HttpMessageHandler handler, TimeProvider clock, TimeSpan timeout)
+    internal SponsorTransport(
+        HttpMessageHandler handler,
+        TimeProvider clock,
+        TimeSpan timeout,
+        SponsorServerRegistry servers,
+        string? customServerAddress,
+        bool allowHttpMirrorFallback,
+        bool enableAutoOta)
     {
         this.clock = clock; this.timeout = timeout;
+        this.servers = servers;
+        this.customServerAddress = customServerAddress;
+        this.allowHttpMirrorFallback = allowHttpMirrorFallback;
+        this.enableAutoOta = enableAutoOta;
         http = new(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(SponsorClient.UserAgent);
+    }
+
+    internal Uri ResolveWriteTarget() => servers.GetWriteTarget(customServerAddress);
+
+    internal void ReportWriteResult(Uri target, WireResponse wire)
+    {
+        if (!string.IsNullOrWhiteSpace(customServerAddress)) return;
+        if (wire.Status is ReadStatus.Success or ReadStatus.Empty404)
+            servers.MarkNodeSucceeded(target);
+        else if (wire.Status == ReadStatus.TransportFailure || (wire.Status == ReadStatus.HttpFailure && (wire.HttpStatus is null or >= 500 or 408 or 429)))
+            servers.MarkNodeFailed(target);
     }
 
     internal async Task<WireResponse> ReadAsync(string path, string identity, bool labels, bool refresh,
@@ -37,7 +67,10 @@ internal sealed class SponsorTransport : IDisposable
     {
         if (callerCancellation.IsCancellationRequested) return new(ReadStatus.Cancelled);
         Task<WireResponse> task;
-        var key = "https://www.bsbsb.top|" + path + "|" + identity;
+        var scope = string.IsNullOrWhiteSpace(customServerAddress)
+            ? (allowHttpMirrorFallback ? "official+http" : "official")
+            : customServerAddress.Trim();
+        var key = scope + "|" + path + "|" + identity;
         lock (gate)
         {
             if (disposed) return new(ReadStatus.Cancelled);
@@ -59,13 +92,69 @@ internal sealed class SponsorTransport : IDisposable
 
     private async Task<WireResponse> LoadAsync(string key, string path, bool labels, Func<byte[], bool> schema)
     {
-        WireResponse result;
+        WireResponse result = new(ReadStatus.TransportFailure);
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(SponsorClient.Service, path));
-            result = await ExchangeCoreAsync(request, lifetime.Token).ConfigureAwait(false);
-            if (result.Status == ReadStatus.Success && !schema(result.Bytes!))
-                result = new(ReadStatus.SchemaFailure, HttpStatus: result.HttpStatus);
+            var candidates = servers.GetReadCandidates(customServerAddress, allowHttpMirrorFallback);
+            if (candidates.IsDefaultOrEmpty)
+            {
+                return new(ReadStatus.TransportFailure);
+            }
+
+            var isOfficialMode = string.IsNullOrWhiteSpace(customServerAddress);
+            var anyHttpsSucceeded = false;
+            var attemptedHttps = 0;
+
+            foreach (var baseUri in candidates)
+            {
+                if (lifetime.IsCancellationRequested)
+                {
+                    result = new(ReadStatus.Cancelled);
+                    break;
+                }
+
+                var isHttps = string.Equals(baseUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+                if (isHttps) attemptedHttps++;
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(baseUri, path));
+                result = await ExchangeCoreAsync(request, lifetime.Token).ConfigureAwait(false);
+                if (result.Status == ReadStatus.Success && !schema(result.Bytes!))
+                {
+                    result = new(ReadStatus.SchemaFailure, HttpStatus: result.HttpStatus);
+                }
+
+                if (result.Status is ReadStatus.Success or ReadStatus.Empty404)
+                {
+                    if (isOfficialMode)
+                    {
+                        servers.MarkNodeSucceeded(baseUri);
+                        if (isHttps) anyHttpsSucceeded = true;
+                    }
+                    break;
+                }
+
+                var shouldFailover = result.Status == ReadStatus.TransportFailure
+                    || (result.Status == ReadStatus.HttpFailure && (result.HttpStatus is null or >= 500 or 408 or 429));
+                if (!shouldFailover)
+                {
+                    break;
+                }
+
+                if (isOfficialMode)
+                {
+                    servers.MarkNodeFailed(baseUri);
+                }
+            }
+
+            if (isOfficialMode && enableAutoOta && !disposed)
+            {
+                var allHttpsFailed = attemptedHttps > 0 && !anyHttpsSucceeded;
+                if (anyHttpsSucceeded || allHttpsFailed)
+                {
+                    servers.TryScheduleAutoRefresh(http, allHttpsFailed);
+                }
+            }
+
             lock (gate)
             {
                 if (!disposed && result.Status is ReadStatus.Success or ReadStatus.Empty404

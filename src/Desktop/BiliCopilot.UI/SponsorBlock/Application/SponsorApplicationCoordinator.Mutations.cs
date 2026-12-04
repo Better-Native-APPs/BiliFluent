@@ -134,7 +134,7 @@ internal sealed partial class SponsorApplicationCoordinator
             if (!StillIntent(ticket)) { denied = NotSent("OwnerRetiredBeforePreparation"); return null; }
             var record = new MutationRecord(Guid.NewGuid().ToString("N"), ticket.Attachment, ticket.Stamp,
                 ticket.DraftRevision, intent.Operation, intent.Target, intent.Vote, intent.Text, intent.Port,
-                Api.SponsorClient.Service.AbsoluteUri, duration, target, identity?.PublicId);
+                Api.SponsorServerRegistry.Shared.GetWriteTarget(settings.CustomServerAddress).AbsoluteUri, duration, target, identity?.PublicId);
             PersistenceStatus prepared;
             try { prepared = await CheckInjectedJournalVersionAsync(await journal.BeforeSendAsync(record)); }
             catch { prepared = PersistenceStatus.IoFailure; }

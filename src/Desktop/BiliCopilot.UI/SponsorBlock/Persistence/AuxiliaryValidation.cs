@@ -50,7 +50,7 @@ internal static class AuxiliaryValidation
             || !Guid.TryParseExact(r.Id, "N", out _) || r.Attachment == Guid.Empty || r.DraftRevision < 0
             || s.NativeGeneration < 0 || s.PolicyRevision < 0 || s.ObservationRevision < 0 || s.VisitRevision < 0
             || s.MuteUserEpoch < 0 || s.RateUserEpoch < 0 || !Enum.IsDefined(r.Operation) || r.Operation == ManualOperation.Submit
-            || !Enum.IsDefined(r.Vote) || r.Service != "https://www.bsbsb.top/"
+            || !Enum.IsDefined(r.Vote) || !Api.SponsorServerRegistry.IsValidPersistedServiceUri(r.Service)
             || r.Text is not null && !Text(r.Text, 128) || r.Duration is not null && (!Number(r.Duration.Value) || r.Duration <= 0)
             || r.PublicUserId is not null && !Hex(r.PublicUserId) || !Enum.IsDefined(entry.Phase)) return false;
         if (!MediaIdentity.TryParse(s.MediaKey, out var media)) return false;

@@ -319,7 +319,7 @@ internal sealed partial class SponsorApplicationCoordinator
     private ClientEpoch AcquireClient()
     {
         if (Stopping) throw new InvalidOperationException("SponsorNetworkAdmissionClosed");
-        client ??= new(clients.Create(new(true, settings.ViewedTelemetryEnabled)));
+        client ??= new(clients.Create(new(true, settings.ViewedTelemetryEnabled, settings.CustomServerAddress, settings.AllowHttpMirrorFallback)));
         ++client.Users; return client;
     }
     private void ReleaseClient(ClientEpoch epoch)

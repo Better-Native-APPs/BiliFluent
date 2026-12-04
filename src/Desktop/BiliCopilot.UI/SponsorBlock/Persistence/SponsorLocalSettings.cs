@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using BiliCopilot.UI.SponsorBlock.Api;
 using BiliCopilot.UI.SponsorBlock.Models;
 using BiliCopilot.UI.SponsorBlock.Rules;
 
@@ -21,6 +22,8 @@ public sealed record SponsorLocalSettings
     public bool IncludeExternalSegments { get; init; }
     public bool IncludeDanmakuSegments { get; init; }
     public ImmutableArray<LocalSegmentExclusion> Exclusions { get; init; } = [];
+    public string? CustomServerAddress { get; init; }
+    public bool AllowHttpMirrorFallback { get; init; }
 
     public static PlaybackPolicy DefaultPolicy() => new(0)
     {
@@ -50,7 +53,8 @@ public sealed record SponsorLocalSettings
             || !Enum.IsDefined(Speed.Fallback) || p.Categories is null
             || p.Categories.Count != SponsorRules.Categories.Length
             || SponsorRules.Categories.Any(c => !p.Categories.TryGetValue(c.Id, out var value) || !Enum.IsDefined(value))
-            || Exclusions.IsDefault || Exclusions.Length > 4096) return false;
+            || Exclusions.IsDefault || Exclusions.Length > 4096
+            || !SponsorServerRegistry.TryNormalizeServerAddress(CustomServerAddress, out _, out _)) return false;
         return Exclusions.All(e => e is not null && MediaIdentity.TryParse(e.MediaKey, out _)
                 && ValidText(e.Uuid, 256) && SponsorRules.IsKnownSource(e.Source) && Enum.IsDefined(e.Kind))
             && Exclusions.Distinct().Count() == Exclusions.Length;

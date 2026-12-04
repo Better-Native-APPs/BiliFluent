@@ -30,6 +30,7 @@ internal static class PersistenceJson
     // These are schema member names, not a duplicate category/action/default table.
     private static readonly string[] SettingFields = ["Policy", "Speed", "NetworkEnabled", "ViewedTelemetryEnabled",
         "IncludeExternalSegments", "IncludeDanmakuSegments", "Exclusions"];
+    private static readonly HashSet<string> OptionalSettingFields = new(new[] { "CustomServerAddress", "AllowHttpMirrorFallback" }, StringComparer.Ordinal);
     private static readonly string[] PolicyFields = ["Revision", "Enabled", "DisableSkipping", "IncludeMute", "IncludeFull",
         "MinDuration", "AutoSkipOnMusicVideos", "ManualSkipOnFullVideo", "WaitForChannelVerification", "SkipOnSeekToSegment",
         "SkipStrategy", "EnableAutomaticDanmaku", "UpcomingMediaSeconds", "Categories"];
@@ -37,12 +38,26 @@ internal static class PersistenceJson
     internal static bool HasFields(JsonElement element, params string[] fields) => element.ValueKind == JsonValueKind.Object
         && element.EnumerateObject().Count() == fields.Length && fields.All(f => element.TryGetProperty(f, out _));
 
-    internal static bool SettingsShape(JsonElement element) => HasFields(element, SettingFields)
+    private static bool HasRequiredAndOptionalFields(JsonElement element, string[] required, HashSet<string> optional)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return false;
+        var requiredMatched = 0;
+        foreach (var prop in element.EnumerateObject())
+        {
+            if (Array.IndexOf(required, prop.Name) >= 0) requiredMatched++;
+            else if (!optional.Contains(prop.Name)) return false;
+        }
+        return requiredMatched == required.Length;
+    }
+
+    internal static bool SettingsShape(JsonElement element) => HasRequiredAndOptionalFields(element, SettingFields, OptionalSettingFields)
         && HasFields(element.GetProperty("Policy"), PolicyFields)
         && HasFields(element.GetProperty("Speed"), "ConfiguredRate", "Fallback")
         && element.GetProperty("Exclusions").ValueKind == JsonValueKind.Array
         && element.GetProperty("Exclusions").EnumerateArray()
-            .All(e => HasFields(e, "MediaKey", "Uuid", "Source", "Kind"));
+            .All(e => HasFields(e, "MediaKey", "Uuid", "Source", "Kind"))
+        && (!element.TryGetProperty("CustomServerAddress", out var customAddr) || customAddr.ValueKind is JsonValueKind.Null or JsonValueKind.String)
+        && (!element.TryGetProperty("AllowHttpMirrorFallback", out var allowHttp) || allowHttp.ValueKind is JsonValueKind.True or JsonValueKind.False);
 
     // Durable records require every field through JsonRequired. Embedded wire records have optional
     // fields: require those fields here too so removal cannot silently reinterpret persisted facts.

@@ -14,7 +14,7 @@ public sealed partial class SponsorClient : IDisposable
     public static string UserAgent { get; } = "BiliFluent/" + GetAppVersion();
     private static readonly string[] FullActions = ["full"];
     private static readonly string[] UserInfoFields = ["userName", "viewCount", "minutesSaved", "vip", "permissions", "segmentCount"];
-    public static Uri Service { get; } = new("https://www.bsbsb.top/");
+    public static Uri Service { get; } = new(SponsorServerRegistry.DefaultPrimaryUrl);
     private readonly SponsorNetworkConsent consent;
     private readonly SponsorTransport transport;
 
@@ -22,14 +22,25 @@ public sealed partial class SponsorClient : IDisposable
     {
         AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false,
         Credentials = null, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
-    }, TimeProvider.System, TimeSpan.FromSeconds(15)) { }
+    }, TimeProvider.System, TimeSpan.FromSeconds(15), SponsorServerRegistry.Shared, enableAutoOta: true) { }
 
-    // Internal fake-handler seam cannot change the production service host or inject Bili HttpClient defaults.
+    // Internal fake-handler seam uses an isolated registry so tests never leak cooldowns or external OTA requests.
     internal SponsorClient(SponsorNetworkConsent consent, HttpMessageHandler handler, TimeProvider clock, TimeSpan timeout)
+        : this(consent, handler, clock, timeout, new SponsorServerRegistry(clock), enableAutoOta: false) { }
+
+    internal SponsorClient(
+        SponsorNetworkConsent consent,
+        HttpMessageHandler handler,
+        TimeProvider clock,
+        TimeSpan timeout,
+        SponsorServerRegistry servers,
+        bool enableAutoOta)
     {
         this.consent = consent;
-        transport = new(handler, clock, timeout);
+        transport = new(handler, clock, timeout, servers, consent.CustomServerAddress, consent.AllowHttpMirrorFallback, enableAutoOta);
     }
+
+    public Uri ActiveWriteService => transport.ResolveWriteTarget();
 
     private static string GetAppVersion()
     {

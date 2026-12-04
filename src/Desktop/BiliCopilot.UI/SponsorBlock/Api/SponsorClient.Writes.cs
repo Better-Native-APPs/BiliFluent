@@ -26,7 +26,8 @@ public sealed partial class SponsorClient
     {
         if (token.IsCancellationRequested) return NotSent("CancelledBeforeDispatch");
         if (body?.Length > SponsorTransport.ResponseByteLimit) return NotSent("PayloadTooLarge");
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Service, path));
+        var targetService = transport.ResolveWriteTarget();
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(targetService, path));
         if (body is not null)
         {
             request.Content = new ByteArrayContent(body);
@@ -34,6 +35,7 @@ public sealed partial class SponsorClient
         }
         var dispatched = false;
         var wire = await transport.ExchangeAsync(request, token, () => dispatched = true, readBody: confirm is not null).ConfigureAwait(false);
+        transport.ReportWriteResult(targetService, wire);
         if (wire.Status is ReadStatus.Cancelled or ReadStatus.TransportFailure)
             return dispatched ? new(WriteStatus.Unknown, wire.HttpStatus, "DispatchOutcomeUnknown", BatchAccepted: requires200 && wire.HttpStatus == 200)
                 : NotSent("CancelledBeforeDispatch");

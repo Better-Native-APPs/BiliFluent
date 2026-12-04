@@ -1,6 +1,7 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using System.Collections.ObjectModel;
+using BiliCopilot.UI.SponsorBlock.Api;
 using BiliCopilot.UI.SponsorBlock.Application;
 using BiliCopilot.UI.SponsorBlock.Persistence;
 using BiliCopilot.UI.SponsorBlock.Rules;
@@ -29,6 +30,7 @@ public sealed partial class SponsorSettingsViewModel : ObservableObject
     private byte[]? _importBytes;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRefreshServerList))]
     private bool _isReady;
 
     [ObservableProperty]
@@ -42,6 +44,24 @@ public sealed partial class SponsorSettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isViewedReportingEnabled;
+
+    [ObservableProperty]
+    private bool _allowHttpMirrorFallback;
+
+    [ObservableProperty]
+    private string _customServerAddressInput = string.Empty;
+
+    [ObservableProperty]
+    private string _serverStatusText = SponsorServerRegistry.Shared.FormatStatusSummary(null, false);
+
+    [ObservableProperty]
+    private string _serverFeedbackText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRefreshServerList))]
+    private bool _isRefreshingServerList;
+
+    public bool CanRefreshServerList => IsReady && IsNetworkEnabled && !IsRefreshingServerList;
 
     [ObservableProperty]
     private bool _includeExternalSegments;
@@ -238,6 +258,9 @@ public sealed partial class SponsorSettingsViewModel : ObservableObject
             IsSkippingDisabled = policy.DisableSkipping;
             IsNetworkEnabled = shown.NetworkEnabled;
             IsViewedReportingEnabled = shown.ViewedTelemetryEnabled;
+            AllowHttpMirrorFallback = shown.AllowHttpMirrorFallback;
+            CustomServerAddressInput = shown.CustomServerAddress?.TrimEnd('/') ?? string.Empty;
+            ServerStatusText = SponsorServerRegistry.Shared.FormatStatusSummary(shown.CustomServerAddress, shown.AllowHttpMirrorFallback);
             IncludeExternalSegments = shown.IncludeExternalSegments;
             IncludeDanmakuSegments = shown.IncludeDanmakuSegments;
             IncludeMute = policy.IncludeMute;
@@ -420,10 +443,93 @@ public sealed partial class SponsorSettingsViewModel : ObservableObject
     partial void OnIsNetworkEnabledChanged(bool value)
     {
         OnPropertyChanged(nameof(CanRefreshUserStats));
+        OnPropertyChanged(nameof(CanRefreshServerList));
         Enqueue(s => s with { NetworkEnabled = value });
     }
 
     partial void OnIsViewedReportingEnabledChanged(bool value) => Enqueue(s => s with { ViewedTelemetryEnabled = value });
+
+    partial void OnAllowHttpMirrorFallbackChanged(bool value)
+    {
+        Enqueue(s => s with { AllowHttpMirrorFallback = value });
+        ServerStatusText = SponsorServerRegistry.Shared.FormatStatusSummary(
+            string.IsNullOrWhiteSpace(CustomServerAddressInput) ? null : CustomServerAddressInput,
+            value);
+    }
+
+    [RelayCommand]
+    private void ApplyCustomServerAddress()
+    {
+        if (!IsReady)
+        {
+            return;
+        }
+
+        if (!SponsorServerRegistry.TryNormalizeServerAddress(CustomServerAddressInput, out var normalized, out var isHttps))
+        {
+            ServerFeedbackText = "地址格式无效：请输入完整的 http:// 或 https:// 服务器地址（不含参数和账号信息），或留空恢复默认。";
+            return;
+        }
+
+        var persisted = normalized?.AbsoluteUri;
+        CustomServerAddressInput = persisted?.TrimEnd('/') ?? string.Empty;
+        Enqueue(s => s with { CustomServerAddress = persisted });
+        ServerStatusText = SponsorServerRegistry.Shared.FormatStatusSummary(persisted, AllowHttpMirrorFallback);
+        ServerFeedbackText = persisted is null
+            ? "已恢复自动使用官方节点。"
+            : isHttps
+                ? "已切换到自定义 HTTPS 服务器。"
+                : "已切换到自定义明文 HTTP 服务器（注意：提交或投票时会发送贡献者标识）。";
+    }
+
+    [RelayCommand]
+    private void ResetCustomServerAddress()
+    {
+        if (!IsReady)
+        {
+            return;
+        }
+
+        CustomServerAddressInput = string.Empty;
+        Enqueue(s => s with { CustomServerAddress = null });
+        ServerStatusText = SponsorServerRegistry.Shared.FormatStatusSummary(null, AllowHttpMirrorFallback);
+        ServerFeedbackText = "已恢复自动使用官方节点。";
+    }
+
+    [RelayCommand]
+    private async Task RefreshServerListAsync()
+    {
+        if (!CanRefreshServerList)
+        {
+            return;
+        }
+
+        IsRefreshingServerList = true;
+        ServerFeedbackText = "正在检查最新官方服务器清单…";
+        try
+        {
+            var result = await SponsorServerRegistry.RefreshSharedManuallyAsync(CancellationToken.None);
+            ServerStatusText = SponsorServerRegistry.Shared.FormatStatusSummary(
+                string.IsNullOrWhiteSpace(CustomServerAddressInput) ? null : CustomServerAddressInput,
+                AllowHttpMirrorFallback);
+
+            ServerFeedbackText = result.Reason switch
+            {
+                "Updated" => $"已更新官方节点清单至 v{result.Version}（来源：{(result.SourceKind == "official-ota" ? "官方 OTA" : "上游仓库快照")}）。",
+                "UpToDate" => $"当前已是最新官方节点清单（v{result.Version}，来源：{(result.SourceKind == "official-ota" ? "官方 OTA" : "上游仓库快照")}）。",
+                "RateLimited" => "刚检查过清单，请稍后再试。",
+                _ => "暂时无法获取服务器清单，请稍后重试。",
+            };
+        }
+        catch (Exception)
+        {
+            ServerFeedbackText = "检查服务器清单时失败，请稍后重试。";
+        }
+        finally
+        {
+            IsRefreshingServerList = false;
+        }
+    }
 
     partial void OnIncludeExternalSegmentsChanged(bool value) => Enqueue(s => s with { IncludeExternalSegments = value });
 

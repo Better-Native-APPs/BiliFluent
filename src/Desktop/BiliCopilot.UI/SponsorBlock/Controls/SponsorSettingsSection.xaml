@@ -229,6 +229,60 @@
                             OffContent="关"
                             OnContent="开" />
                     </community:SettingsCard>
+                    <community:SettingsCard Description="当官方 HTTPS 节点全部不可用时，允许回退到官方明文 HTTP 镜像（103.236.70.57:9876）只读获取片段；投票、提交等写入操作绝不走明文镜像。" Header="允许只读回退官方 HTTP 镜像">
+                        <ToggleSwitch
+                            AutomationProperties.Name="允许只读回退官方 HTTP 镜像"
+                            IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}"
+                            IsOn="{x:Bind ViewModel.AllowHttpMirrorFallback, Mode=TwoWay}"
+                            OffContent="关"
+                            OnContent="开" />
+                    </community:SettingsCard>
+                    <community:SettingsCard
+                        HorizontalContentAlignment="Stretch"
+                        ContentAlignment="Vertical"
+                        Description="留空即自动使用官方节点并按需故障切换；如需使用自建或第三方镜像，可填写完整 http:// 或 https:// 地址。"
+                        Header="自定义服务器地址">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                AutomationProperties.Name="自定义服务器地址"
+                                IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}"
+                                IsSpellCheckEnabled="False"
+                                MaxLength="256"
+                                PlaceholderText="默认自动（https://bsbsb.top）"
+                                Text="{x:Bind ViewModel.CustomServerAddressInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button
+                                Grid.Column="1"
+                                Command="{x:Bind ViewModel.ApplyCustomServerAddressCommand, Mode=OneWay}"
+                                Content="应用"
+                                IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+                            <Button
+                                Grid.Column="2"
+                                Command="{x:Bind ViewModel.ResetCustomServerAddressCommand, Mode=OneWay}"
+                                Content="恢复默认"
+                                IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
+                        </Grid>
+                    </community:SettingsCard>
+                    <community:SettingsCard Header="服务器节点与动态更新">
+                        <community:SettingsCard.Description>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{x:Bind ViewModel.ServerStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Style="{StaticResource SponsorCaptionStyle}"
+                                    Text="{x:Bind ViewModel.ServerFeedbackText, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind local:SponsorXaml.ShowText(ViewModel.ServerFeedbackText), Mode=OneWay}" />
+                            </StackPanel>
+                        </community:SettingsCard.Description>
+                        <Button
+                            Command="{x:Bind ViewModel.RefreshServerListCommand, Mode=OneWay}"
+                            Content="更新节点清单"
+                            IsEnabled="{x:Bind ViewModel.CanRefreshServerList, Mode=OneWay}" />
+                    </community:SettingsCard>
                 </community:SettingsExpander.Items>
             </community:SettingsExpander>
 
