@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Services.Notifications;
 using BiliCopilot.UI.Toolkits;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -30,20 +31,17 @@ public sealed partial class NotificationViewModel : ViewModelBase
     private async Task TryStartAsync()
     {
         var isNotifyEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsNotificationEnabled, true);
-        if (!isNotifyEnabled)
+        var isVideoNotifyEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsVideoMomentNotificationEnabled, true);
+        _ = BackgroundNotificationRegistrar.SyncRegistrationAsync(isSignedIn: true);
+
+        if (!isNotifyEnabled || !isVideoNotifyEnabled)
         {
             _timer?.Stop();
             return;
         }
 
-        if (_timer is null)
-        {
-            _timer = new DispatcherTimer();
-            _timer.Interval = TimeSpan.FromMinutes(15);
-            _timer.Tick += OnTimerTick;
-        }
-
-        if (!_timer.IsEnabled)
+        EnsureForegroundTimer();
+        if (!_timer!.IsEnabled)
         {
             _timer.Start();
         }
@@ -55,19 +53,50 @@ public sealed partial class NotificationViewModel : ViewModelBase
     [RelayCommand]
     private void SetPollingEnabled(bool isEnabled)
     {
-        if (_timer is null || _timer.IsEnabled == isEnabled)
-        {
-            return;
-        }
+        _ = BackgroundNotificationRegistrar.SyncRegistrationAsync(isSignedIn: true);
 
-        if (isEnabled)
+        var videoEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsVideoMomentNotificationEnabled, true);
+        var shouldPoll = isEnabled && videoEnabled;
+        if (shouldPoll)
         {
-            _timer.Start();
+            EnsureForegroundTimer();
+            if (!_timer!.IsEnabled)
+            {
+                _timer.Start();
+            }
         }
-        else
+        else if (_timer is not null && _timer.IsEnabled)
         {
             _timer.Stop();
         }
+    }
+
+    [RelayCommand]
+    private async Task SyncScheduleAsync()
+    {
+        var isNotifyEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsNotificationEnabled, true);
+        var isVideoNotifyEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsVideoMomentNotificationEnabled, true);
+        var interval = TimeSpan.FromMinutes(NotificationLocalSettings.ReadBackgroundNotificationIntervalMinutes());
+
+        if (_timer is not null && _timer.Interval != interval)
+        {
+            _timer.Interval = interval;
+        }
+
+        if (isNotifyEnabled && isVideoNotifyEnabled)
+        {
+            EnsureForegroundTimer();
+            if (!_timer!.IsEnabled)
+            {
+                _timer.Start();
+            }
+        }
+        else if (_timer is not null && _timer.IsEnabled)
+        {
+            _timer.Stop();
+        }
+
+        _ = await BackgroundNotificationRegistrar.SyncRegistrationAsync(isSignedIn: true);
     }
 
     [RelayCommand]
@@ -79,6 +108,23 @@ public sealed partial class NotificationViewModel : ViewModelBase
         if (_isTileSupport)
         {
             TileUpdateManager.CreateTileUpdaterForApplication().EnableNotificationQueue(true);
+        }
+    }
+
+    private void EnsureForegroundTimer()
+    {
+        var interval = TimeSpan.FromMinutes(NotificationLocalSettings.ReadBackgroundNotificationIntervalMinutes());
+        if (_timer is null)
+        {
+            _timer = new DispatcherTimer
+            {
+                Interval = interval,
+            };
+            _timer.Tick += OnTimerTick;
+        }
+        else if (_timer.Interval != interval)
+        {
+            _timer.Interval = interval;
         }
     }
 

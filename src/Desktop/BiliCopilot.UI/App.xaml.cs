@@ -26,6 +26,7 @@ public partial class App : Application
     private Task? _exitWorker;
     private List<MainWindow>? _terminalMainWindows;
     private Task? _sponsorInitialization;
+    private Mutex? _primaryUiMutex;
 
     // Existing App.Current.Exit callers (including account-init failure) must use this owned path.
     // This does not intercept a deliberately base-typed Application.Exit or forced process exit.
@@ -90,6 +91,8 @@ public partial class App : Application
             TrayIcon = null;
             _notificationManager?.Unregister();
             _notificationManager = null;
+            _primaryUiMutex?.Dispose();
+            _primaryUiMutex = null;
             if (app is not null)
             {
                 // Retain unfinished chrome even if a failed finalization removed it from app.Windows.
@@ -172,6 +175,7 @@ public partial class App : Application
         if (instance.IsCurrent)
         {
             _isPrimaryInstance = true;
+            _primaryUiMutex = new Mutex(initiallyOwned: true, name: BiliCopilot.UI.Services.Notifications.VideoMomentBackgroundTask.PrimaryUiMutexName);
             var rootFolder = Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder;
             var fullPath = $"{rootFolder.Path}\\Logger";
             LoggerFolder = fullPath;

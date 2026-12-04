@@ -62,11 +62,21 @@
           <desktop:ToastNotificationActivation ToastActivatorCLSID="64DB9FDB-EF36-44D3-8DA6-04658D814915" />
         </desktop:Extension>
 
-        <!--Register COM CLSID-->
+        <!--System-managed background task adapter for video moment notifications-->
+        <Extension Category="windows.backgroundTasks" EntryPoint="Microsoft.Windows.ApplicationModel.Background.UniversalBGTask.Task">
+          <BackgroundTasks>
+            <Task Type="general" />
+          </BackgroundTasks>
+        </Extension>
+
+        <!--Register COM CLSIDs-->
         <com:Extension Category="windows.comServer">
           <com:ComServer>
             <com:ExeServer Executable="BiliCopilot.UI.exe" DisplayName="BiliFluent" Arguments="----AppNotificationActivated:">
               <com:Class Id="64DB9FDB-EF36-44D3-8DA6-04658D814915" />
+            </com:ExeServer>
+            <com:ExeServer Executable="BiliCopilot.UI.exe" DisplayName="BiliFluent Background Notifications" Arguments="-RegisterForBGTaskServer" LaunchAndActivationPermission="O:PSG:BUD:(A;;11;;;IU)(A;;11;;;S-1-15-2-1)S:(ML;;NX;;;LW)">
+              <com:Class Id="C7A4D8B2-6F31-4E5A-9C12-8D4B7A2E91F0" DisplayName="BiliFluent Video Moment Background Task" />
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
@@ -77,4 +87,13 @@
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
+
+  <Extensions>
+    <Extension Category="windows.activatableClass.inProcessServer">
+      <InProcessServer>
+        <Path>Microsoft.Windows.ApplicationModel.Background.UniversalBGTask.dll</Path>
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.ApplicationModel.Background.UniversalBGTask.Task" ThreadingModel="both" />
+      </InProcessServer>
+    </Extension>
+  </Extensions>
 </Package>
