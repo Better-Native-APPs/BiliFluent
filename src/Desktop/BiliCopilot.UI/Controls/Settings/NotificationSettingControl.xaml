@@ -20,6 +20,35 @@
             <community:SettingsCard Header="{ext:Locale Name=VideoDynamicNotification}">
                 <ToggleSwitch IsEnabled="{x:Bind ViewModel.IsNotificationEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsVideoMomentNotificationEnabled, Mode=TwoWay}" />
             </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=BackgroundNotificationDescription}" Header="{ext:Locale Name=BackgroundNotification}">
+                <ToggleSwitch IsEnabled="{x:Bind ViewModel.IsBackgroundNotificationToggleEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.IsBackgroundNotificationEnabled, Mode=TwoWay}" />
+            </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=BackgroundNotificationIntervalDescription}" Header="{ext:Locale Name=BackgroundNotificationInterval}">
+                <ComboBox
+                    MinWidth="136"
+                    IsEnabled="{x:Bind ViewModel.IsBackgroundNotificationDetailEnabled, Mode=OneWay}"
+                    SelectedIndex="{x:Bind ViewModel.BackgroundNotificationIntervalIndex, Mode=TwoWay}">
+                    <ComboBoxItem Content="{ext:Locale Name=NotificationInterval30Min}" />
+                    <ComboBoxItem Content="{ext:Locale Name=NotificationInterval1Hour}" />
+                    <ComboBoxItem Content="{ext:Locale Name=NotificationInterval2Hours}" />
+                    <ComboBoxItem Content="{ext:Locale Name=NotificationInterval4Hours}" />
+                </ComboBox>
+            </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=PauseBackgroundNotificationOnBatterySaverDescription}" Header="{ext:Locale Name=PauseBackgroundNotificationOnBatterySaver}">
+                <ToggleSwitch IsEnabled="{x:Bind ViewModel.IsBackgroundNotificationDetailEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.PauseBackgroundNotificationOnBatterySaver, Mode=TwoWay}" />
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=NotificationSystemPermissions}">
+                <community:SettingsCard.Description>
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Polite"
+                        Text="{x:Bind ViewModel.NotificationSystemStatusText, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </community:SettingsCard.Description>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Command="{x:Bind ViewModel.OpenSystemNotificationSettingsCommand, Mode=OneWay}" Content="{ext:Locale Name=OpenSystemNotificationSettings}" />
+                    <Button Command="{x:Bind ViewModel.OpenSystemBackgroundSettingsCommand, Mode=OneWay}" Content="{ext:Locale Name=OpenSystemBackgroundSettings}" />
+                </StackPanel>
+            </community:SettingsCard>
         </community:SettingsExpander.Items>
     </community:SettingsExpander>
 </local:SettingsPageControlBase>

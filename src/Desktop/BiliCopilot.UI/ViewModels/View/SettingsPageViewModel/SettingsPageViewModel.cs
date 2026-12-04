@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Pages;
 using BiliCopilot.UI.Services.Favorites;
+using BiliCopilot.UI.Services.Notifications;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.Mvvm.Input;
@@ -57,6 +58,11 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         HideWhenCloseWindow = SettingsToolkit.ReadLocalSetting(SettingNames.HideWhenCloseWindow, false);
         IsNotificationEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsNotificationEnabled, true);
         IsVideoMomentNotificationEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, true);
+        IsBackgroundNotificationEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsBackgroundNotificationEnabled, true);
+        var savedBgInterval = SettingsToolkit.ReadLocalSetting(SettingNames.BackgroundNotificationIntervalMinutes, VideoMomentNotificationPolicy.DefaultIntervalMinutes);
+        BackgroundNotificationIntervalIndex = VideoMomentNotificationPolicy.GetIntervalIndex(savedBgInterval);
+        PauseBackgroundNotificationOnBatterySaver = SettingsToolkit.ReadLocalSetting(SettingNames.PauseBackgroundNotificationOnBatterySaver, true);
+        RefreshNotificationSystemStatus();
         NoP2P = SettingsToolkit.ReadLocalSetting(SettingNames.PlayWithoutP2P, false);
         PlayerDisplayModeCollection = Enum.GetValues<PlayerDisplayMode>().ToList();
         PreferCodecCollection = Enum.GetValues<PreferCodecType>().ToList();
@@ -456,11 +462,101 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     partial void OnIsNotificationEnabledChanged(bool value)
     {
         SettingsToolkit.WriteLocalSetting(SettingNames.IsNotificationEnabled, value);
-        this.Get<NotificationViewModel>().SetPollingEnabledCommand.Execute(value);
+        if (_isInitialized)
+        {
+            this.Get<NotificationViewModel>().SetPollingEnabledCommand.Execute(value);
+            _ = SyncBackgroundNotificationAndRefreshStatusAsync();
+        }
     }
 
     partial void OnIsVideoMomentNotificationEnabledChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, value);
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, value);
+        if (_isInitialized)
+        {
+            _ = SyncBackgroundNotificationAndRefreshStatusAsync();
+        }
+    }
+
+    partial void OnIsBackgroundNotificationEnabledChanged(bool value)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.IsBackgroundNotificationEnabled, value);
+        if (_isInitialized)
+        {
+            _ = SyncBackgroundNotificationAndRefreshStatusAsync();
+        }
+    }
+
+    partial void OnBackgroundNotificationIntervalIndexChanged(int value)
+    {
+        var minutes = VideoMomentNotificationPolicy.GetIntervalByIndex(value);
+        SettingsToolkit.WriteLocalSetting(SettingNames.BackgroundNotificationIntervalMinutes, minutes);
+        if (_isInitialized)
+        {
+            _ = SyncBackgroundNotificationAndRefreshStatusAsync();
+        }
+    }
+
+    partial void OnPauseBackgroundNotificationOnBatterySaverChanged(bool value)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.PauseBackgroundNotificationOnBatterySaver, value);
+        if (_isInitialized)
+        {
+            RefreshNotificationSystemStatus();
+        }
+    }
+
+    [RelayCommand]
+    private void RefreshNotificationSystemStatus()
+    {
+        var snapshot = BackgroundNotificationRegistrar.QuerySystemStatus();
+        var interval = VideoMomentNotificationPolicy.GetIntervalByIndex(BackgroundNotificationIntervalIndex);
+        var health = VideoMomentNotificationPolicy.EvaluateSystemHealth(new NotificationSystemPolicyInput(
+            IsNotificationEnabled: IsNotificationEnabled,
+            IsVideoMomentNotificationEnabled: IsVideoMomentNotificationEnabled,
+            IsBackgroundNotificationEnabled: IsBackgroundNotificationEnabled,
+            PauseOnBatterySaver: PauseBackgroundNotificationOnBatterySaver,
+            IntervalMinutes: interval,
+            IsWindowsNotificationsAllowed: snapshot.NotificationSetting == Microsoft.Windows.AppNotifications.AppNotificationSetting.Enabled,
+            IsWindowsBackgroundKnown: snapshot.IsBackgroundAccessKnown,
+            IsWindowsBackgroundDenied: snapshot.BackgroundAccess is Windows.ApplicationModel.Background.BackgroundAccessStatus.DeniedByUser or Windows.ApplicationModel.Background.BackgroundAccessStatus.DeniedBySystemPolicy,
+            IsWindowsBackgroundAlwaysAllowed: snapshot.BackgroundAccess == Windows.ApplicationModel.Background.BackgroundAccessStatus.AlwaysAllowed,
+            IsEnergySaverOn: snapshot.EnergySaverStatus == Windows.System.Power.EnergySaverStatus.On));
+
+        NotificationSystemStatusText = health switch
+        {
+            NotificationSystemHealth.DisabledByApp => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusDisabledByApp),
+            NotificationSystemHealth.ForegroundOnly => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusForegroundOnly),
+            NotificationSystemHealth.DeniedBySystemNotifications => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusDeniedBySystemNotifications),
+            NotificationSystemHealth.DeniedBySystemBackground => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusDeniedBySystemBackground),
+            NotificationSystemHealth.PausedByBatterySaver => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusPausedByBatterySaver),
+            NotificationSystemHealth.ReadyAlwaysAllowed => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusReadyAlwaysAllowed),
+            NotificationSystemHealth.ReadySystemManaged => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusReadySystemManaged),
+            _ => ResourceToolkit.GetLocalizedString(StringNames.NotificationStatusUnknown),
+        };
+    }
+
+    [RelayCommand]
+    private async Task OpenSystemNotificationSettingsAsync()
+    {
+        _ = await Launcher.LaunchUriAsync(new Uri("ms-settings:notifications"));
+    }
+
+    [RelayCommand]
+    private async Task OpenSystemBackgroundSettingsAsync()
+    {
+        var opened = await Launcher.LaunchUriAsync(new Uri("ms-settings:appsfeatures-app"));
+        if (!opened)
+        {
+            _ = await Launcher.LaunchUriAsync(new Uri("ms-settings:powersleep"));
+        }
+    }
+
+    private async Task SyncBackgroundNotificationAndRefreshStatusAsync()
+    {
+        await this.Get<NotificationViewModel>().SyncScheduleCommand.ExecuteAsync(default);
+        RefreshNotificationSystemStatus();
+    }
 
     partial void OnBottomProgressVisibleChanged(bool value)
         => SettingsToolkit.WriteLocalSetting(SettingNames.IsBottomProgressBarVisible, value);

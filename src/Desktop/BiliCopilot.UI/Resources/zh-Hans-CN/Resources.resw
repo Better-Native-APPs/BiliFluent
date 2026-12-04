@@ -727,7 +727,7 @@
     <value>通知设置</value>
   </data>
   <data name="NotificationSettingDescription" xml:space="preserve">
-    <value>在应用运行期间提醒你有新的内容</value>
+    <value>提醒关注 UP 主的新视频动态，支持应用关闭后由 Windows 系统后台定时检查</value>
   </data>
   <data name="NoTitleVideo" xml:space="preserve">
     <value>无标题视频</value>
@@ -2420,5 +2420,68 @@
   </data>
   <data name="InvalidFavoriteRestoreNotFoundTip" xml:space="preserve">
     <value>未找到该失效视频的归档信息</value>
+  </data>
+  <data name="BackgroundNotification" xml:space="preserve">
+    <value>关闭应用后后台通知</value>
+  </data>
+  <data name="BackgroundNotificationDescription" xml:space="preserve">
+    <value>由 Windows 系统后台任务定时唤醒检查新视频，不常驻后台进程、不占平时内存</value>
+  </data>
+  <data name="BackgroundNotificationInterval" xml:space="preserve">
+    <value>检查间隔</value>
+  </data>
+  <data name="BackgroundNotificationIntervalDescription" xml:space="preserve">
+    <value>系统会按省电与网络策略在设定间隔附近调度，并非精确到秒</value>
+  </data>
+  <data name="NotificationInterval30Min" xml:space="preserve">
+    <value>每 30 分钟</value>
+  </data>
+  <data name="NotificationInterval1Hour" xml:space="preserve">
+    <value>每 1 小时</value>
+  </data>
+  <data name="NotificationInterval2Hours" xml:space="preserve">
+    <value>每 2 小时</value>
+  </data>
+  <data name="NotificationInterval4Hours" xml:space="preserve">
+    <value>每 4 小时</value>
+  </data>
+  <data name="PauseBackgroundNotificationOnBatterySaver" xml:space="preserve">
+    <value>省电模式时暂停后台检查</value>
+  </data>
+  <data name="PauseBackgroundNotificationOnBatterySaverDescription" xml:space="preserve">
+    <value>配合 Windows 节能模式与系统后台高开销提示，在省电时自动跳过检查</value>
+  </data>
+  <data name="NotificationSystemPermissions" xml:space="preserve">
+    <value>系统通知与后台权限</value>
+  </data>
+  <data name="OpenSystemNotificationSettings" xml:space="preserve">
+    <value>通知设置</value>
+  </data>
+  <data name="OpenSystemBackgroundSettings" xml:space="preserve">
+    <value>后台权限</value>
+  </data>
+  <data name="NotificationStatusDisabledByApp" xml:space="preserve">
+    <value>已在应用内关闭通知，不会在后台唤醒</value>
+  </data>
+  <data name="NotificationStatusForegroundOnly" xml:space="preserve">
+    <value>仅在应用运行时检查通知；已关闭应用关闭后的后台任务</value>
+  </data>
+  <data name="NotificationStatusDeniedBySystemNotifications" xml:space="preserve">
+    <value>Windows 已禁用本应用通知，请点击右侧“通知设置”重新开启</value>
+  </data>
+  <data name="NotificationStatusDeniedBySystemBackground" xml:space="preserve">
+    <value>Windows 已限制本应用后台运行，请点击右侧“后台权限”改为“始终”或“电源优化”</value>
+  </data>
+  <data name="NotificationStatusPausedByBatterySaver" xml:space="preserve">
+    <value>系统当前处于省电模式，后台检查已自动暂停，恢复供电或关闭省电后继续</value>
+  </data>
+  <data name="NotificationStatusReadyAlwaysAllowed" xml:space="preserve">
+    <value>系统通知与后台权限正常（始终允许后台运行）</value>
+  </data>
+  <data name="NotificationStatusReadySystemManaged" xml:space="preserve">
+    <value>系统通知与后台权限正常（由 Windows 电源策略自动调度）</value>
+  </data>
+  <data name="NotificationStatusUnknown" xml:space="preserve">
+    <value>未能读取系统后台权限状态，可在系统设置中核对</value>
   </data>
 </root>

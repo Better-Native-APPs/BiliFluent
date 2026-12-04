@@ -756,4 +756,67 @@
   <data name="InvalidFavoriteRestoreNotFoundTip" xml:space="preserve">
     <value>No archived metadata found for this video</value>
   </data>
+  <data name="BackgroundNotification" xml:space="preserve">
+    <value>Background notifications when closed</value>
+  </data>
+  <data name="BackgroundNotificationDescription" xml:space="preserve">
+    <value>Uses a Windows-managed background task to check for new videos with zero resident memory when idle</value>
+  </data>
+  <data name="BackgroundNotificationInterval" xml:space="preserve">
+    <value>Check interval</value>
+  </data>
+  <data name="BackgroundNotificationIntervalDescription" xml:space="preserve">
+    <value>Windows schedules checks near this interval according to power and network policy</value>
+  </data>
+  <data name="NotificationInterval30Min" xml:space="preserve">
+    <value>Every 30 minutes</value>
+  </data>
+  <data name="NotificationInterval1Hour" xml:space="preserve">
+    <value>Every 1 hour</value>
+  </data>
+  <data name="NotificationInterval2Hours" xml:space="preserve">
+    <value>Every 2 hours</value>
+  </data>
+  <data name="NotificationInterval4Hours" xml:space="preserve">
+    <value>Every 4 hours</value>
+  </data>
+  <data name="PauseBackgroundNotificationOnBatterySaver" xml:space="preserve">
+    <value>Pause background checks in Battery Saver</value>
+  </data>
+  <data name="PauseBackgroundNotificationOnBatterySaverDescription" xml:space="preserve">
+    <value>Cooperates with Windows Battery Saver and high background work cost hints</value>
+  </data>
+  <data name="NotificationSystemPermissions" xml:space="preserve">
+    <value>Windows notification &amp; background permissions</value>
+  </data>
+  <data name="OpenSystemNotificationSettings" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="OpenSystemBackgroundSettings" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="NotificationStatusDisabledByApp" xml:space="preserve">
+    <value>Notifications are turned off in BiliFluent; no background wakeups scheduled</value>
+  </data>
+  <data name="NotificationStatusForegroundOnly" xml:space="preserve">
+    <value>Foreground notifications only; background checks while closed are off</value>
+  </data>
+  <data name="NotificationStatusDeniedBySystemNotifications" xml:space="preserve">
+    <value>Windows has blocked notifications for BiliFluent. Open Notifications settings to re-enable</value>
+  </data>
+  <data name="NotificationStatusDeniedBySystemBackground" xml:space="preserve">
+    <value>Windows has restricted background activity. Open Background settings and allow power-optimized or always</value>
+  </data>
+  <data name="NotificationStatusPausedByBatterySaver" xml:space="preserve">
+    <value>Windows Battery Saver is active; background checks are paused until power policy resumes</value>
+  </data>
+  <data name="NotificationStatusReadyAlwaysAllowed" xml:space="preserve">
+    <value>Windows notifications and background permissions are ready (Always allowed)</value>
+  </data>
+  <data name="NotificationStatusReadySystemManaged" xml:space="preserve">
+    <value>Windows notifications and background permissions are ready (Power-optimized by Windows)</value>
+  </data>
+  <data name="NotificationStatusUnknown" xml:space="preserve">
+    <value>Could not read Windows background permission status</value>
+  </data>
 </root>
