@@ -131,6 +131,7 @@ public sealed partial class AccountViewModel : ViewModelBase
         if (MyProfile is null) InvalidateAccount();
         else MyProfile = null;
         var generation = AccountGeneration;
+        BiliCopilot.UI.Services.Notifications.BackgroundNotificationRegistrar.Unregister("sign-out");
         await this.Get<IAuthenticationService>().SignOutAsync();
         if (generation == AccountGeneration) this.Get<AppViewModel>().RestartCommand.Execute(default);
     }

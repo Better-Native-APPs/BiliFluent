@@ -13,8 +13,6 @@ public sealed partial class NotificationViewModel
     private readonly ILogger<NotificationViewModel> _logger;
     private readonly IMomentDiscoveryService _momentService;
 
-    private DispatcherTimer _timer;
+    private DispatcherTimer? _timer;
     private bool _isTileSupport;
-
-    private List<string> _momentIds;
 }

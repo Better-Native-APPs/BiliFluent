@@ -155,4 +155,7 @@ public enum SettingNames
     MpvBuiltInProfileAutoMigrated = 149,
     AdaptiveDeviceCapMemory = 150,
     RestoreInvalidFavoriteVideos = 151,
+    IsBackgroundNotificationEnabled = 152,
+    BackgroundNotificationIntervalMinutes = 153,
+    PauseBackgroundNotificationOnBatterySaver = 154,
 }
