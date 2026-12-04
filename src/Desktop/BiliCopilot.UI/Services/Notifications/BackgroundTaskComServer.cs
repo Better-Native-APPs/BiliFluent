@@ -1,6 +1,7 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
 using Windows.ApplicationModel.Background;
 using WinRT;
 
@@ -8,10 +9,9 @@ namespace BiliCopilot.UI.Services.Notifications;
 
 /// <summary>
 /// Minimal COM out-of-process class-factory host for Windows App SDK background task activation.
-/// Keeps the headless process alive only until the background task finishes (or a hard timeout elapses),
-/// then revokes the COM class object and exits without starting WinUI XAML.
+/// Uses source-generated COM wrappers so Release/trimming builds stay free of built-in COM interop warnings.
 /// </summary>
-internal static class BackgroundTaskComServer
+internal static partial class BackgroundTaskComServer
 {
     public const string ServerArgument = "-RegisterForBGTaskServer";
 
@@ -29,13 +29,15 @@ internal static class BackgroundTaskComServer
     {
         using var completed = new ManualResetEventSlim(false);
         _completedEvent = completed;
+        var wrappers = new StrategyBasedComWrappers();
         var factory = new BackgroundTaskClassFactory();
-        var clsid = taskClsid;
+        var factoryUnknown = IntPtr.Zero;
         uint cookie = 0;
 
         try
         {
-            var hr = CoRegisterClassObject(ref clsid, factory, ClsCtxLocalServer, RegClsMultipleUse, out cookie);
+            factoryUnknown = wrappers.GetOrCreateComInterfaceForObject(factory, CreateComInterfaceFlags.None);
+            var hr = CoRegisterClassObject(in taskClsid, factoryUnknown, ClsCtxLocalServer, RegClsMultipleUse, out cookie);
             if (hr < 0)
             {
                 return;
@@ -50,38 +52,42 @@ internal static class BackgroundTaskComServer
             {
                 _ = CoRevokeClassObject(cookie);
             }
+
+            if (factoryUnknown != IntPtr.Zero)
+            {
+                Marshal.Release(factoryUnknown);
+            }
         }
     }
 
-    [DllImport("ole32.dll")]
+    [LibraryImport("ole32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int CoRegisterClassObject(
-        ref Guid rclsid,
-        [MarshalAs(UnmanagedType.Interface)] IClassFactory pUnk,
+    private static partial int CoRegisterClassObject(
+        in Guid rclsid,
+        IntPtr pUnk,
         uint dwClsContext,
         uint flags,
         out uint lpdwRegister);
 
-    [DllImport("ole32.dll")]
+    [LibraryImport("ole32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int CoRevokeClassObject(uint dwRegister);
+    private static partial int CoRevokeClassObject(uint dwRegister);
 
-    [ComImport]
-    [ComVisible(false)]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [GeneratedComInterface]
     [Guid("00000001-0000-0000-C000-000000000046")]
-    private interface IClassFactory
+    internal partial interface IClassFactory
     {
         [PreserveSig]
-        int CreateInstance(IntPtr pUnkOuter, ref Guid riid, out IntPtr ppvObject);
+        int CreateInstance(IntPtr pUnkOuter, in Guid riid, out IntPtr ppvObject);
 
         [PreserveSig]
-        int LockServer(bool fLock);
+        int LockServer([MarshalAs(UnmanagedType.Bool)] bool fLock);
     }
 
-    private sealed class BackgroundTaskClassFactory : IClassFactory
+    [GeneratedComClass]
+    internal sealed partial class BackgroundTaskClassFactory : IClassFactory
     {
-        public int CreateInstance(IntPtr pUnkOuter, ref Guid riid, out IntPtr ppvObject)
+        public int CreateInstance(IntPtr pUnkOuter, in Guid riid, out IntPtr ppvObject)
         {
             ppvObject = IntPtr.Zero;
             if (pUnkOuter != IntPtr.Zero)
