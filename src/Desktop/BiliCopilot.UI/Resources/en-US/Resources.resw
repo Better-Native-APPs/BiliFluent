@@ -1018,13 +1018,55 @@
     <value>Anonymous error reporting</value>
   </data>
   <data name="ErrorTelemetryDescription" xml:space="preserve">
-    <value>Off by default. When enabled, sends only sanitized version, OS info, and exception summaries on crashes—never accounts, cookies, watch history, or local paths</value>
+    <value>Fully open source. When enabled, sends only strictly scrubbed crash or playback failure summaries, technical environment info, and the failing public media ID—never accounts, cookies, watch history, or local paths</value>
   </data>
-  <data name="ErrorTelemetryPreviewButton" xml:space="preserve">
-    <value>Preview sample</value>
+  <data name="ErrorTelemetryConsentTitle" xml:space="preserve">
+    <value>Help improve BiliFluent</value>
   </data>
-  <data name="ErrorTelemetryPreviewTitle" xml:space="preserve">
-    <value>Sample Anonymous Error Report</value>
+  <data name="ErrorTelemetryConsentConfirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="ErrorTelemetryConsentIntro" xml:space="preserve">
+    <value>BiliFluent and all telemetry collection code are completely open source. You can inspect a real sanitized payload below, review the source code on GitHub, and change this setting anytime under Settings → Cache &amp; Logging.</value>
+  </data>
+  <data name="ErrorTelemetryConsentViewSource" xml:space="preserve">
+    <value>View open-source collection code</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectHeader" xml:space="preserve">
+    <value>What we collect</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem1" xml:space="preserve">
+    <value>• App version, OS version, architecture, GPU, and display DPI/refresh rate</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem2" xml:space="preserve">
+    <value>• Sanitized exception type, error code, and trimmed stack trace</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem3" xml:space="preserve">
+    <value>• Current page and last few UI actions at the moment of a crash or playback error</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem4" xml:space="preserve">
+    <value>• On playback errors only, the public media ID (BV/EP/SS/live room) plus decoder/quality/danmaku engine parameters</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverHeader" xml:space="preserve">
+    <value>Never collected</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem1" xml:space="preserve">
+    <value>• Bilibili account UID, nickname, cookies, or login credentials</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem2" xml:space="preserve">
+    <value>• Watch history, favorites, following list, or search history</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem3" xml:space="preserve">
+    <value>• Direct messages, comment text, or any personal input</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem4" xml:space="preserve">
+    <value>• Local username, absolute file paths, device serials, or IP addresses</value>
+  </data>
+  <data name="ErrorTelemetryConsentSampleHeader" xml:space="preserve">
+    <value>View sample telemetry payload</value>
+  </data>
+  <data name="ErrorTelemetryConsentCheckbox" xml:space="preserve">
+    <value>Enable anonymous error reporting to help fix crashes and playback issues</value>
   </data>
   <data name="ClearCompletedViewLater" xml:space="preserve">
     <value>Clear watched</value>

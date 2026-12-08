@@ -1,5 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Toolkits;
@@ -162,6 +163,7 @@ public sealed partial class PlayerViewModel
         if (HasOwnedLiveResources || IsLiveMedia)
             ex = new InvalidOperationException("Live close is incomplete. Owned resources are retained.");
         logger.LogError(ex, "Player cleanup failed; host ownership retained.");
+        ErrorTelemetryReporter.ReportPlaybackFailure("PlayerCloseFailed", "player-close", ex);
         ErrorMessage = ex.Message;
         this.Get<AppViewModel>().ShowTipCommand.Execute((ex.Message, Richasy.WinUIKernel.Share.Base.InfoType.Error));
     }
@@ -372,6 +374,7 @@ public sealed partial class PlayerViewModel
         if (HasOwnedLiveResources || IsLiveMedia)
             ex = new InvalidOperationException("Live playback is unavailable. Refresh to resolve a new stream.");
         logger.LogError(ex, "Playback transition failed.");
+        ErrorTelemetryReporter.ReportPlaybackFailure("PlaybackTransitionFailed", "player-transition", ex);
         if (!IsPlaybackClosing)
         {
             ErrorMessage = ex.Message;

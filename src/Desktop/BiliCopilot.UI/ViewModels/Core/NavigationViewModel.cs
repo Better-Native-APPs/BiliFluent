@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Controls;
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Pages;
@@ -168,6 +169,7 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
         }
 
         SettingsToolkit.WriteLocalSetting(SettingNames.LastSelectedFeaturePage, pageType.FullName);
+        ErrorTelemetryContext.RecordPage(pageType.Name);
         _navFrame.NavigateTo(pageType, parameter);
     }
 
@@ -205,6 +207,7 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
         }
 
         ActiveMainWindow();
+        ErrorTelemetryContext.RecordPage(pageType.Name);
         _overFrame.NavigateTo(pageType, parameter);
         _overlayPage = new(pageType, parameter);
         IsOverlayOpen = true;
@@ -233,6 +236,7 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
     {
         if (_overFrame is not null && _overFrame.GetCurrentContent() is SearchPage page)
         {
+            ErrorTelemetryContext.RecordPage(nameof(SearchPage));
             IsOverlayOpen = true;
             _overlayPage = new(typeof(SearchPage), keyword);
             page.ViewModel.SearchCommand.Execute(keyword);

@@ -15,6 +15,9 @@ internal static partial class DxgiRenderAdapterQuery
 
     internal static Task<RenderAdapterInfo> GetAsync() => Task.Run(() => _adapter.Value);
 
+    internal static Task<DxgiAdapterEntry?> GetDefaultAdapterEntryAsync()
+        => Task.Run(() => _adapters.Value.Length > 0 ? SelectDefaultAdapter(_adapters.Value) : (DxgiAdapterEntry?)null);
+
     internal static RenderAdapterSelection TryQueryAdapter(string? preferredAdapterName)
         => SelectAdapter(_adapters.Value, preferredAdapterName);
 

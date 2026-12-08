@@ -1,10 +1,14 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using System.ComponentModel;
+using BiliCopilot.UI.Controls.Dialogs;
+using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Live.Application;
 using BiliCopilot.UI.Pages.Overlay;
 using BiliCopilot.UI.ViewModels.Core;
+using BiliCopilot.UI.ViewModels.View;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -52,6 +56,7 @@ public sealed partial class RootLayout : RootLayoutBase
     private NavigationViewModel? _initialNavigationOwner;
     private bool _notificationNavigationSucceeded;
     private bool _notificationClosed;
+    private static int _telemetryConsentPrompted;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RootLayout"/> class.
@@ -137,6 +142,7 @@ public sealed partial class RootLayout : RootLayoutBase
 
         EmbeddedPlayerHost.Visibility = Visibility.Visible;
         NavigationContentHost.Visibility = Visibility.Collapsed;
+        ErrorTelemetryContext.RecordPage(viewModel.IsLiveMedia ? "LivePlayerPage" : "VideoPlayerPage");
         ApplyPlayerPresentation(viewModel.Presentation);
         return slot;
     }
@@ -262,6 +268,7 @@ public sealed partial class RootLayout : RootLayoutBase
         // No per-load owner was captured by this worker, so success can survive temporary unload.
         _notificationNavigationSucceeded = true;
         PublishNotificationNavigation();
+        ScheduleTelemetryConsentPrompt();
     }
 
     private void PublishNotificationNavigation()
@@ -310,6 +317,119 @@ public sealed partial class RootLayout : RootLayoutBase
         SetChromeWindowActivation(_chromeWindowActive);
         ApplyTitleBarChrome();
         UpdateChromeRegionOwnership();
+        ScheduleTelemetryConsentPrompt();
+    }
+
+    private void ScheduleTelemetryConsentPrompt()
+    {
+        if (_notificationClosed || !IsLoaded || !_appViewModel.IsMainContentReady
+            || !ErrorTelemetryReporter.NeedsFirstRunConsent())
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _telemetryConsentPrompted, 1, 0) != 0)
+        {
+            return;
+        }
+
+        if (!_dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => _ = ShowTelemetryConsentDialogAsync()))
+        {
+            Interlocked.Exchange(ref _telemetryConsentPrompted, 0);
+        }
+    }
+
+    private async Task ShowTelemetryConsentDialogAsync()
+    {
+        var shown = false;
+        try
+        {
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                if (_notificationClosed || !IsLoaded || !_appViewModel.IsMainContentReady)
+                {
+                    return;
+                }
+
+                if (XamlRoot is { } root && !HasOpenContentDialog(root))
+                {
+                    if (!ErrorTelemetryReporter.NeedsFirstRunConsent())
+                    {
+                        shown = true;
+                        return;
+                    }
+
+                    shown = true;
+                    using var rendering = _appViewModel.Windows.OfType<MainWindow>().FirstOrDefault()?.SuspendEmbeddedPlayerRendering();
+                    var dialog = new TelemetryConsentDialog
+                    {
+                        XamlRoot = root,
+                        RequestedTheme = ActualTheme,
+                    };
+
+                    var result = await dialog.ShowAsync();
+                    if (result == ContentDialogResult.Primary)
+                    {
+                        var enabled = dialog.IsTelemetryEnabled;
+                        ErrorTelemetryReporter.RecordConsentChoice(enabled);
+                        this.Get<SettingsPageViewModel>().SyncErrorTelemetrySetting(enabled);
+                    }
+
+                    return;
+                }
+
+                await Task.Delay(300);
+            }
+        }
+        catch (Exception ex)
+        {
+            this.Get<ILogger<RootLayout>>().LogWarning(ex, "首次匿名错误报告确认弹窗展示失败。");
+        }
+        finally
+        {
+            if (!shown)
+            {
+                Interlocked.Exchange(ref _telemetryConsentPrompted, 0);
+            }
+        }
+    }
+
+    private static bool HasOpenContentDialog(XamlRoot xamlRoot)
+    {
+        foreach (var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(xamlRoot))
+        {
+            if (ContainsContentDialog(popup.Child))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ContainsContentDialog(DependencyObject? root)
+    {
+        if (root is null)
+        {
+            return false;
+        }
+
+        var stack = new Stack<DependencyObject>();
+        stack.Push(root);
+        while (stack.TryPop(out var node))
+        {
+            if (node is ContentDialog)
+            {
+                return true;
+            }
+
+            for (var i = VisualTreeHelper.GetChildrenCount(node) - 1; i >= 0; i--)
+            {
+                stack.Push(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
+        return false;
     }
 
     private void OnRootUnloaded(object sender, RoutedEventArgs e)
@@ -567,6 +687,7 @@ public sealed partial class RootLayout : RootLayoutBase
         UpdatePlayerLayerLayout();
         // DPI moves change both the caption-button insets and every physical rect.
         UpdateChromeInsets();
+        _appViewModel.Windows.OfType<MainWindow>().FirstOrDefault()?.UpdateTelemetryDisplayMetrics();
         _chromeRegions.Request();
     }
 

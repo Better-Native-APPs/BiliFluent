@@ -234,7 +234,10 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
         => SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuOutlineSize, value);
 
     partial void OnRendererChanged(DanmakuRendererType value)
-        => SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, value);
+    {
+        SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, value);
+        BiliCopilot.UI.Diagnostics.ErrorTelemetryContext.RecordAction(value == DanmakuRendererType.Win2D ? "danmaku:win2d" : "danmaku:mpv");
+    }
 
     partial void OnIsHoverActionsEnabledChanged(bool value)
         => this.Get<ISettingsToolkit>().WriteLocalSetting(HoverActionsSettingKey, value);

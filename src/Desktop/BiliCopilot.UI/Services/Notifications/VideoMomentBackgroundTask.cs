@@ -111,6 +111,7 @@ public sealed class VideoMomentBackgroundTask : IBackgroundTask
         catch (Exception ex)
         {
             WriteLog($"run result=error type={ex.GetType().Name} ms={stopwatch.ElapsedMilliseconds}", isError: true);
+            await ErrorTelemetryReporter.TryReportExceptionAsync("background-task", ex, "video-moment-bg").ConfigureAwait(false);
         }
         finally
         {

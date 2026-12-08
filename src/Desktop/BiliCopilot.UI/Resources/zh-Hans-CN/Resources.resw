@@ -2635,13 +2635,55 @@
     <value>匿名错误报告</value>
   </data>
   <data name="ErrorTelemetryDescription" xml:space="preserve">
-    <value>默认关闭；开启后仅在发生崩溃或严重异常时发送脱敏后的版本号、系统信息和异常摘要，不包含账号、Cookie、观看记录或本机路径</value>
+    <value>完全开源；开启后仅在崩溃或播放故障时发送脱敏后的异常摘要、环境参数与当前公开媒体标识，绝不收集账号、Cookie、浏览历史或本机路径</value>
   </data>
-  <data name="ErrorTelemetryPreviewButton" xml:space="preserve">
-    <value>查看示例</value>
+  <data name="ErrorTelemetryConsentTitle" xml:space="preserve">
+    <value>帮助改进 BiliFluent</value>
   </data>
-  <data name="ErrorTelemetryPreviewTitle" xml:space="preserve">
-    <value>匿名错误报告字段示例</value>
+  <data name="ErrorTelemetryConsentConfirm" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="ErrorTelemetryConsentIntro" xml:space="preserve">
+    <value>BiliFluent 及所有错误报告收集代码均完全开源。你可以在下方直接查看脱敏后的实际收集内容，或在 GitHub 审阅源码，并随时在「设置 → 缓存与日志」中修改此选项。</value>
+  </data>
+  <data name="ErrorTelemetryConsentViewSource" xml:space="preserve">
+    <value>查看开源收集代码</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectHeader" xml:space="preserve">
+    <value>仅会收集</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem1" xml:space="preserve">
+    <value>• 应用版本、系统版本、架构、GPU 与显示器 DPI/刷新率</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem2" xml:space="preserve">
+    <value>• 脱敏后的异常类型、错误码与精简堆栈</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem3" xml:space="preserve">
+    <value>• 崩溃或播放报错瞬间的当前页面、最近几步界面操作</value>
+  </data>
+  <data name="ErrorTelemetryConsentCollectItem4" xml:space="preserve">
+    <value>• 仅在播放出错时附带该公开媒体标识（如 BV/番剧/直播间号）与解码/清晰度/弹幕引擎参数</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverHeader" xml:space="preserve">
+    <value>绝不收集</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem1" xml:space="preserve">
+    <value>• B 站账号 UID、昵称、Cookie 或登录凭证</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem2" xml:space="preserve">
+    <value>• 浏览历史、收藏夹、关注列表或搜索记录</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem3" xml:space="preserve">
+    <value>• 私信、评论正文或任何个人输入内容</value>
+  </data>
+  <data name="ErrorTelemetryConsentNeverItem4" xml:space="preserve">
+    <value>• 本机用户名、绝对路径、设备序列号或 IP 地址</value>
+  </data>
+  <data name="ErrorTelemetryConsentSampleHeader" xml:space="preserve">
+    <value>查看实际收集内容（脱敏上报样例）</value>
+  </data>
+  <data name="ErrorTelemetryConsentCheckbox" xml:space="preserve">
+    <value>开启匿名错误报告，帮助定位崩溃与播放故障</value>
   </data>
   <data name="ClearCompletedViewLater" xml:space="preserve">
     <value>清除已看完</value>

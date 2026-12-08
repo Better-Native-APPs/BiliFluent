@@ -43,8 +43,11 @@ internal static partial class ErrorTelemetrySanitizer
     [GeneratedRegex(@"/home/[^/\s""'<>|]+", RegexOptions.IgnoreCase)]
     private static partial Regex UnixUserPathRegex();
 
-    [GeneratedRegex(@"(SESSDATA|bili_jct|DedeUserID|DedeUserID__ckMd5|sid|access_key|refresh_token|csrf)=[^;\s&""']+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(SESSDATA|bili_jct|DedeUserID|DedeUserID__ckMd5|sid|access_key|refresh_token|csrf|buvid[0-9]*|phone)=[^;\s&""']+", RegexOptions.IgnoreCase)]
     private static partial Regex SecretPairRegex();
+
+    [GeneratedRegex(@"\b(mid|uid)=\d+", RegexOptions.IgnoreCase)]
+    private static partial Regex UserIdPairRegex();
 
     [GeneratedRegex(@"(Bearer|Authorization)\s+[A-Za-z0-9._~+/=-]{8,}", RegexOptions.IgnoreCase)]
     private static partial Regex BearerTokenRegex();
@@ -67,6 +70,7 @@ internal static partial class ErrorTelemetrySanitizer
         working = WslUserPathRegex().Replace(working, "<wsl-user-dir>");
         working = UnixUserPathRegex().Replace(working, "<unix-user-dir>");
         working = SecretPairRegex().Replace(working, "$1=<redacted>");
+        working = UserIdPairRegex().Replace(working, "$1=<redacted>");
         working = BearerTokenRegex().Replace(working, "$1 <redacted>");
         working = EmailRegex().Replace(working, "<email>");
         working = Ipv4Regex().Replace(working, "<ip>");
@@ -205,18 +209,22 @@ internal static partial class ErrorTelemetrySanitizer
 
     internal static string CreateSamplePayloadJson(string appVersion, string buildChannel, string osVersion, string arch)
     {
-        var fp = ComputeFingerprint("unhandled-exception", "System.Runtime.InteropServices.COMException", "0x80004005", "at BiliCopilot.UI.Controls.Sample.MeasureOverride()");
+        const string sampleCategory = "playback-fatal";
+        const string sampleType = "System.InvalidOperationException";
+        const string sampleHResult = "0x80131509";
+        const string sampleTopFrame = "at BiliCopilot.UI.ViewModels.Core.PlayerViewModel.OnClientErrorOccurred()";
+        var fp = ComputeFingerprint(sampleCategory, sampleType, sampleHResult, sampleTopFrame);
         var sample = new ErrorTelemetryReport(
             AppVersion: appVersion,
             BuildChannel: buildChannel,
             OsVersion: ScrubText(osVersion, 80),
             Arch: arch.Trim().ToLowerInvariant(),
-            Category: "unhandled-exception",
-            ExceptionType: "System.Runtime.InteropServices.COMException",
-            HResult: "0x80004005",
+            Category: sampleCategory,
+            ExceptionType: sampleType,
+            HResult: sampleHResult,
             Fingerprint: fp,
-            StackSummary: "System.Runtime.InteropServices.COMException (0x80004005): Layout cycle detected.\n   at BiliCopilot.UI.Controls.Sample.MeasureOverride()",
-            Context: "page=VideoPlayerPage (paths, cookies, emails and IPs are always stripped)",
+            StackSummary: $"{sampleType} ({sampleHResult}): MpvError.VoInitFailed\n   {sampleTopFrame}",
+            Context: "source=mpv-error; uptime=3m42s; page=VideoPlayerPage; display=150%@144Hz 2560x1440; gpu=NVIDIA GeForce RTX 4070 (12288MB); mem=ws:248MB/gc:52MB; trail=page:PopularPage>page:VideoPlayerPage>play:video>quality:switch>danmaku:win2d; kind=video; media=BV1xx411c7mD; qn=116; hwdec=d3d11va; vo=gpu-next; profile=default; danmaku=win2d; relay=on",
             OccurredAtUtc: DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
         return BuildPayloadJson(sample, indented: true);
     }

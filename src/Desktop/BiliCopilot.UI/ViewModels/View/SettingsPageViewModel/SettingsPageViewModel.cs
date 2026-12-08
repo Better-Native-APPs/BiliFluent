@@ -39,6 +39,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
         if (_isInitialized)
         {
+            IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
             await LoadCacheSizeAsync();
             return;
         }
@@ -370,6 +371,14 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     {
         if (!_isInitialized) return;
         SettingsToolkit.WriteLocalSetting(SettingNames.IsErrorTelemetryEnabled, value);
+    }
+
+    internal void SyncErrorTelemetrySetting(bool enabled)
+    {
+        if (_isInitialized && IsErrorTelemetryEnabled != enabled)
+        {
+            IsErrorTelemetryEnabled = enabled;
+        }
     }
 
     partial void OnPlaybackStutterDiagnosticsEnabledChanged(bool value)

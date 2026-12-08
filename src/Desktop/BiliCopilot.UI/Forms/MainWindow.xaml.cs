@@ -2,6 +2,8 @@
 
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Controls.Core;
+using BiliCopilot.UI.Controls.Danmaku;
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
@@ -99,6 +101,7 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
             return;
         }
         this.Get<ILogger<App>>().LogError(exception, "Embedded native host layout failed.");
+        ErrorTelemetryReporter.ReportPlaybackFailure("EmbeddedHostFailure", "embedded-host-layout", exception);
         if (this.Get<AppViewModel>().EmbeddedPlayer is { } vm) vm.ErrorMessage = exception.Message;
     }
 
@@ -202,6 +205,8 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
         }
 
         MoveAndResize();
+        UpdateTelemetryDisplayMetrics();
+        _ = CollectTelemetryHardwareSummaryAsync();
         var localTheme = SettingsToolkit.ReadLocalSetting(SettingNames.AppTheme, ElementTheme.Default);
         this.Get<AppViewModel>().ChangeThemeCommand.Execute(localTheme);
         AppWindow.Changed += OnWindowChanged;
@@ -458,8 +463,45 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
         UpdateBackgroundPowerMode();
         if (args.DidSizeChange || args.DidPositionChange)
         {
+            UpdateTelemetryDisplayMetrics();
             _windowStatsTimer.Stop();
             if (!_windowStatsSaved && CanSaveWindowStats()) _windowStatsTimer.Start();
+        }
+    }
+
+    internal void UpdateTelemetryDisplayMetrics()
+    {
+        try
+        {
+            var hwnd = this.GetWindowHandle();
+            if (hwnd == 0) return;
+            var dpi = HwndExtensions.GetDpiForWindow(hwnd);
+            var dpiPercent = dpi > 0 ? (int)Math.Round(dpi / 96d * 100d) : 100;
+            var refreshHz = DisplayRefreshRateHelper.GetRefreshRate(hwnd);
+            var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary) ?? DisplayArea.Primary;
+            var bounds = displayArea?.OuterBounds ?? default;
+            ErrorTelemetryContext.RecordDisplayMetrics(dpiPercent, refreshHz, bounds.Width, bounds.Height);
+        }
+        catch
+        {
+            // Display metrics collection is strictly best-effort.
+        }
+    }
+
+    private static async Task CollectTelemetryHardwareSummaryAsync()
+    {
+        try
+        {
+            var adapter = await DxgiRenderAdapterQuery.GetDefaultAdapterEntryAsync().ConfigureAwait(false);
+            if (adapter is { } entry)
+            {
+                var dedicatedMb = (int)Math.Min(int.MaxValue, entry.DedicatedVideoMemory / (1024UL * 1024UL));
+                ErrorTelemetryContext.RecordHardwareSummary(entry.Description, dedicatedMb);
+            }
+        }
+        catch
+        {
+            // Hardware summary collection is strictly best-effort.
         }
     }
 
