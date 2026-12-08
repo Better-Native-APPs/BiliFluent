@@ -4,19 +4,56 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:Richasy.BiliKernel.Models.Base"
-    xmlns:community="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:BiliCopilot.UI.Controls.Player"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="12">
+        <!--  单行横向可滚 Tag 条（支持鼠标滚轮横向滚动，到达边界自动放行外层垂直滚动）  -->
+        <ScrollViewer
+            x:Name="TagScrollViewer"
+            HorizontalScrollBarVisibility="Hidden"
+            HorizontalScrollMode="Auto"
+            IsHorizontalRailEnabled="True"
+            IsVerticalScrollChainingEnabled="True"
+            VerticalScrollBarVisibility="Disabled"
+            VerticalScrollMode="Disabled"
+            Visibility="Collapsed">
+            <ItemsRepeater
+                x:Name="TagRepeater"
+                HorizontalCacheLength="20"
+                ItemsSource="{x:Bind ViewModel.Tags, Mode=OneWay}"
+                TabFocusNavigation="Once">
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="app:BiliTag">
+                        <!--  The click handler reads the tag from DataContext, which an x:Bind item template does not set by itself.  -->
+                        <Button
+                            Padding="10,4"
+                            AutomationProperties.Name="{x:Bind Name}"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            Click="OnTagButtonClick"
+                            Content="{x:Bind Name}"
+                            CornerRadius="12"
+                            DataContext="{x:Bind}"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" Spacing="6" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <!--  轻盈可展开简介（无简介或仅为 "-" 时完全隐藏）  -->
         <StackPanel
-            Padding="12,10"
-            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-            CornerRadius="{ThemeResource ControlCornerRadius}"
+            x:Name="DescriptionContainer"
+            Padding="2,0"
             Spacing="4"
-            Visibility="{x:Bind ViewModel.Description, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+            Visibility="Collapsed">
             <TextBlock
                 x:Name="DescriptionTextBlock"
                 FontSize="13"
@@ -36,33 +73,5 @@
                 FontSize="12"
                 Visibility="Collapsed" />
         </StackPanel>
-
-        <ItemsRepeater
-            x:Name="TagRepeater"
-            ItemsSource="{x:Bind ViewModel.Tags, Mode=OneWay}"
-            TabFocusNavigation="Once"
-            VerticalCacheLength="20"
-            Visibility="{x:Bind ViewModel.Tags, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
-            <ItemsRepeater.ItemTemplate>
-                <DataTemplate x:DataType="app:BiliTag">
-                    <!--  The click handler reads the tag from DataContext, which an x:Bind item template does not set by itself.  -->
-                    <Button
-                        Padding="10,4"
-                        AutomationProperties.Name="{x:Bind Name}"
-                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                        BorderThickness="1"
-                        Click="OnTagButtonClick"
-                        Content="{x:Bind Name}"
-                        CornerRadius="12"
-                        DataContext="{x:Bind}"
-                        FontSize="12"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                </DataTemplate>
-            </ItemsRepeater.ItemTemplate>
-            <ItemsRepeater.Layout>
-                <community:WrapLayout HorizontalSpacing="6" VerticalSpacing="6" />
-            </ItemsRepeater.Layout>
-        </ItemsRepeater>
     </StackPanel>
 </local:VideoPlayerControlBase>

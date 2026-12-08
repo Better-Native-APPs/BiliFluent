@@ -47,7 +47,7 @@ public sealed partial class VideoConnectorViewModel
         {
             UpMetaText = PublishRelativeTime;
         }
-        Description = view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description);
+        Description = NormalizeDescription(view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description));
         IsFollow = VideoCollaboratorProjection.IsFollowedRelation(view.OwnerCommunity.Relation);
         InitializeCollaborators(view, currentUserId);
         IsInteractionVideo = view.IsInteractiveVideo;
@@ -164,6 +164,7 @@ public sealed partial class VideoConnectorViewModel
     {
         _view = default;
         _part = default;
+        Description = default;
         Tags = default;
         UpAvatar = default;
         UpName = default;
@@ -218,6 +219,11 @@ public sealed partial class VideoConnectorViewModel
             CollaboratorCountText = default;
         }
     }
+
+    private static string NormalizeDescription(string? rawDescription)
+        => string.IsNullOrWhiteSpace(rawDescription) || rawDescription.Trim() == "-"
+            ? string.Empty
+            : rawDescription.Trim();
 
     private string GetWebLink()
     {
