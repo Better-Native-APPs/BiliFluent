@@ -2,7 +2,7 @@
 
 感谢参与 BiliFluent 项目！在提交代码或 Pull Request 前，请阅读本指南。
 
-本地源码开发需要 `global.json` 固定的 **.NET SDK 11.0.100**、**Visual Studio 2026（18.12 及以上）** 与 Windows 10/11 SDK，完整环境准备见 [scripts/README.md](scripts/README.md)。
+本地源码开发请打开 [`src/BiliFluent.sln`](src/BiliFluent.sln)，并使用 `global.json` 固定的 **.NET SDK 11.0.100**、**Visual Studio 2026（18.12 及以上）** 与 Windows 10/11 SDK。完整环境准备见[构建与发布说明](scripts/README.md)。
 
 ## 分支策略与发布流程
 
@@ -49,7 +49,7 @@ type(scope): subject
 
 ## 发版与版本号升级清单
 
-应用版本号唯一来源是 `src/Desktop/BiliCopilot.UI/Package.appxmanifest` 的 `Identity Version`。采用四段 `a.b.c.d`：`d = 0` 为正式版，`d > 0` 为预发布版。正式版 `a.b.c.0` 之后依次发布 `a.b.c.1`、`a.b.c.2`…，下一正式版为 `a.b.(c+1).0`。每次清单版本必须严格大于所有已有发布 tag 所代表的包版本（包括旧格式预发布 tag）；CI 不自动编号。脚本、产物名、标题和 tag 从清单派生，文档示例统一使用 `<version>`，不逐处填写当前版本。
+应用版本号唯一来源是 `src/Desktop/BiliFluent.App/Package.appxmanifest` 的 `Identity Version`。采用四段 `a.b.c.d`：`d = 0` 为正式版，`d > 0` 为预发布版。正式版 `a.b.c.0` 之后依次发布 `a.b.c.1`、`a.b.c.2`…，下一正式版为 `a.b.(c+1).0`。每次清单版本必须严格大于所有已有发布 tag 所代表的包版本（包括旧格式预发布 tag）；CI 不自动编号。脚本、产物名、标题和 tag 从清单派生，文档示例统一使用 `<version>`，不逐处填写当前版本。
 
 ### 合并至 main 前
 
@@ -75,7 +75,7 @@ type(scope): subject
    git fetch origin
    git switch main
    git merge --ff-only origin/main
-   [xml]$manifest = Get-Content ./src/Desktop/BiliCopilot.UI/Package.appxmanifest -Raw
+   [xml]$manifest = Get-Content ./src/Desktop/BiliFluent.App/Package.appxmanifest -Raw
    $tag = 'v' + $manifest.Package.Identity.Version
    git tag -s $tag
    git push origin $tag

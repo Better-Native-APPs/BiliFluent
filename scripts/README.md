@@ -23,6 +23,16 @@ git clone https://github.com/Better-Native-APPs/BiliFluent.git
 cd BiliFluent
 ```
 
+桌面解决方案为 [`src/BiliFluent.sln`](../src/BiliFluent.sln)，包含以下桌面项目：
+
+- `src/Desktop/BiliFluent.App/`：主应用。
+- `src/Desktop/BiliFluent.App.Models/`：主应用模型。
+- `src/Desktop/BiliFluent.ResourceGenerator/`：资源生成器。
+- `src/Desktop/BiliFluent.Visor/`：Visor。
+- `src/Desktop/BiliFluent.Visor.Models/`：Visor 模型。
+
+主应用和 Visor 的输出仍为 `BiliCopilot.UI.exe` 和 `BiliCopilot.Visor.exe`，以保留现有运行与升级契约。
+
 仓库采用单体仓库（Monorepo）结构，所有内置库均通过 `<ProjectReference>` 直接参与解决方案编译，不再需要 Git 子模块或本地 NuGet feed：
 
 - `src/Libs/BiliKernel`：定制 BiliKernel SDK 源码副本（直接项目引用）。
@@ -44,7 +54,7 @@ CI 流程与发布脚本以 [`scripts/native-assets.json`](native-assets.json) �
 
 ### libmpv 运行时
 
-`native-assets.json` 的 `files` 保留资产相对路径到版本标识的映射，路径相对于 `src/Desktop/BiliCopilot.UI/Assets`；`downloads` 中各字段含义如下：
+`native-assets.json` 的 `files` 保留资产相对路径到版本标识的映射，路径相对于 `src/Desktop/BiliFluent.App/Assets`；`downloads` 中各字段含义如下：
 
 - **`repository` / `releaseTag`**：下载来源的 GitHub 仓库与固定发布 tag。
 - **`archiveName` / `archiveSha256`**：归档文件名与归档 SHA-256。
@@ -58,10 +68,10 @@ CI 流程与发布脚本以 [`scripts/native-assets.json`](native-assets.json) �
 Visor 直接基于仓库源码通过 NativeAOT 编译，保证纯原生无外部运行时依赖：
 
 ```powershell
-dotnet publish .\src\Desktop\BiliCopilot.Visor\BiliCopilot.Visor.csproj `
+dotnet publish .\src\Desktop\BiliFluent.Visor\BiliFluent.Visor.csproj `
   -c Release -r win-x64 -p:PublishAot=true -o .\artifacts\visor
-New-Item -ItemType Directory -Force .\src\Desktop\BiliCopilot.UI\Assets\visor\x64 | Out-Null
-Copy-Item .\artifacts\visor\BiliCopilot.Visor.exe .\src\Desktop\BiliCopilot.UI\Assets\visor\x64\BiliCopilot.Visor.exe
+New-Item -ItemType Directory -Force .\src\Desktop\BiliFluent.App\Assets\visor\x64 | Out-Null
+Copy-Item .\artifacts\visor\BiliCopilot.Visor.exe .\src\Desktop\BiliFluent.App\Assets\visor\x64\BiliCopilot.Visor.exe
 ```
 
 构建脚本在打包前会按 `scripts/native-assets.json` 的 `files` 严格核验原生资产文件的存在性。
@@ -72,7 +82,7 @@ Copy-Item .\artifacts\visor\BiliCopilot.Visor.exe .\src\Desktop\BiliCopilot.UI\A
 .\scripts\Build-Release.ps1 -CertificateThumbprint <证书指纹>
 ```
 
-产物生成至 `artifacts/release/BiliFluent_<version>_x64.msix`，`<version>` 自动读取 `src/Desktop/BiliCopilot.UI/Package.appxmanifest` 的 `Identity Version`。包名固定为 `BiliFluent`，发布者主体必须精确为 `CN=BiliFluent`。
+产物生成至 `artifacts/release/BiliFluent_<version>_x64.msix`，`<version>` 自动读取 `src/Desktop/BiliFluent.App/Package.appxmanifest` 的 `Identity Version`。包名固定为 `BiliFluent`，发布者主体必须精确为 `CN=BiliFluent`。
 
 打包 MSIX 前，`Build-Release.ps1` 会调用 `scripts/ci/New-AppInstaller.ps1` 生成与当前清单版本一致的 `Update.appinstaller` 并嵌入包内（配合清单中的 `uap13:AutoUpdate` 启用 Windows 11 原生自动更新），同时从还原的 `Microsoft.WindowsAppSDK.Runtime` 提取经哈希固定的离线框架包至 `artifacts/release/dependencies`。
 
@@ -120,11 +130,13 @@ BiliFluent-<version>/
 
 ## GitHub Actions 自动构建与发布策略
 
-应用版本只在 `src/Desktop/BiliCopilot.UI/Package.appxmanifest` 的 `Identity Version` 填写，CI 从清单派生 tag、标题与产物名，不按构建次数自动编号：
+应用版本只在 `src/Desktop/BiliFluent.App/Package.appxmanifest` 的 `Identity Version` 填写，CI 从清单派生 tag、标题与产物名，不按构建次数自动编号：
 
 - **分支策略**：
   - 日常开发与 Bug 修复在 `dev` 分支进行。
   - 集中完成一批工作后开 `dev` → `main` PR，待 `build` 通过后，在本地 fast-forward 并推送 `main`，不使用 GitHub 网页合并。
+- **升级兼容性门禁**：
+  - `build` 在解析发布信息和查找可复用产物之前运行 [`Test-UpgradeContract.ps1`](ci/Test-UpgradeContract.ps1)，校验 MSIX 身份、协议和 COM 注册、App Installer 更新入口、已有设置键及编号、桌面程序集与入口点，以及 RelayCheck 的源码引用路径。
 - **编译产物复用**：
   - PR 的 `build` 检出实际头 SHA，运行 `Build-Release.ps1`（不传证书），编译未签名 MSIX 并暂存固定版本离线框架。编译 artifact 保留 14 天，仅含这些文件及记录来源、版本、SHA-256 的 `compiled-artifacts.json`。
   - 推送 `main` 或正式 tag 时，只复用本仓库、非 fork、同工作流、同头 SHA、结论为 success 的运行产物。未命中、过期或下载不可用则完整编译；`workflow_dispatch` 总是完整编译。
@@ -151,7 +163,7 @@ BiliFluent-<version>/
 - **正式版步骤**：
   1. 将清单改为 `a.b.(c+1).0`，将本周期预发布变更及未发布条目整理进正式版小节，并更新底部对比与版本链接。
   2. PR 构建通过后在本地 fast-forward `main`，等待该次复用检查或未签名编译完成。
-  3. 在最新 `main` 提交从清单读取版本并打 tag：`[xml]$manifest = Get-Content ./src/Desktop/BiliCopilot.UI/Package.appxmanifest -Raw; $tag = 'v' + $manifest.Package.Identity.Version; git tag -s $tag; git push origin $tag`。
+  3. 在最新 `main` 提交从清单读取版本并打 tag：`[xml]$manifest = Get-Content ./src/Desktop/BiliFluent.App/Package.appxmanifest -Raw; $tag = 'v' + $manifest.Package.Identity.Version; git tag -s $tag; git push origin $tag`。
   4. 校验历史版本时只排除本次已推送且提交匹配的正式 tag 自身，其余 tag 仍参与比较。
 - **手动运行与脚本自检**：
   - `workflow_dispatch` 按所选 ref 使用发布规则，但总是完整编译；不要选择预发布 tag 来发布正式版。

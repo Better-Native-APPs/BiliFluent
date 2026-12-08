@@ -1,6 +1,6 @@
 # BiliFluent.Mpv.RelayCheck
 
-`BiliFluent.Mpv` 里回环中转（`Relay/LoopbackMediaRelay`）的命令行自检。它**不在解决方案里**，不参与任何构建、打包和发布，也不引入新的包；只在需要时单独运行。
+`BiliFluent.Mpv` 里回环中转（`Relay/LoopbackMediaRelay`）的命令行自检。它**不在 `src/BiliFluent.sln` 中**，不随应用构建、打包或发布，也不引入新的包；只在需要时单独运行。
 
 ## 运行
 
@@ -28,7 +28,7 @@ dotnet "$out\BiliFluent.Mpv.RelayCheck\bin\BiliFluent.Mpv.RelayCheck.dll" all
 `smoke` 的参数：
 
 ```powershell
-dotnet "$out\BiliFluent.Mpv.RelayCheck\bin\BiliFluent.Mpv.RelayCheck.dll" smoke dll=src\Desktop\BiliCopilot.UI\Assets\libmpv\x64\libmpv-2.dll
+dotnet "$out\BiliFluent.Mpv.RelayCheck\bin\BiliFluent.Mpv.RelayCheck.dll" smoke dll=src\Desktop\BiliFluent.App\Assets\libmpv\x64\libmpv-2.dll
 ```
 
 - `dll=`（必填）：libmpv 的路径。

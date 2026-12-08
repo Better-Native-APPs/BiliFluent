@@ -22,7 +22,7 @@ LocalTest 提供独立的包名、实例标识与通知激活标识，可与正�
 
 CLSID 按 `channel.json` 中新仓库 URL 的 UUIDv5 规则生成；可执行文件仍为内部名称 `BiliCopilot.UI.exe`。发布者 ID `7rrwb2e69v8er` 由 `CN=BiliFluent` 的 UTF-16LE SHA-256 摘要前 8 字节进行 Crockford Base32 编码得到。
 
-`Prepare-Package.ps1` 与 `Seal-Package.ps1` 省略 `-Version` 时读取 `src/Desktop/BiliCopilot.UI/Package.appxmanifest` 的 `Identity Version`，仍可显式传入 `<version>`。通道历史最低版本集中在 `channel.json` 的 `minimumVersion`；Windows App SDK 版本从 `src/Directory.Packages.props` 的 `Microsoft.WindowsAppSDK` 派生，并在准备交付目录时写入通道配置。
+`Prepare-Package.ps1` 与 `Seal-Package.ps1` 省略 `-Version` 时读取 `src/Desktop/BiliFluent.App/Package.appxmanifest` 的 `Identity Version`，仍可显式传入 `<version>`。通道历史最低版本集中在 `channel.json` 的 `minimumVersion`；Windows App SDK 版本从 `src/Directory.Packages.props` 的 `Microsoft.WindowsAppSDK` 派生，并在准备交付目录时写入通道配置。
 
 ## 工具边界与输入
 
