@@ -7,7 +7,7 @@ using Richasy.WinUIKernel.Share.Base;
 namespace BiliCopilot.UI.Controls.Player;
 
 /// <summary>
-/// 视频播放器分P部分.
+/// 视频播放器分P部分（常驻展开圆角面板 + 紧凑单行/序号矩阵切换）.
 /// </summary>
 public sealed partial class VideoPartsSection : VideoPartsSectionBase
 {
@@ -27,6 +27,7 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
         ViewModel.PartChanged -= OnPartChanged;
         ViewModel.PartChanged += OnPartChanged;
         UpdateSelection();
+        UpdateCount();
         InitializeLayoutAsync();
     }
 
@@ -49,11 +50,13 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
 
         if (newValue is null)
         {
+            UpdateCount();
             return;
         }
 
         newValue.PartChanged += OnPartChanged;
         UpdateSelection();
+        UpdateCount();
         InitializeLayoutAsync();
     }
 
@@ -66,11 +69,19 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
     }
 
     private void OnPartChanged(object? sender, EventArgs e)
-        => UpdateSelection();
+    {
+        UpdateSelection();
+        UpdateCount();
+    }
 
     private async void OnIndexToggledAsync(object sender, RoutedEventArgs e)
     {
-        await Task.Delay(100);
+        if (ViewModel is not null)
+        {
+            ViewModel.OnlyIndex = OnlyIndexToggleButton.IsChecked == true;
+        }
+
+        await Task.Delay(50);
         InitializeLayoutAsync();
     }
 
@@ -83,6 +94,23 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
             {
                 View.Select(index);
             }
+        }
+    }
+
+    private void UpdateCount()
+    {
+        if (ViewModel?.Parts is { Count: > 0 } parts)
+        {
+            var index = ViewModel.SelectedPart is VideoPart part ? parts.IndexOf(part) : -1;
+            CountTextBlock.Text = index >= 0
+                ? $"{index + 1}/{parts.Count}"
+                : $"{parts.Count}";
+            CountTextBlock.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            CountTextBlock.Text = string.Empty;
+            CountTextBlock.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -120,7 +148,7 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
 }
 
 /// <summary>
-/// 视频播放器分P部分.
+/// 视频播放器分P部分基类.
 /// </summary>
 public abstract class VideoPartsSectionBase : LayoutUserControlBase<VideoPlayerPartSectionDetailViewModel>
 {

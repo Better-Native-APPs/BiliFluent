@@ -6,6 +6,7 @@
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
+    xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.Controls.Player"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:media="using:Richasy.BiliKernel.Models.Media"
@@ -13,22 +14,38 @@
 
     <UserControl.Resources>
         <DataTemplate x:Name="DefaultTemplate" x:DataType="media:VideoPart">
-            <ItemContainer Style="{StaticResource AppItemContainerStyle}">
+            <ItemContainer Style="{StaticResource AppItemContainerStyle}" ToolTipService.ToolTip="{x:Bind Identifier.Title}">
                 <Grid
-                    MinHeight="40"
-                    Padding="12,8"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    ColumnSpacing="8">
+                    MinHeight="36"
+                    Padding="10,7"
+                    ColumnSpacing="8"
+                    CornerRadius="6">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <base:TrimTextBlock
+                    <StackPanel
+                        MinWidth="24"
                         VerticalAlignment="Center"
+                        Orientation="Horizontal">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="P" />
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Index}" />
+                    </StackPanel>
+                    <base:TrimTextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontSize="13"
                         MaxLines="1"
                         Text="{x:Bind Identifier.Title}" />
                     <TextBlock
-                        Grid.Column="1"
+                        Grid.Column="2"
                         VerticalAlignment="Center"
                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
@@ -38,46 +55,94 @@
         </DataTemplate>
         <DataTemplate x:Name="IndexTemplate" x:DataType="media:VideoPart">
             <ItemContainer Style="{StaticResource AppItemContainerStyle}" ToolTipService.ToolTip="{x:Bind Identifier.Title}">
-                <Grid Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    CornerRadius="6">
                     <TextBlock
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        FontSize="14"
-                        FontWeight="Bold"
+                        FontSize="13"
+                        FontWeight="SemiBold"
                         Text="{x:Bind Index}" />
                 </Grid>
             </ItemContainer>
         </DataTemplate>
-        <StackLayout x:Name="DefaultLayout" Spacing="8" />
+        <StackLayout x:Name="DefaultLayout" Spacing="2" />
         <UniformGridLayout
             x:Name="IndexLayout"
             ItemsStretch="Fill"
-            MinColumnSpacing="8"
-            MinItemHeight="40"
-            MinItemWidth="36"
-            MinRowSpacing="8" />
+            MinColumnSpacing="6"
+            MinItemHeight="34"
+            MinItemWidth="44"
+            MinRowSpacing="6" />
     </UserControl.Resources>
 
-    <Grid RowSpacing="8">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition />
-        </Grid.RowDefinitions>
+    <!--  常驻展开的 B 站网页版风格分 P 选集圆角面板（无折叠箭头）  -->
+    <Border
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <ToggleSwitch
-            Margin="12,8,12,0"
-            IsOn="{x:Bind ViewModel.OnlyIndex, Mode=TwoWay}"
-            OffContent="{ext:Locale Name=OnlyIndex}"
-            OnContent="{ext:Locale Name=OnlyIndex}"
-            Toggled="OnIndexToggledAsync" />
+            <Grid Padding="12,8,10,8" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ic:SymbolIcon
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Symbol="TextBulletList" />
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                    MaxLines="1"
+                    Text="{x:Bind ViewModel.Title, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Title, Mode=OneWay}" />
+                <StackPanel
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        x:Name="CountTextBlock"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <ToggleButton
+                        x:Name="OnlyIndexToggleButton"
+                        Padding="8,3"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=OnlyIndex}"
+                        Click="OnIndexToggledAsync"
+                        CornerRadius="4"
+                        IsChecked="{x:Bind ViewModel.OnlyIndex, Mode=TwoWay}"
+                        ToolTipService.ToolTip="{ext:Locale Name=OnlyIndex}">
+                        <TextBlock FontSize="11" Text="{ext:Locale Name=OnlyIndex}" />
+                    </ToggleButton>
+                </StackPanel>
+            </Grid>
 
-        <ItemsView
-            x:Name="View"
-            Grid.Row="1"
-            Padding="12,0,12,12"
-            ItemTemplate="{StaticResource DefaultTemplate}"
-            ItemsSource="{x:Bind ViewModel.Parts, Mode=OneWay}"
-            SelectionChanged="OnPartSelectionChanged"
-            SelectionMode="Single" />
-    </Grid>
+            <ItemsView
+                x:Name="View"
+                Grid.Row="1"
+                MaxHeight="340"
+                Padding="6,0,6,8"
+                ItemTemplate="{StaticResource DefaultTemplate}"
+                ItemsSource="{x:Bind ViewModel.Parts, Mode=OneWay}"
+                SelectionChanged="OnPartSelectionChanged"
+                SelectionMode="Single" />
+        </Grid>
+    </Border>
 </local:VideoPartsSectionBase>

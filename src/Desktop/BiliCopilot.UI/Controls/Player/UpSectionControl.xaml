@@ -12,89 +12,99 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid ColumnSpacing="8">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <Button
-            Padding="4,4,8,4"
-            HorizontalAlignment="Stretch"
-            HorizontalContentAlignment="Stretch"
-            AutomationProperties.Name="{x:Bind UserName, Mode=OneWay}"
-            Background="Transparent"
-            BorderThickness="0"
-            Command="{x:Bind ActiveCommand, Mode=OneWay}"
-            CornerRadius="{ThemeResource ControlCornerRadius}">
-            <Grid ColumnSpacing="10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <controls:BasicCoverImage
-                    Width="40"
-                    Height="40"
-                    VerticalAlignment="Center"
-                    CornerRadius="20"
-                    DecodeWidth="100"
-                    Source="{x:Bind Avatar, Mode=OneWay}" />
-                <StackPanel
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Spacing="2">
-                    <base:TrimTextBlock
-                        FontWeight="SemiBold"
-                        MaxLines="1"
-                        Text="{x:Bind UserName, Mode=OneWay}" />
-                    <TextBlock
-                        HorizontalAlignment="Left"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        MaxLines="1"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind Subtitle, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis"
-                        ToolTipService.ToolTip="{x:Bind Subtitle, Mode=OneWay}" />
-                </StackPanel>
-            </Grid>
-        </Button>
+    <Border
+        Padding="8,8,10,8"
+        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1"
+        CornerRadius="8">
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button
+                Padding="4,3,8,3"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="{x:Bind UserName, Mode=OneWay}"
+                BorderThickness="0"
+                Command="{x:Bind ActiveCommand, Mode=OneWay}"
+                CornerRadius="6"
+                Style="{StaticResource SubtleButtonStyle}">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:BasicCoverImage
+                        Width="40"
+                        Height="40"
+                        VerticalAlignment="Center"
+                        CornerRadius="20"
+                        DecodeWidth="100"
+                        Source="{x:Bind Avatar, Mode=OneWay}" />
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="2">
+                        <base:TrimTextBlock
+                            FontWeight="SemiBold"
+                            MaxLines="1"
+                            Text="{x:Bind UserName, Mode=OneWay}" />
+                        <TextBlock
+                            HorizontalAlignment="Left"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            MaxLines="1"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Subtitle, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTipService.ToolTip="{x:Bind Subtitle, Mode=OneWay}"
+                            Visibility="{x:Bind Subtitle, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
+                    </StackPanel>
+                </Grid>
+            </Button>
 
-        <Grid
-            Grid.Column="1"
-            VerticalAlignment="Center"
-            Visibility="{x:Bind IsFollowButtonShown, Mode=OneWay}">
-            <Button
-                Padding="12,5"
-                Command="{x:Bind ToggleFollowCommand, Mode=OneWay}"
-                Style="{StaticResource AccentButtonStyle}"
-                Visibility="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <ic:SymbolIcon
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Symbol="Add" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Text="{ext:Locale Name=Follow}" />
-                </StackPanel>
-            </Button>
-            <Button
-                Padding="12,5"
-                Command="{x:Bind ToggleFollowCommand, Mode=OneWay}"
-                Visibility="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                <StackPanel Orientation="Horizontal" Spacing="5">
-                    <ic:SymbolIcon
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Symbol="Checkmark" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="{ext:Locale Name=Followed}" />
-                </StackPanel>
-            </Button>
+            <Grid
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Visibility="{x:Bind IsFollowButtonShown, Mode=OneWay}">
+                <Button
+                    Padding="12,5"
+                    Command="{x:Bind ToggleFollowCommand, Mode=OneWay}"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Visibility="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ic:SymbolIcon
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Symbol="Add" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Text="{ext:Locale Name=Follow}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    Padding="10,5"
+                    Command="{x:Bind ToggleFollowCommand, Mode=OneWay}"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Visibility="{x:Bind IsFollow, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <ic:SymbolIcon
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Symbol="Checkmark" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{ext:Locale Name=Followed}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
         </Grid>
-    </Grid>
+    </Border>
 </base:LayoutUserControlBase>

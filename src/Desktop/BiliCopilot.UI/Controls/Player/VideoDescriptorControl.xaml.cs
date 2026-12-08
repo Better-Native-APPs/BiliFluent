@@ -5,17 +5,21 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Core;
 using BiliCopilot.UI.ViewModels.Items;
+using Microsoft.UI.Xaml.Input;
 using Richasy.BiliKernel.Models.Base;
 using Richasy.BiliKernel.Models.Search;
+using System.ComponentModel;
 
 namespace BiliCopilot.UI.Controls.Player;
 
 /// <summary>
-/// 视频描述与标签组件（支持简介默认折叠 3 行并由原生 HyperlinkButton 展开/收起）.
+/// 视频标签横滚条与可展开简介组件（先横滚 Tag，再可展开简介；无简介或仅为 "-" 时完全隐藏）.
 /// </summary>
 public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
 {
     private const int CollapsedDescriptionMaxLines = 3;
+    private readonly PointerEventHandler _tagWheelHandler;
+    private VideoConnectorViewModel? _subscribedViewModel;
     private bool _isDescriptionExpanded;
 
     /// <summary>
@@ -24,15 +28,91 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
     public VideoDescriptorControl()
     {
         InitializeComponent();
+        _tagWheelHandler = OnTagStripPointerWheelChanged;
+        TagScrollViewer.AddHandler(UIElement.PointerWheelChangedEvent, _tagWheelHandler, handledEventsToo: true);
+        UpdateContentVisibility();
         UpdateDescriptionToggleVisuals();
     }
 
     /// <inheritdoc/>
+    protected override void OnControlLoaded()
+    {
+        AttachViewModel(ViewModel);
+        UpdateContentVisibility();
+        UpdateDescriptionToggleVisuals();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnControlUnloaded()
+        => DetachViewModel();
+
+    /// <inheritdoc/>
     protected override void OnViewModelChanged(VideoConnectorViewModel? oldValue, VideoConnectorViewModel? newValue)
+    {
+        AttachViewModel(newValue);
+        ResetDescriptionState();
+        ResetTagScrollPosition();
+        UpdateContentVisibility();
+    }
+
+    private static bool HasValidDescription(string? description)
+        => !string.IsNullOrWhiteSpace(description) && description.Trim() != "-";
+
+    private void AttachViewModel(VideoConnectorViewModel? viewModel)
+    {
+        if (ReferenceEquals(_subscribedViewModel, viewModel))
+        {
+            return;
+        }
+
+        DetachViewModel();
+        if (viewModel is not null)
+        {
+            _subscribedViewModel = viewModel;
+            _subscribedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        }
+    }
+
+    private void DetachViewModel()
+    {
+        if (_subscribedViewModel is not null)
+        {
+            _subscribedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _subscribedViewModel = null;
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(VideoConnectorViewModel.Description))
+        {
+            ResetDescriptionState();
+            UpdateContentVisibility();
+        }
+        else if (e.PropertyName == nameof(VideoConnectorViewModel.Tags))
+        {
+            ResetTagScrollPosition();
+            UpdateContentVisibility();
+        }
+    }
+
+    private void ResetDescriptionState()
     {
         _isDescriptionExpanded = false;
         DescriptionTextBlock.MaxLines = CollapsedDescriptionMaxLines;
         UpdateDescriptionToggleVisuals();
+    }
+
+    private void ResetTagScrollPosition()
+        => TagScrollViewer.ChangeView(0, null, null, disableAnimation: true);
+
+    private void UpdateContentVisibility()
+    {
+        var hasTags = ViewModel?.Tags is { Count: > 0 };
+        var hasDescription = HasValidDescription(ViewModel?.Description);
+        TagScrollViewer.Visibility = hasTags ? Visibility.Visible : Visibility.Collapsed;
+        DescriptionContainer.Visibility = hasDescription ? Visibility.Visible : Visibility.Collapsed;
+        Visibility = hasTags || hasDescription ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnDescriptionTextTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args)
@@ -47,6 +127,12 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
 
     private void UpdateDescriptionToggleVisuals()
     {
+        if (!HasValidDescription(ViewModel?.Description))
+        {
+            ExpandDescriptionButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         if (_isDescriptionExpanded)
         {
             ExpandDescriptionButton.Content = ResourceToolkit.GetLocalizedString(StringNames.CollapseDescription);
@@ -61,6 +147,39 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
         {
             ExpandDescriptionButton.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private void OnTagStripPointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        if (TagScrollViewer.ScrollableWidth <= 0.5)
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(TagScrollViewer);
+        if (point.Properties.IsHorizontalMouseWheel)
+        {
+            return;
+        }
+
+        var delta = point.Properties.MouseWheelDelta;
+        if (delta == 0)
+        {
+            return;
+        }
+
+        // Negative vertical delta scrolls right; hand off to the outer vertical ScrollView once at either edge.
+        var current = TagScrollViewer.HorizontalOffset;
+        var max = TagScrollViewer.ScrollableWidth;
+        if ((delta < 0 && current >= max - 0.5) || (delta > 0 && current <= 0.5))
+        {
+            return;
+        }
+
+        var step = -delta * 0.9;
+        var target = Math.Clamp(current + step, 0, max);
+        TagScrollViewer.ChangeView(target, null, null, disableAnimation: false);
+        e.Handled = true;
     }
 
     private void OnTagButtonClick(object sender, RoutedEventArgs e)

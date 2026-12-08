@@ -219,8 +219,9 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
     private void UpdateProperties()
     {
         Title = _view.Information.Identifier.Title;
-        Subtitle = string.IsNullOrEmpty(_view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description)) ? _view.Information.Publisher.User.Name : _view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description);
-        Description = _view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description) ?? string.Empty;
+        var normalizedDescription = NormalizeDescription(_view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description));
+        Subtitle = string.IsNullOrEmpty(normalizedDescription) ? _view.Information.Publisher.User.Name : normalizedDescription;
+        Description = normalizedDescription;
         Cover = _view.Information.Identifier.Cover?.Uri;
         var args = new PlayerInformationUpdatedEventArgs(Title, Subtitle, Cover);
         PropertiesUpdated?.Invoke(this, args);

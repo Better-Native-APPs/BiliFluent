@@ -12,7 +12,9 @@
     mc:Ignorable="d">
 
     <community:WrapPanel
-        HorizontalSpacing="14"
+        Padding="4,0"
+        HorizontalAlignment="Center"
+        HorizontalSpacing="16"
         Orientation="Horizontal"
         VerticalSpacing="6">
         <base:IconTextBlock
