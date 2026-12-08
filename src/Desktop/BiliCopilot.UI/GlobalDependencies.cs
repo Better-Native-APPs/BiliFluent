@@ -1,6 +1,8 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Extensions;
+using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
@@ -109,6 +111,7 @@ internal static class GlobalDependencies
             .AddNotificationViewModel()
             .BuildServiceProvider();
 
+        _ = Task.Run(ManagedTemporaryCache.ClearLegacyImageCache);
         WinUIKernelShareExtensions.InitializeShareKernel(Services.GetRequiredService<ILogger<App>>());
     }
 
@@ -135,15 +138,14 @@ internal static class GlobalDependencies
 
     public static IServiceCollection AddSerilog(this IServiceCollection services)
     {
-        var loggerPath = Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder.Path, "Logger");
-        if (!Directory.Exists(loggerPath))
-        {
-            Directory.CreateDirectory(loggerPath);
-        }
+        AppLogLevelController.RefreshFromSettings();
+        var loggerPath = AppLogLevelController.GetEffectiveLogDirectory();
 
         // Create a logger with current date.
         Log.Logger = new LoggerConfiguration()
-            .WriteTo.File(Path.Combine(loggerPath, $"log-{DateTimeOffset.Now:yyyy-MM-dd}.txt"))
+            .MinimumLevel.ControlledBy(AppLogLevelController.LevelSwitch)
+            .WriteTo.File(Path.Combine(loggerPath, "log-.txt"), rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 14, retainedFileTimeLimit: TimeSpan.FromDays(7), shared: true)
             .CreateLogger();
 
         return services.AddLogging(b => b.AddSerilog(dispose: true));

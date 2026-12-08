@@ -7,6 +7,8 @@ using Richasy.BiliKernel.Http;
 using Richasy.BiliKernel.Models.Appearance;
 using Richasy.BiliKernel.Models.Article;
 using Richasy.BiliKernel.Models.User;
+using System.Security.Cryptography;
+using System.Web;
 
 namespace BiliCopilot.UI.Services.Articles;
 
@@ -65,6 +67,27 @@ public sealed class ArticleDetailReader
 
     private async Task<ArticleContentProjection> ReadBodyAsync(string articleId, CancellationToken cancellationToken)
     {
+        // Prefer any previously validated route, including migrated articles' canonical/API body.
+        if (_raw.Cache is { } cache)
+        {
+            foreach (var route in new[] { "native:", "canonical:", "view:" })
+            {
+                if (await cache.ReadAsync(route + articleId, cancellationToken).ConfigureAwait(false) is { } cached)
+                {
+                    try
+                    {
+                        return route == "view:"
+                            ? ArticleContentParser.ParseArticleViewJson(cached, articleId, cancellationToken)
+                            : ArticleContentParser.ParseNativeHtml(cached, articleId, cancellationToken);
+                    }
+                    catch (ArticleCompatibilityException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        // A changed parser or damaged cached body must not block a fresh fixed-route read.
+                        await cache.RemoveAsync(route + articleId, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+            }
+        }
         // Native can return HTTP 200 with empty readInfo for migrated articles. Resolve
         // their canonical CV redirect once before the rate-limited article/view fallback.
         foreach (var canonical in new[] { false, true })
@@ -105,6 +128,13 @@ public sealed class ArticleDetailReader
         using var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Article.ArticleViewInfo));
         _authorizeMetadata(request, new Dictionary<string, string> { ["id"] = articleId });
         cancellationToken.ThrowIfCancellationRequested();
+        // Derive a session namespace without persisting credentials or account interaction flags.
+        var accessKey = HttpUtility.ParseQueryString(request.RequestUri!.Query)["access_key"] ?? string.Empty;
+        var cookies = request.Headers.TryGetValues("Cookie", out var values) ? string.Join(";", values) : string.Empty;
+        var session = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(accessKey + "\n" + cookies)));
+        var cacheKey = articleId + ":" + authorId + ":" + session;
+        var generation = _raw.Cache?.Generation ?? 0;
+        if (_raw.Cache?.ReadMetadata(cacheKey) is { } cached) return cached;
         using var response = await _sendMetadata(request, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         response.EnsureSuccessStatusCode();
@@ -112,6 +142,8 @@ public sealed class ArticleDetailReader
         var json = await ArticleRawHtmlClient.ReadUtf8BodyAsync(response.Content,
             ArticleContentParser.MaximumMetadataCharacters * 4, ArticleContentParser.MaximumMetadataCharacters,
             cancellationToken).ConfigureAwait(false);
-        return ArticleContentParser.ParseMetadata(json, authorId, cancellationToken);
+        var metadata = ArticleContentParser.ParseMetadata(json, authorId, cancellationToken);
+        _raw.Cache?.WriteMetadata(cacheKey, metadata, generation);
+        return metadata;
     }
 }

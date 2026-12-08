@@ -1,12 +1,11 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Extensions;
+using BiliCopilot.UI.Services;
 using Richasy.WinUIKernel.Share;
 using System.Collections.Concurrent;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Web;
-using Windows.Storage;
 
 namespace BiliCopilot.UI.Controls;
 
@@ -24,6 +23,24 @@ internal static class NativeCoverImageCache
     private static long _lastCleanupTick;
     private static int _startupCleanupScheduled;
     private static int _cleanupScheduled;
+    private const int ResolvedPathCapacity = 1024;
+    private static readonly object _resolvedLock = new();
+    private static readonly Dictionary<string, LinkedListNode<ResolvedPath>> _resolvedPaths = new(StringComparer.Ordinal);
+    private static readonly LinkedList<ResolvedPath> _resolvedLru = new();
+    private sealed record ResolvedPath(string Key, string Path, bool Exists, DateTime Created, long CheckedTick);
+
+    internal static string CacheDirectory => ManagedTemporaryCache.GetDirectory("ImageCache");
+
+    internal static void Clear()
+    {
+        lock (_resolvedLock)
+        {
+            _resolvedPaths.Clear();
+            _resolvedLru.Clear();
+        }
+        ManagedTemporaryCache.ClearDirectory(CacheDirectory);
+        ManagedTemporaryCache.ClearLegacyImageCache();
+    }
 
     public static async Task<byte[]> GetAsync(Uri source, CancellationToken cancellationToken)
     {
@@ -61,26 +78,23 @@ internal static class NativeCoverImageCache
             string? cachePath = null;
             try
             {
-                var root = await Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.CreateFolderAsync("ImageExCache", CreationCollisionOption.OpenIfExists).AsTask().ConfigureAwait(false);
-                var folder = await root.CreateFolderAsync("ImageCache", CreationCollisionOption.OpenIfExists).AsTask().ConfigureAwait(false);
+                var folderPath = CacheDirectory;
                 if (Interlocked.CompareExchange(ref _startupCleanupScheduled, 1, 0) == 0)
                 {
-                    ScheduleCleanup(folder.Path, StartupCleanupDelay);
+                    ScheduleCleanup(folderPath, StartupCleanupDelay);
                 }
 
-#pragma warning disable CA5351 // MD5 preserves existing cache identifiers, not security hashes.
-                var fileName = Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(key)));
-#pragma warning restore CA5351
-                var path = Path.Combine(folder.Path, fileName);
+                var resolved = ResolvePath(key, folderPath);
+                var path = resolved.Path;
                 // Never wait for cleanup. A file being evicted is simply a cache miss.
                 if (_activeCacheFiles.TryAdd(path, 0))
                 {
                     activePath = cachePath = path;
                 }
 
-                if (cachePath is not null && File.Exists(cachePath))
+                if (cachePath is not null && resolved.Exists)
                 {
-                    if (DateTimeOffset.UtcNow - File.GetCreationTimeUtc(cachePath) <= WinUIKernelShareExtensions.ImageCacheTime)
+                    if (DateTime.UtcNow - resolved.Created <= WinUIKernelShareExtensions.ImageCacheTime)
                     {
                         using var stream = new FileStream(cachePath, FileMode.Open, FileAccess.Read,
                             FileShare.Read | FileShare.Delete, ReadBufferBytes, FileOptions.Asynchronous | FileOptions.SequentialScan);
@@ -93,11 +107,13 @@ internal static class NativeCoverImageCache
                     }
 
                     File.Delete(cachePath);
+                    ForgetPath(key);
                 }
             }
             catch (Exception ex) when (IsCacheAccessFailure(ex))
             {
                 // Cache clearing can race a visible card; downloading still works.
+                ForgetPath(key);
                 cachePath = null;
             }
 
@@ -112,7 +128,7 @@ internal static class NativeCoverImageCache
             var bytes = await ReadBoundedAsync(responseStream).ConfigureAwait(false);
             if (cachePath is not null)
             {
-                await WriteCacheAsync(cachePath, bytes).ConfigureAwait(false);
+                await WriteCacheAsync(key, cachePath, bytes).ConfigureAwait(false);
             }
 
             return bytes;
@@ -121,6 +137,43 @@ internal static class NativeCoverImageCache
         {
             if (activePath is not null) _activeCacheFiles.TryRemove(activePath, out _);
             _pending.TryRemove(key, out _);
+        }
+    }
+
+    private static ResolvedPath ResolvePath(string key, string folderPath)
+    {
+        lock (_resolvedLock)
+        {
+            _resolvedPaths.TryGetValue(key, out var node);
+            if (node is not null)
+            {
+                _resolvedLru.Remove(node);
+                _resolvedLru.AddFirst(node);
+                if (Environment.TickCount64 - node.Value.CheckedTick < (node.Value.Exists ? 30_000 : 5_000))
+                    return node.Value;
+            }
+
+#pragma warning disable CA5351 // Cache identifiers, not security hashes.
+            var path = node?.Value.Path ?? Path.Combine(folderPath, Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes(key))));
+#pragma warning restore CA5351
+            var file = new FileInfo(path);
+            var entry = new ResolvedPath(key, path, file.Exists, file.Exists ? file.CreationTimeUtc : DateTime.MinValue, Environment.TickCount64);
+            if (node is not null) node.Value = entry;
+            else _resolvedPaths[key] = _resolvedLru.AddFirst(entry);
+            if (_resolvedPaths.Count > ResolvedPathCapacity)
+            {
+                _resolvedPaths.Remove(_resolvedLru.Last!.Value.Key);
+                _resolvedLru.RemoveLast();
+            }
+            return entry;
+        }
+    }
+
+    private static void ForgetPath(string key)
+    {
+        lock (_resolvedLock)
+        {
+            if (_resolvedPaths.Remove(key, out var node)) _resolvedLru.Remove(node);
         }
     }
 
@@ -142,14 +195,27 @@ internal static class NativeCoverImageCache
         return result.ToArray();
     }
 
-    private static async Task WriteCacheAsync(string cachePath, byte[] bytes)
+    private static async Task WriteCacheAsync(string key, string cachePath, byte[] bytes)
     {
         var temporaryPath = cachePath + ".partial-" + Guid.NewGuid().ToString("N");
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
             await File.WriteAllBytesAsync(temporaryPath, bytes).ConfigureAwait(false);
             File.Move(temporaryPath, cachePath, overwrite: true);
+            File.SetCreationTimeUtc(cachePath, DateTime.UtcNow);
             TouchCacheFile(cachePath);
+            lock (_resolvedLock)
+            {
+                if (_resolvedPaths.Remove(key, out var old)) _resolvedLru.Remove(old);
+                _resolvedPaths[key] = _resolvedLru.AddFirst(new ResolvedPath(key, cachePath, true,
+                    File.GetCreationTimeUtc(cachePath), Environment.TickCount64));
+                if (_resolvedPaths.Count > ResolvedPathCapacity)
+                {
+                    _resolvedPaths.Remove(_resolvedLru.Last!.Value.Key);
+                    _resolvedLru.RemoveLast();
+                }
+            }
             if (Interlocked.Add(ref _bytesWrittenSinceCleanup, bytes.Length) >= CleanupWriteThresholdBytes)
             {
                 var elapsed = TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref _lastCleanupTick));
@@ -213,6 +279,12 @@ internal static class NativeCoverImageCache
 
     private static void CleanupCache(string folderPath)
     {
+        if (!Directory.Exists(folderPath)) return;
+        lock (_resolvedLock)
+        {
+            _resolvedPaths.Clear();
+            _resolvedLru.Clear();
+        }
         var files = new List<(string Path, long Length, DateTime Accessed, DateTime Created)>();
         var now = DateTime.UtcNow;
         long totalBytes = 0;
@@ -297,5 +369,5 @@ internal static class NativeCoverImageCache
     }
 
     private static bool IsCacheAccessFailure(Exception exception)
-        => exception is IOException or UnauthorizedAccessException or COMException;
+        => ManagedTemporaryCache.IsAccessFailure(exception);
 }

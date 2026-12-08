@@ -1,6 +1,8 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using Richasy.MpvKernel;
+using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Models.Constants;
 using Windows.Storage;
 using Windows.System;
 
@@ -16,7 +18,7 @@ public sealed partial class LoggerSettingControl : SettingsPageControlBase
     /// </summary>
     public LoggerSettingControl() => InitializeComponent();
 
-    private static string LoggerFolder => Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder.Path, "Logger");
+    private static string LoggerFolder => AppLogLevelController.GetEffectiveLogDirectory();
 
     private async void OnOpenLoggerFolderButtonClick(object sender, RoutedEventArgs e)
     {
@@ -26,6 +28,7 @@ public sealed partial class LoggerSettingControl : SettingsPageControlBase
 
     protected override void OnControlLoaded()
     {
+        AppLogLevelComboBox.SelectedIndex = (int)ViewModel.AppLogLevel;
         var index = ViewModel.LogLevel switch
         {
             MpvLogLevel.V => 3,
@@ -35,6 +38,12 @@ public sealed partial class LoggerSettingControl : SettingsPageControlBase
             _ => 0
         };
         LevelComboBox.SelectedIndex = index;
+    }
+
+    private void OnAppLogLevelChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AppLogLevelComboBox.SelectedIndex is >= 0 and <= 3 && IsLoaded)
+            ViewModel.AppLogLevel = (AppLogLevel)AppLogLevelComboBox.SelectedIndex;
     }
 
     private void OnLevelChanged(object sender, SelectionChangedEventArgs e)
