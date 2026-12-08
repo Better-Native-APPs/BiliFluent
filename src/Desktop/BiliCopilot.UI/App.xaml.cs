@@ -243,9 +243,15 @@ public partial class App : Application
         this.Get<ILogger<App>>().LogError(e.Exception, "Unhandled exception occurred.");
         e.Handled = true;
 
-        // 一旦出现布局循环检测异常，就删除上次选中的功能页，然后重启应用.
-        if (e.Message.Contains("Layout cycle detected"))
+        // WinUI may report a localized E_FAIL instead of the English layout-cycle message.
+        var isMeasureFailure = e.Exception is System.Runtime.InteropServices.COMException com
+            && com.HResult == unchecked((int)0x80004005)
+            && com.StackTrace?.Contains("MeasureOverride", StringComparison.Ordinal) == true;
+        if (e.Message.Contains("Layout cycle detected", StringComparison.Ordinal) || isMeasureFailure)
         {
+            this.Get<ILogger<App>>().LogError(
+                "WinUI layout failure: HResult=0x{HResult:X8}, MeasureOverride={MeasureFailure}. Resetting the selected page and restarting.",
+                e.Exception.HResult, isMeasureFailure);
             TraceExitReason("layout-cycle-restart");
             SettingsToolkit.DeleteLocalSetting(Models.Constants.SettingNames.LastSelectedFeaturePage);
             this.Get<AppViewModel>().RestartCommand.Execute(default);

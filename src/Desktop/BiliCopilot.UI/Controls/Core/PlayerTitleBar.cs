@@ -10,7 +10,8 @@ namespace BiliCopilot.UI.Controls.Core;
 /// The built-in control copies <see cref="AppWindowTitleBar.LeftInset"/> and <see cref="AppWindowTitleBar.RightInset"/>
 /// into its two padding columns once, when the template is applied, and as raw numbers. The system reports them in
 /// physical pixels and changes them with the presenter and the monitor scale, so this class rewrites the columns in
-/// view pixels on every measure pass. Everything else is the built-in control and its default template.
+/// view pixels when the window, root scale or title bar size changes. Everything else is the built-in control
+/// and its default template.
 /// </summary>
 public sealed partial class PlayerTitleBar : TitleBar
 {
@@ -42,9 +43,9 @@ public sealed partial class PlayerTitleBar : TitleBar
     /// </summary>
     internal void RefreshRegions()
     {
+        ApplyCaptionInsets();
         // A collapsed header has no bounds to register; it is measured and resized again when it comes back.
         if (!IsLoaded || XamlRoot is null || ActualWidth <= 0) return;
-        ApplyCaptionInsets();
         RecomputeDragRegions();
     }
 
@@ -98,15 +99,12 @@ public sealed partial class PlayerTitleBar : TitleBar
             _rightPaddingColumn = null;
             LogMissingPaddingColumns();
         }
-    }
 
-    /// <inheritdoc/>
-    protected override Size MeasureOverride(Size availableSize)
-    {
-        // Written before the template is measured: the layout pass that resizes the title bar already uses the current
-        // insets, so the built-in size-changed handler computes the passthrough regions from the final positions.
-        ApplyCaptionInsets();
-        return base.MeasureOverride(availableSize);
+        // XAML can apply the template from inside measure; update the columns after that pass.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (IsLoaded) RefreshRegions();
+        });
     }
 
     [System.Diagnostics.Conditional("DEBUG")]
@@ -130,10 +128,16 @@ public sealed partial class PlayerTitleBar : TitleBar
         {
             var scale = root.RasterizationScale;
             if (scale <= 0) return;
-            _appWindow ??= root.ContentIslandEnvironment is { } environment
+            var window = _appWindow ?? (root.ContentIslandEnvironment is { } environment
                 ? AppWindow.GetFromWindowId(environment.AppWindowId)
-                : null;
-            if (_appWindow?.TitleBar is not { } caption) return;
+                : null);
+            if (IsLoaded && _appWindow is null && window is not null)
+            {
+                _appWindow = window;
+                _appWindow.Changed += OnAppWindowChanged;
+            }
+
+            if (window?.TitleBar is not { } caption) return;
 
             // Same sides as the built-in control: the two insets swap in a right-to-left layout.
             var isLeftToRight = FlowDirection == FlowDirection.LeftToRight;
@@ -142,9 +146,8 @@ public sealed partial class PlayerTitleBar : TitleBar
         }
         catch (Exception)
         {
-            // The window is going away. This runs inside layout, so the columns keep their last value; the cached
-            // window is dropped and looked up again should the title bar be measured once more.
-            _appWindow = null;
+            // The window is going away; retain the last insets and release its event subscription.
+            StopObservingWindow();
         }
     }
 
@@ -158,14 +161,17 @@ public sealed partial class PlayerTitleBar : TitleBar
             root.Changed += OnXamlRootChanged;
         }
 
+        SizeChanged -= OnSizeChanged;
+        SizeChanged += OnSizeChanged;
         // The insets may have changed while the header was out of the tree.
-        InvalidateMeasure();
+        RefreshRegions();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         StopObservingRoot();
-        _appWindow = null;
+        StopObservingWindow();
+        SizeChanged -= OnSizeChanged;
     }
 
     private void StopObservingRoot()
@@ -182,5 +188,20 @@ public sealed partial class PlayerTitleBar : TitleBar
         if (scale == _observedScale) return;
         _observedScale = scale;
         RefreshRegions();
+    }
+
+    private void OnSizeChanged(object sender, SizeChangedEventArgs args)
+        => RefreshRegions();
+
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange)
+            RefreshRegions();
+    }
+
+    private void StopObservingWindow()
+    {
+        if (_appWindow is not null) _appWindow.Changed -= OnAppWindowChanged;
+        _appWindow = null;
     }
 }
