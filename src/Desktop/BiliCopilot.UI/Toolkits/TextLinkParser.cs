@@ -90,6 +90,29 @@ internal static partial class TextLinkParser
                     found.Add(new(match.Index, address.Length, 2, new(TextSegmentKind.Link, address, null, destination)));
                 }
             }
+
+            foreach (Match match in BiliIdRegex().Matches(text))
+            {
+                var token = match.Value;
+                TextLinkDestination? destination = null;
+                if (token.StartsWith("BV", StringComparison.OrdinalIgnoreCase) && token.Length == 12)
+                {
+                    destination = new TextLinkDestination(TextLinkDestinationKind.Video, "BV" + token[2..]);
+                }
+                else if (token.StartsWith("av", StringComparison.OrdinalIgnoreCase) && token.Length > 2)
+                {
+                    destination = new TextLinkDestination(TextLinkDestinationKind.Video, token[2..]);
+                }
+                else if (token.StartsWith("cv", StringComparison.OrdinalIgnoreCase) && token.Length > 2)
+                {
+                    destination = new TextLinkDestination(TextLinkDestinationKind.Article, token[2..]);
+                }
+
+                if (destination is not null)
+                {
+                    found.Add(new(match.Index, token.Length, 3, new(TextSegmentKind.Link, token, null, destination)));
+                }
+            }
         }
 
         // Earliest first. At the same place what the server described wins, then the longer piece
@@ -200,6 +223,10 @@ internal static partial class TextLinkParser
     // Square brackets are left out, an emote such as [doge] can come right after an address.
     [GeneratedRegex(@"(?<![A-Za-z0-9])https?://[A-Za-z0-9\-._~:/?#@!$&'()*+,;=%]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex AddressRegex();
+
+    // Bare Bilibili identifiers such as BV1FZc1eREGN, av170001, or cv12345 typed in descriptions or comments.
+    [GeneratedRegex(@"(?<![A-Za-z0-9_/])(?:BV1[0-9A-Za-z]{9}|(?:av|cv)\d{1,12})(?![A-Za-z0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex BiliIdRegex();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();

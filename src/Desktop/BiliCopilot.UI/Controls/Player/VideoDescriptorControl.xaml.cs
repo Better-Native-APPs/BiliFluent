@@ -5,7 +5,9 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Core;
 using BiliCopilot.UI.ViewModels.Items;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
+using Richasy.BiliKernel.Models.Appearance;
 using Richasy.BiliKernel.Models.Base;
 using Richasy.BiliKernel.Models.Search;
 using System.ComponentModel;
@@ -109,11 +111,40 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
     private void UpdateContentVisibility()
     {
         var hasTags = ViewModel?.Tags is { Count: > 0 };
-        var hasDescription = HasValidDescription(ViewModel?.Description);
+        var description = ViewModel?.Description;
+        var hasDescription = HasValidDescription(description);
         TagScrollViewer.Visibility = hasTags ? Visibility.Visible : Visibility.Collapsed;
-        DescriptionTextBlock.Visibility = hasDescription ? Visibility.Visible : Visibility.Collapsed;
+        RenderDescriptionInlines(hasDescription ? description! : null);
         DescriptionContainer.Visibility = Visibility.Visible;
         Visibility = Visibility.Visible;
+    }
+
+    private void RenderDescriptionInlines(string? description)
+    {
+        DescriptionTextBlock.Inlines.Clear();
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            DescriptionTextBlock.Inlines.Add(new Run { Text = "-" });
+            ExpandDescriptionButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var segments = TextLinkParser.Parse(description, null, Array.Empty<TextLink>());
+        foreach (var segment in segments)
+        {
+            if (segment.Kind == TextSegmentKind.Link && segment.Destination is { } destination)
+            {
+                var displayText = TextLinkParser.GetDisplayText(segment);
+                var link = new Hyperlink();
+                link.Inlines.Add(new Run { Text = displayText });
+                link.Click += (_, _) => _ = TextLinkNavigator.OpenAsync(destination, displayText, link, () => IsLoaded);
+                DescriptionTextBlock.Inlines.Add(link);
+            }
+            else if (segment.Text.Length > 0)
+            {
+                DescriptionTextBlock.Inlines.Add(new Run { Text = segment.Text });
+            }
+        }
     }
 
     private void OnDescriptionTextTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args)
