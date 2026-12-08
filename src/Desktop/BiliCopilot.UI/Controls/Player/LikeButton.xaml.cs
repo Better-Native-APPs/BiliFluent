@@ -2,18 +2,24 @@
 
 using BiliCopilot.UI.Controls.Player.StoreIsland;
 using BiliCopilot.UI.ViewModels.Core;
+using Microsoft.UI.Input;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Richasy.WinUIKernel.Share.Base;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows.Input;
 
 namespace BiliCopilot.UI.Controls.Player;
 
 /// <summary>
-/// 点赞按钮.
+/// 点赞按钮（支持短按点赞与鼠标/触控长按一键三连）.
 /// </summary>
 public sealed partial class LikeButton : LayoutUserControlBase
 {
+    private const double HoldStartMilliseconds = 350d;
+    private const double HoldChargeMilliseconds = 1100d;
+
     /// <summary>
     /// <see cref="IsLiked"/> 的依赖属性.
     /// </summary>
@@ -24,7 +30,7 @@ public sealed partial class LikeButton : LayoutUserControlBase
     /// <see cref="Tip"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty TipProperty =
-        DependencyProperty.Register(nameof(LikeButton), typeof(string), typeof(LikeButton), new PropertyMetadata(default));
+        DependencyProperty.Register(nameof(Tip), typeof(string), typeof(LikeButton), new PropertyMetadata(default));
 
     /// <summary>
     /// <see cref="Command"/> 的依赖属性.
@@ -36,9 +42,29 @@ public sealed partial class LikeButton : LayoutUserControlBase
     /// <see cref="TripleCommand"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty TripleCommandProperty =
-        DependencyProperty.Register(nameof(TripleCommand), typeof(ICommand), typeof(LikeButton), new PropertyMetadata(default, OnTipCommandChanged));
+        DependencyProperty.Register(nameof(TripleCommand), typeof(ICommand), typeof(LikeButton), new PropertyMetadata(default, OnTripleCommandChanged));
 
-    private readonly PlayerActionTip _tripleTip;
+    /// <summary>
+    /// <see cref="TripleChargeProgress"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty TripleChargeProgressProperty =
+        DependencyProperty.Register(nameof(TripleChargeProgress), typeof(double), typeof(LikeButton), new PropertyMetadata(0d));
+
+    /// <summary>
+    /// <see cref="IsTripleCharging"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty IsTripleChargingProperty =
+        DependencyProperty.Register(nameof(IsTripleCharging), typeof(bool), typeof(LikeButton), new PropertyMetadata(false));
+
+    private readonly DispatcherTimer _holdTimer;
+    private readonly PointerEventHandler _pointerPressedHandler;
+    private readonly PointerEventHandler _pointerReleasedHandler;
+    private readonly PointerEventHandler _pointerCanceledHandler;
+    private readonly PointerEventHandler _pointerCaptureLostHandler;
+    private uint? _activePointerId;
+    private long _pressStartedTimestamp;
+    private bool _chargingStarted;
+    private bool _suppressNextClick;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LikeButton"/> class.
@@ -46,8 +72,29 @@ public sealed partial class LikeButton : LayoutUserControlBase
     public LikeButton()
     {
         InitializeComponent();
-        _tripleTip = new PlayerActionTip(this, TripleTip, () => new ICommand?[] { TripleCommand });
+        _holdTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _holdTimer.Tick += OnHoldTimerTick;
+
+        _pointerPressedHandler = OnButtonPointerPressed;
+        _pointerReleasedHandler = OnButtonPointerEnded;
+        _pointerCanceledHandler = OnButtonPointerEnded;
+        _pointerCaptureLostHandler = OnButtonPointerEnded;
+
+        Btn.AddHandler(UIElement.PointerPressedEvent, _pointerPressedHandler, true);
+        Btn.AddHandler(UIElement.PointerReleasedEvent, _pointerReleasedHandler, true);
+        Btn.AddHandler(UIElement.PointerCanceledEvent, _pointerCanceledHandler, true);
+        Btn.AddHandler(UIElement.PointerCaptureLostEvent, _pointerCaptureLostHandler, true);
     }
+
+    /// <summary>
+    /// 长按蓄力进度变更（0 表示未蓄力或已取消，1..100 表示蓄力百分比）.
+    /// </summary>
+    public event EventHandler<double>? TripleChargeChanged;
+
+    /// <summary>
+    /// 长按蓄力满额触发一键三连.
+    /// </summary>
+    public event EventHandler? TripleCompleted;
 
     /// <summary>
     /// 是否已点赞.
@@ -85,20 +132,145 @@ public sealed partial class LikeButton : LayoutUserControlBase
         set => SetValue(TripleCommandProperty, value);
     }
 
-    // A rebound connector replaces the command: the tip opened for the old one closes instead of running the new one.
-    private static void OnTipCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        => ((LikeButton)d)._tripleTip?.Close();
-
-    private void OnLikeButtonClick(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// 三连蓄力进度（0–100）.
+    /// </summary>
+    public double TripleChargeProgress
     {
-        if (!IsLiked)
+        get => (double)GetValue(TripleChargeProgressProperty);
+        set => SetValue(TripleChargeProgressProperty, value);
+    }
+
+    /// <summary>
+    /// 是否正在蓄力三连.
+    /// </summary>
+    public bool IsTripleCharging
+    {
+        get => (bool)GetValue(IsTripleChargingProperty);
+        set => SetValue(IsTripleChargingProperty, value);
+    }
+
+    /// <summary>
+    /// 播放三连完成弹性脉冲动效.
+    /// </summary>
+    public void PlayTriplePulse()
+    {
+        TriplePulseStoryboard.Stop();
+        TriplePulseStoryboard.Begin();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnControlUnloaded()
+        => CancelHold(suppressClick: false);
+
+    private static void OnTripleCommandChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        => ((LikeButton)d).CancelHold(suppressClick: false);
+
+    private void OnButtonPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (TripleCommand is null)
         {
-            _tripleTip.TryOpen();
+            return;
+        }
+
+        if (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse)
+        {
+            var point = e.GetCurrentPoint(Btn);
+            if (!point.Properties.IsLeftButtonPressed)
+            {
+                return;
+            }
+        }
+
+        _activePointerId = e.Pointer.PointerId;
+        _pressStartedTimestamp = Stopwatch.GetTimestamp();
+        _chargingStarted = false;
+        _suppressNextClick = false;
+        _holdTimer.Start();
+    }
+
+    private void OnButtonPointerEnded(object sender, PointerRoutedEventArgs e)
+    {
+        if (_activePointerId != e.Pointer.PointerId)
+        {
+            return;
+        }
+
+        CancelHold(suppressClick: _chargingStarted);
+    }
+
+    private void OnHoldTimerTick(object? sender, object e)
+    {
+        if (_activePointerId is null || !IsLoaded)
+        {
+            CancelHold(suppressClick: false);
+            return;
+        }
+
+        var elapsedMs = Stopwatch.GetElapsedTime(_pressStartedTimestamp).TotalMilliseconds;
+        if (elapsedMs < HoldStartMilliseconds)
+        {
+            return;
+        }
+
+        _chargingStarted = true;
+        var progress = Math.Clamp((elapsedMs - HoldStartMilliseconds) / HoldChargeMilliseconds * 100d, 1d, 100d);
+        IsTripleCharging = true;
+        TripleChargeProgress = progress;
+        TripleChargeChanged?.Invoke(this, progress);
+
+        if (progress >= 100d)
+        {
+            CompleteTripleHold();
         }
     }
 
-    private void OnTripleButtonClick(TeachingTip sender, object args)
-        => _tripleTip.ExecuteAndClose(0, null);
+    private void CompleteTripleHold()
+    {
+        CancelHold(suppressClick: true);
+        if (TripleCommand is { } triple && triple.CanExecute(null))
+        {
+            triple.Execute(null);
+        }
+
+        PlayTriplePulse();
+        TripleCompleted?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void CancelHold(bool suppressClick)
+    {
+        var wasCharging = _chargingStarted || IsTripleCharging;
+        _holdTimer.Stop();
+        _activePointerId = null;
+        _chargingStarted = false;
+        if (suppressClick)
+        {
+            _suppressNextClick = true;
+        }
+
+        if (wasCharging)
+        {
+            IsTripleCharging = false;
+            TripleChargeProgress = 0d;
+            TripleChargeChanged?.Invoke(this, 0d);
+        }
+    }
+
+    private void OnLikeButtonClick(object sender, RoutedEventArgs e)
+    {
+        // Keep visual state owned by IsLiked; ToggleButton flips IsChecked before Click runs.
+        Btn.IsChecked = IsLiked;
+        if (_suppressNextClick)
+        {
+            _suppressNextClick = false;
+            return;
+        }
+
+        if (Command is { } command && command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
+    }
 }
 
 /// <summary>Tracks the owner, media and commands captured by one like/coin/favorite tip opening.</summary>

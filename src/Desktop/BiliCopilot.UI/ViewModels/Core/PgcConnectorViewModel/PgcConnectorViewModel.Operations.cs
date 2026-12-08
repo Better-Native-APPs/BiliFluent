@@ -297,6 +297,25 @@ public sealed partial class PgcConnectorViewModel
         this.Get<PinnerViewModel>().AddItemCommand.Execute(pinItem);
     }
 
+    [RelayCommand]
+    private void Refresh()
+    {
+        if (!IsRequestCurrent(_requestGeneration, _initializationCancellation)
+            || Parent.IsConnecting
+            || Parent.IsPlaybackClosing
+            || _snapshot is null)
+        {
+            return;
+        }
+
+        if (Parent.Player?.Position is > 0)
+        {
+            _snapshot.StartPosition = (int)Parent.Player.Position;
+        }
+
+        Parent.InitializeCommand.Execute(_snapshot);
+    }
+
     private string GetSeasonUrl()
         => $"https://www.bilibili.com/bangumi/play/ss{_view.Information.Identifier.Id}";
 

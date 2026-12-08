@@ -20,7 +20,7 @@ public sealed partial class FavoriteButton : LayoutUserControlBase
     /// <see cref="Tip"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty TipProperty =
-        DependencyProperty.Register(nameof(FavoriteButton), typeof(string), typeof(FavoriteButton), new PropertyMetadata(default));
+        DependencyProperty.Register(nameof(Tip), typeof(string), typeof(FavoriteButton), new PropertyMetadata(default));
 
     /// <summary>
     /// <see cref="Command"/> 的依赖属性.
@@ -32,13 +32,25 @@ public sealed partial class FavoriteButton : LayoutUserControlBase
     /// <see cref="InitializeCommand"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty InitializeCommandProperty =
-        DependencyProperty.Register(nameof(FavoriteButton), typeof(ICommand), typeof(FavoriteButton), new PropertyMetadata(default));
+        DependencyProperty.Register(nameof(InitializeCommand), typeof(ICommand), typeof(FavoriteButton), new PropertyMetadata(default));
 
     /// <summary>
     /// <see cref="ItemsSource"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty ItemsSourceProperty =
         DependencyProperty.Register(nameof(ItemsSource), typeof(object), typeof(FavoriteButton), new PropertyMetadata(default));
+
+    /// <summary>
+    /// <see cref="TripleChargeProgress"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty TripleChargeProgressProperty =
+        DependencyProperty.Register(nameof(TripleChargeProgress), typeof(double), typeof(FavoriteButton), new PropertyMetadata(0d));
+
+    /// <summary>
+    /// <see cref="IsTripleCharging"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty IsTripleChargingProperty =
+        DependencyProperty.Register(nameof(IsTripleCharging), typeof(bool), typeof(FavoriteButton), new PropertyMetadata(false));
 
     private readonly PlayerActionTip _favoriteTip;
 
@@ -94,6 +106,33 @@ public sealed partial class FavoriteButton : LayoutUserControlBase
     {
         get => (object)GetValue(ItemsSourceProperty);
         set => SetValue(ItemsSourceProperty, value);
+    }
+
+    /// <summary>
+    /// 三连蓄力进度（0–100）.
+    /// </summary>
+    public double TripleChargeProgress
+    {
+        get => (double)GetValue(TripleChargeProgressProperty);
+        set => SetValue(TripleChargeProgressProperty, value);
+    }
+
+    /// <summary>
+    /// 是否正在蓄力三连.
+    /// </summary>
+    public bool IsTripleCharging
+    {
+        get => (bool)GetValue(IsTripleChargingProperty);
+        set => SetValue(IsTripleChargingProperty, value);
+    }
+
+    /// <summary>
+    /// 播放三连完成弹性脉冲动效.
+    /// </summary>
+    public void PlayTriplePulse()
+    {
+        TriplePulseStoryboard.Stop();
+        TriplePulseStoryboard.Begin();
     }
 
     private void OnFavoriteButtonClick(object sender, RoutedEventArgs e)

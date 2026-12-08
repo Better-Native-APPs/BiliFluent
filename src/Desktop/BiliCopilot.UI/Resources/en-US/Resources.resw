@@ -903,4 +903,25 @@
   <data name="Saved" xml:space="preserve">
     <value>Saved</value>
   </data>
+  <data name="CopyBvId" xml:space="preserve">
+    <value>Copy BV ID</value>
+  </data>
+  <data name="MoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="ExpandDescription" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="CollapseDescription" xml:space="preserve">
+    <value>Show less</value>
+  </data>
+  <data name="HoldLikeToTripleTip" xml:space="preserve">
+    <value>Press and hold Like to triple</value>
+  </data>
+  <data name="TripleCompletedTip" xml:space="preserve">
+    <value>Liked, coined &amp; favorited</value>
+  </data>
+  <data name="FansCountTemplate" xml:space="preserve">
+    <value>{0} followers</value>
+  </data>
 </root>

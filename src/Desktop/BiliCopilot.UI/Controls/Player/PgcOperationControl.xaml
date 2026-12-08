@@ -10,25 +10,38 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <StackPanel Spacing="20">
-        <StackPanel Orientation="Horizontal" Spacing="16">
+    <StackPanel Spacing="16">
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <local:LikeButton
+                x:Name="LikeActionButton"
+                Grid.Column="0"
                 Command="{x:Bind ViewModel.ToggleLikeCommand, Mode=OneWay}"
                 IsLiked="{x:Bind ViewModel.IsLiked, Mode=OneWay}"
                 Tip="{x:Bind ViewModel.LikeCount, Mode=OneWay, Converter={StaticResource CountConverter}}"
-                TripleCommand="{x:Bind ViewModel.TripleCommand, Mode=OneWay}" />
+                TripleChargeChanged="OnTripleChargeChanged"
+                TripleCommand="{x:Bind ViewModel.TripleCommand, Mode=OneWay}"
+                TripleCompleted="OnTripleCompleted" />
             <local:CoinButton
+                x:Name="CoinActionButton"
+                Grid.Column="1"
                 AlsoLike="{x:Bind ViewModel.IsCoinAlsoLike, Mode=TwoWay}"
                 Command="{x:Bind ViewModel.CoinCommand, Mode=OneWay}"
                 IsCoined="{x:Bind ViewModel.IsCoined, Mode=OneWay}"
                 Tip="{x:Bind ViewModel.CoinCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
             <local:FavoriteButton
+                x:Name="FavoriteActionButton"
+                Grid.Column="2"
                 Command="{x:Bind ViewModel.FavoriteCommand, Mode=OneWay}"
                 InitializeCommand="{x:Bind ViewModel.InitializeFavoritesCommand}"
                 IsFavorited="{x:Bind ViewModel.IsFavorited, Mode=OneWay}"
                 ItemsSource="{x:Bind ViewModel.FavoriteFolders, Mode=OneWay}"
                 Tip="{x:Bind ViewModel.FavoriteCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
-        </StackPanel>
+        </Grid>
         <Button
             Padding="16,8"
             HorizontalAlignment="Stretch"

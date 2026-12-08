@@ -20,7 +20,7 @@ public sealed partial class CoinButton : LayoutUserControlBase
     /// <see cref="Tip"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty TipProperty =
-        DependencyProperty.Register(nameof(CoinButton), typeof(string), typeof(CoinButton), new PropertyMetadata(default));
+        DependencyProperty.Register(nameof(Tip), typeof(string), typeof(CoinButton), new PropertyMetadata(default));
 
     /// <summary>
     /// <see cref="Command"/> 的依赖属性.
@@ -33,6 +33,18 @@ public sealed partial class CoinButton : LayoutUserControlBase
     /// </summary>
     public static readonly DependencyProperty AlsoLikeProperty =
         DependencyProperty.Register(nameof(AlsoLike), typeof(bool), typeof(CoinButton), new PropertyMetadata(default));
+
+    /// <summary>
+    /// <see cref="TripleChargeProgress"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty TripleChargeProgressProperty =
+        DependencyProperty.Register(nameof(TripleChargeProgress), typeof(double), typeof(CoinButton), new PropertyMetadata(0d));
+
+    /// <summary>
+    /// <see cref="IsTripleCharging"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty IsTripleChargingProperty =
+        DependencyProperty.Register(nameof(IsTripleCharging), typeof(bool), typeof(CoinButton), new PropertyMetadata(false));
 
     private readonly PlayerActionTip _coinTip;
 
@@ -79,6 +91,33 @@ public sealed partial class CoinButton : LayoutUserControlBase
     {
         get => (bool)GetValue(AlsoLikeProperty);
         set => SetValue(AlsoLikeProperty, value);
+    }
+
+    /// <summary>
+    /// 三连蓄力进度（0–100）.
+    /// </summary>
+    public double TripleChargeProgress
+    {
+        get => (double)GetValue(TripleChargeProgressProperty);
+        set => SetValue(TripleChargeProgressProperty, value);
+    }
+
+    /// <summary>
+    /// 是否正在蓄力三连.
+    /// </summary>
+    public bool IsTripleCharging
+    {
+        get => (bool)GetValue(IsTripleChargingProperty);
+        set => SetValue(IsTripleChargingProperty, value);
+    }
+
+    /// <summary>
+    /// 播放三连完成弹性脉冲动效.
+    /// </summary>
+    public void PlayTriplePulse()
+    {
+        TriplePulseStoryboard.Stop();
+        TriplePulseStoryboard.Begin();
     }
 
     private void OnCoinButtonClick(object sender, RoutedEventArgs e)

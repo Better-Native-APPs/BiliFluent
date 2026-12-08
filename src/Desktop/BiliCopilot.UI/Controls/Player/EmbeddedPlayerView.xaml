@@ -29,7 +29,7 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!--  视频主标题区（源 VideoPlayerMainHeader.xaml 15-77）：私密图标 / 标题 / 分享菜单  -->
+        <!--  视频主标题区：私密图标 / 标题 / 空降助手 + 独立系统分享  -->
         <DataTemplate x:Key="VideoMainHeaderTemplate" x:DataType="vm:VideoConnectorViewModel">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -59,7 +59,7 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="4">
-                    <!--  空降助手入口：紧挨分享左侧；可见性与打开由代码交给当前播放浮层（面板在视频顶部向下展开）  -->
+                    <!--  ① 空降助手入口：可见性与打开由代码交给当前播放浮层（面板在视频顶部向下展开）  -->
                     <Button
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{x:Bind core:PlayerOverlay.SponsorEntryName}"
@@ -71,47 +71,22 @@
                         Visibility="Collapsed">
                         <ic:SymbolIcon FontSize="14" Symbol="SkipForwardTab" />
                     </Button>
+                    <!--  ② 独立系统分享：使用 Windows 11 Segoe Fluent 分享图标 (\uE72D)，点击直调系统共享面板  -->
                     <Button
                         VerticalAlignment="Center"
-                        Loaded="OnHeaderButtonLoaded"
+                        AutomationProperties.Name="{ext:Locale Name=Share}"
+                        Command="{x:Bind ShareVideoUrlCommand, Mode=OneWay}"
                         Style="{StaticResource IconButtonStyle}"
-                        Tag="{x:Bind}"
-                        ToolTipService.ToolTip="{ext:Locale Name=Share}"
-                        Unloaded="OnHeaderButtonUnloaded">
-                        <ic:SymbolIcon FontSize="14" Symbol="Share" />
-                        <Button.Flyout>
-                            <!--  不受 XAML 根边界约束的独立弹出窗口；注册时据此不申请视频渲染遮挡（原生层叠需真机验证）  -->
-                            <MenuFlyout Placement="Bottom" ShouldConstrainToRootBounds="False">
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind AddToViewLaterCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=AddToViewLater}" />
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind PinCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=FixContent}" />
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind CopyTitleCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=CopyTitle}" />
-                                <MenuFlyoutSeparator />
-                                <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=Link}" />
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind CopyVideoUrlCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=CopyVideoUrl}" />
-                                <MenuFlyoutItem Command="{x:Bind ShareVideoUrlCommand, Mode=OneWay}" Text="{ext:Locale Name=ShareLink}" />
-                                <MenuFlyoutSeparator />
-                                <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=OpenWith}" />
-                                <MenuFlyoutItem Tag="OpenInNewWindow" Text="{ext:Locale Name=OpenInNewWindow}" />
-                                <MenuFlyoutItem Command="{x:Bind OpenInBrowserCommand, Mode=OneWay}" Text="{ext:Locale Name=OpenInBrowser}" />
-                            </MenuFlyout>
-                        </Button.Flyout>
+                        ToolTipService.ToolTip="{ext:Locale Name=Share}">
+                        <FontIcon
+                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                            FontSize="14"
+                            Glyph="&#xE72D;" />
                     </Button>
                 </StackPanel>
             </Grid>
         </DataTemplate>
-        <!--  PGC 主标题区：同源排列；命令取当前 PGC 同类命令，PGC 无私密播放状态  -->
+        <!--  PGC 主标题区：空降助手 + 独立系统分享  -->
         <DataTemplate x:Key="PgcMainHeaderTemplate" x:DataType="vm:PgcConnectorViewModel">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -131,7 +106,6 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="4">
-                    <!--  空降助手入口：紧挨分享左侧；可见性与打开由代码交给当前播放浮层（面板在视频顶部向下展开）  -->
                     <Button
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{x:Bind core:PlayerOverlay.SponsorEntryName}"
@@ -145,38 +119,158 @@
                     </Button>
                     <Button
                         VerticalAlignment="Center"
-                        Loaded="OnHeaderButtonLoaded"
+                        AutomationProperties.Name="{ext:Locale Name=Share}"
+                        Command="{x:Bind ShareEpisodeUrlCommand, Mode=OneWay}"
                         Style="{StaticResource IconButtonStyle}"
-                        Tag="{x:Bind}"
-                        ToolTipService.ToolTip="{ext:Locale Name=Share}"
-                        Unloaded="OnHeaderButtonUnloaded">
-                        <ic:SymbolIcon FontSize="14" Symbol="Share" />
-                        <Button.Flyout>
-                            <!--  不受 XAML 根边界约束的独立弹出窗口；注册时据此不申请视频渲染遮挡（原生层叠需真机验证）  -->
-                            <MenuFlyout Placement="Bottom" ShouldConstrainToRootBounds="False">
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind PinCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=FixContent}" />
-                                <MenuFlyoutSeparator />
-                                <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=Link}" />
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind CopyEpisodeUrlCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=CopyEpisodeUrl}" />
-                                <MenuFlyoutItem
-                                    MinWidth="200"
-                                    Command="{x:Bind CopySeasonUrlCommand, Mode=OneWay}"
-                                    Text="{ext:Locale Name=CopySeasonUrl}" />
-                                <MenuFlyoutItem Command="{x:Bind ShareEpisodeUrlCommand, Mode=OneWay}" Text="{ext:Locale Name=ShareLink}" />
-                                <MenuFlyoutSeparator />
-                                <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=OpenWith}" />
-                                <MenuFlyoutItem Command="{x:Bind OpenInBrowserCommand, Mode=OneWay}" Text="{ext:Locale Name=OpenInBrowser}" />
-                            </MenuFlyout>
-                        </Button.Flyout>
+                        ToolTipService.ToolTip="{ext:Locale Name=Share}">
+                        <FontIcon
+                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                            FontSize="14"
+                            Glyph="&#xE72D;" />
                     </Button>
                 </StackPanel>
             </Grid>
+        </DataTemplate>
+        <!--  ④ 视频更多菜单（…）：置于侧栏折叠按钮右侧，收拢刷新 / 稍后再看 / 固定 / 复制 BV 与链接 / 打开方式  -->
+        <DataTemplate x:Key="VideoMoreHeaderTemplate" x:DataType="vm:VideoConnectorViewModel">
+            <Button
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{ext:Locale Name=MoreOptions}"
+                Loaded="OnHeaderButtonLoaded"
+                Style="{StaticResource IconButtonStyle}"
+                Tag="{x:Bind}"
+                ToolTipService.ToolTip="{ext:Locale Name=MoreOptions}"
+                Unloaded="OnHeaderButtonUnloaded">
+                <ic:SymbolIcon FontSize="14" Symbol="MoreHorizontal" />
+                <Button.Flyout>
+                    <!--  不受 XAML 根边界约束的独立弹出窗口；注册时据此不申请视频渲染遮挡  -->
+                    <MenuFlyout Placement="Bottom" ShouldConstrainToRootBounds="False">
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind RefreshCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=Refresh}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="ArrowSync" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind AddToViewLaterCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=AddToViewLater}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="CalendarAdd" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind PinCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=FixContent}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Pin" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=Link}" />
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind CopyBvIdCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=CopyBvId}"
+                            Visibility="{x:Bind BvId, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Copy" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind CopyVideoUrlCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=CopyVideoUrl}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="LinkMultiple" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind CopyTitleCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=CopyTitle}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="DocumentBulletList" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=OpenWith}" />
+                        <MenuFlyoutItem Tag="OpenInNewWindow" Text="{ext:Locale Name=OpenInNewWindow}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Open" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem Command="{x:Bind OpenInBrowserCommand, Mode=OneWay}" Text="{ext:Locale Name=OpenInBrowser}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Globe" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="PgcMoreHeaderTemplate" x:DataType="vm:PgcConnectorViewModel">
+            <Button
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{ext:Locale Name=MoreOptions}"
+                Loaded="OnHeaderButtonLoaded"
+                Style="{StaticResource IconButtonStyle}"
+                Tag="{x:Bind}"
+                ToolTipService.ToolTip="{ext:Locale Name=MoreOptions}"
+                Unloaded="OnHeaderButtonUnloaded">
+                <ic:SymbolIcon FontSize="14" Symbol="MoreHorizontal" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="Bottom" ShouldConstrainToRootBounds="False">
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind RefreshCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=Refresh}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="ArrowSync" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind PinCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=FixContent}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Pin" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=Link}" />
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind CopyEpisodeUrlCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=CopyEpisodeUrl}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="LinkMultiple" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            MinWidth="200"
+                            Command="{x:Bind CopySeasonUrlCommand, Mode=OneWay}"
+                            Text="{ext:Locale Name=CopySeasonUrl}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Copy" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutSeparator Style="{StaticResource MenuFlyoutHeaderSeparatorStyle}" Tag="{ext:Locale Name=OpenWith}" />
+                        <MenuFlyoutItem Command="{x:Bind OpenInBrowserCommand, Mode=OneWay}" Text="{ext:Locale Name=OpenInBrowser}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="Globe" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="LiveMoreHeaderTemplate" x:DataType="vm:LiveConnectorViewModel">
+            <Grid />
         </DataTemplate>
         <!--  侧栏（源 105-118）：header 于 row0、body 于 row2，直接复用当前分节控件，无硬宽度  -->
         <DataTemplate x:Key="VideoSideHeaderTemplate" x:DataType="vm:VideoConnectorViewModel">
@@ -234,6 +328,11 @@
             PgcTemplate="{StaticResource PgcMainHeaderTemplate}"
             VideoTemplate="{StaticResource VideoMainHeaderTemplate}" />
         <ext:PlayerComponentTemplateSelector
+            x:Key="MoreHeaderSelector"
+            LiveTemplate="{StaticResource LiveMoreHeaderTemplate}"
+            PgcTemplate="{StaticResource PgcMoreHeaderTemplate}"
+            VideoTemplate="{StaticResource VideoMoreHeaderTemplate}" />
+        <ext:PlayerComponentTemplateSelector
             x:Key="SideHeaderSelector"
             LiveTemplate="{StaticResource LiveSideHeaderTemplate}"
             PgcTemplate="{StaticResource PgcSideHeaderTemplate}"
@@ -274,6 +373,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ContentControl
                 x:Name="HeaderHost"
@@ -282,7 +382,7 @@
                 Content="{x:Bind ViewModel.Connector, Mode=OneWay}"
                 ContentTemplateSelector="{StaticResource MainHeaderSelector}"
                 IsTabStop="False" />
-            <!--  Side panel fold button: 36, transparent, filled 14px glyph; the same visuals as the room header's chat switch.  -->
+            <!--  ③ 侧栏折叠开关：36px 透明图标按钮，位于系统分享与更多菜单之间  -->
             <Button
                 Grid.Column="1"
                 Width="36"
@@ -303,6 +403,16 @@
                     IconVariant="Filled"
                     Symbol="{x:Bind GetSidePanelToggleSymbol(IsNavColumnManualHide), Mode=OneWay}" />
             </Button>
+            <!--  ④ 右侧更多菜单宿主（…）  -->
+            <ContentControl
+                x:Name="HeaderMoreHost"
+                Grid.Column="2"
+                Margin="4,0,0,0"
+                VerticalAlignment="Center"
+                Content="{x:Bind ViewModel.Connector, Mode=OneWay}"
+                ContentTemplateSelector="{StaticResource MoreHeaderSelector}"
+                IsTabStop="False"
+                Visibility="{x:Bind GetSideSplitVisibility(ViewModel.HasRoomChat), Mode=OneWay, FallbackValue=Visible}" />
         </Grid>
 
         <Border

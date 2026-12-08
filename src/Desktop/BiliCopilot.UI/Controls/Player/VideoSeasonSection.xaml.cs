@@ -18,21 +18,36 @@ public sealed partial class VideoSeasonSection : VideoSeasonSectionBase
 
     private async void OnSeasonChanged(object sender, SelectionChangedEventArgs e)
     {
-        var season = SeasonComboBox.SelectedItem as VideoSeason;
+        if (ViewModel is null || SeasonComboBox.SelectedItem is not VideoSeason season)
+        {
+            return;
+        }
+
         ViewModel.ChangeSeasonCommand.Execute(season);
         await CheckSelectedItemAsync();
     }
 
     private async Task CheckSelectedItemAsync()
     {
+        var vm = ViewModel;
+        if (vm?.Items is null)
+        {
+            return;
+        }
+
         await Task.Delay(200);
-        var selectedItem = ViewModel.Items.Find(p => p.IsSelected);
+        if (!IsLoaded || !ReferenceEquals(ViewModel, vm) || vm.Items is null)
+        {
+            return;
+        }
+
+        var selectedItem = vm.Items.Find(p => p.IsSelected);
         if (selectedItem is null)
         {
             return;
         }
 
-        var index = ViewModel.Items.ToList().IndexOf(selectedItem);
+        var index = vm.Items.IndexOf(selectedItem);
         var offset = 86 * index;
         var actualOffset = offset - View.ViewportHeight;
         if (actualOffset > 0)

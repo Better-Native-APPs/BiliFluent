@@ -34,6 +34,19 @@ public sealed partial class VideoConnectorViewModel
         UpName = view.Information.Publisher.User.Name;
         var relativeTime = DateTimeOffset.Now - view.Information.PublishTime > TimeSpan.FromDays(90) ? view.Information.PublishTime!.Value.ToString("yyyy-MM-dd HH:mm:ss") : view.Information.PublishTime.Humanize(default, new System.Globalization.CultureInfo("zh-CN"));
         PublishRelativeTime = string.Format(ResourceToolkit.GetLocalizedString(StringNames.AuthorPublishTime), relativeTime);
+        var fansCount = view.OwnerCommunity?.FansCount;
+        if (fansCount is > 0)
+        {
+            var fansText = string.Format(
+                CultureInfo.CurrentCulture,
+                ResourceToolkit.GetLocalizedString(StringNames.FansCountTemplate),
+                AppToolkit.FormatCount(fansCount.Value));
+            UpMetaText = $"{PublishRelativeTime} · {fansText}";
+        }
+        else
+        {
+            UpMetaText = PublishRelativeTime;
+        }
         Description = view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.Description);
         IsFollow = VideoCollaboratorProjection.IsFollowedRelation(view.OwnerCommunity.Relation);
         InitializeCollaborators(view, currentUserId);
@@ -65,19 +78,24 @@ public sealed partial class VideoConnectorViewModel
             return;
         }
 
-        var sections = new List<IPlayerSectionDetailViewModel>
+        if (_snapshot.Playlist is { Count: > 0 } playlist)
         {
-            new VideoPlayerInfoSectionDetailViewModel(this),
-        };
-
-        if (_view.Seasons is not null)
+            var playlistSection = new VideoPlayerPlaylistSectionDetailViewModel(this, playlist, AvId);
+            PlaylistSection = playlistSection;
+            var currentIndex = playlistSection.Items.FindIndex(p => p.IsSelected);
+            PlaylistSectionHeader = currentIndex >= 0
+                ? $"{playlistSection.Title} ({currentIndex + 1}/{playlistSection.Items.Count})"
+                : $"{playlistSection.Title} ({playlistSection.Items.Count})";
+        }
+        else
         {
-            sections.Insert(0, new VideoPlayerSeasonSectionDetailViewModel(this, _view.Seasons, AvId));
+            PlaylistSection = default;
+            PlaylistSectionHeader = default;
         }
 
-        if (_view.Parts?.Count > 1)
+        if (_view.Parts is { Count: > 1 } parts && _part is not null)
         {
-            sections.Add(new VideoPlayerPartSectionDetailViewModel(_view.Parts, _part.Identifier.Id, p =>
+            var partSection = new VideoPlayerPartSectionDetailViewModel(parts, _part.Identifier.Id, p =>
             {
                 if (!IsRequestCurrent(generation, cancellationToken) || Parent.IsConnecting || Parent.IsPlaybackClosing)
                 {
@@ -87,20 +105,55 @@ public sealed partial class VideoConnectorViewModel
                 _snapshot.PreferPart = p;
                 _snapshot.StartPosition = 0;
                 Parent.InitializeCommand.Execute(_snapshot);
-            }));
+            });
+            PartSection = partSection;
+            var currentPartIndex = partSection.Parts.FindIndex(p => p.Identifier.Id == _part.Identifier.Id);
+            PartSectionHeader = currentPartIndex >= 0
+                ? $"{partSection.Title} ({currentPartIndex + 1}/{partSection.Parts.Count})"
+                : $"{partSection.Title} ({partSection.Parts.Count})";
+        }
+        else
+        {
+            PartSection = default;
+            PartSectionHeader = default;
         }
 
-        if (_snapshot.Playlist is not null)
+        if (_view.Seasons is { Count: > 0 } seasons)
         {
-            sections.Insert(0, new VideoPlayerPlaylistSectionDetailViewModel(this, _snapshot.Playlist, AvId));
+            var seasonSection = new VideoPlayerSeasonSectionDetailViewModel(this, seasons, AvId);
+            SeasonSection = seasonSection;
+            var seasonItems = seasonSection.Items;
+            var seasonTitle = string.IsNullOrWhiteSpace(seasonSection.SelectedSeason?.Title)
+                ? seasonSection.Title
+                : $"{seasonSection.Title} · {seasonSection.SelectedSeason.Title}";
+            if (seasonItems is { Count: > 0 })
+            {
+                var currentSeasonIndex = seasonItems.FindIndex(p => p.IsSelected);
+                SeasonSectionHeader = currentSeasonIndex >= 0
+                    ? $"{seasonTitle} ({currentSeasonIndex + 1}/{seasonItems.Count})"
+                    : $"{seasonTitle} ({seasonItems.Count})";
+            }
+            else
+            {
+                SeasonSectionHeader = seasonTitle;
+            }
         }
+        else
+        {
+            SeasonSection = default;
+            SeasonSectionHeader = default;
+        }
+
+        var sections = new List<IPlayerSectionDetailViewModel>
+        {
+            new VideoPlayerInfoSectionDetailViewModel(this),
+            _comments,
+        };
 
         if (_view.Recommends is not null)
         {
             sections.Add(new VideoPlayerRecommendSectionDetailViewModel(this, _view.Recommends));
         }
-
-        sections.Add(_comments);
 
         Sections = sections;
         SelectSection(Sections[0]);
@@ -115,6 +168,7 @@ public sealed partial class VideoConnectorViewModel
         UpAvatar = default;
         UpName = default;
         PublishRelativeTime = default;
+        UpMetaText = default;
         IsFollow = false;
         IsJointSubmission = false;
         Collaborators = default;
@@ -132,6 +186,12 @@ public sealed partial class VideoConnectorViewModel
         AvId = default;
         BvId = default;
         FavoriteFolders = default;
+        PartSection = default;
+        SeasonSection = default;
+        PlaylistSection = default;
+        PartSectionHeader = default;
+        SeasonSectionHeader = default;
+        PlaylistSectionHeader = default;
         SelectedSection = default;
         Sections?.Clear();
     }
@@ -160,5 +220,13 @@ public sealed partial class VideoConnectorViewModel
     }
 
     private string GetWebLink()
-        => $"https://www.bilibili.com/video/av{_view.Information.Identifier.Id}";
+    {
+        var bvid = string.IsNullOrWhiteSpace(BvId) ? _view?.Information?.BvId : BvId;
+        if (!string.IsNullOrWhiteSpace(bvid))
+        {
+            return $"https://www.bilibili.com/video/{bvid.Trim()}";
+        }
+
+        return $"https://www.bilibili.com/video/av{_view.Information.Identifier.Id}";
+    }
 }
