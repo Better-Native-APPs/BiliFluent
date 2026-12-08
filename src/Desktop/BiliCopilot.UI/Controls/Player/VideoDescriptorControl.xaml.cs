@@ -111,8 +111,8 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
         var hasTags = ViewModel?.Tags is { Count: > 0 };
         var hasDescription = HasValidDescription(ViewModel?.Description);
         TagScrollViewer.Visibility = hasTags ? Visibility.Visible : Visibility.Collapsed;
-        DescriptionContainer.Visibility = hasDescription ? Visibility.Visible : Visibility.Collapsed;
-        EmptyDescriptionSpacer.Visibility = !hasDescription ? Visibility.Visible : Visibility.Collapsed;
+        DescriptionTextBlock.Visibility = hasDescription ? Visibility.Visible : Visibility.Collapsed;
+        DescriptionContainer.Visibility = Visibility.Visible;
         Visibility = Visibility.Visible;
     }
 

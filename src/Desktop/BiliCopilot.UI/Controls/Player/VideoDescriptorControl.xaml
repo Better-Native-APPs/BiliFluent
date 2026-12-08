@@ -48,35 +48,35 @@
             </ItemsRepeater>
         </ScrollViewer>
 
-        <!--  轻盈可展开简介（无简介或仅为 "-" 时保留呼吸空白而不完全塌陷）  -->
-        <StackPanel
-            x:Name="DescriptionContainer"
-            Padding="2,0"
-            Spacing="4"
-            Visibility="Collapsed">
-            <TextBlock
-                x:Name="DescriptionTextBlock"
-                FontSize="13"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                IsTextSelectionEnabled="True"
-                IsTextTrimmedChanged="OnDescriptionTextTrimmedChanged"
-                LineHeight="20"
-                MaxLines="3"
-                Text="{x:Bind ViewModel.Description, Mode=OneWay}"
-                TextTrimming="CharacterEllipsis"
-                TextWrapping="Wrap" />
-            <HyperlinkButton
-                x:Name="ExpandDescriptionButton"
-                Padding="0,2"
-                HorizontalAlignment="Left"
-                Click="OnExpandDescriptionClick"
-                FontSize="12"
-                Visibility="Collapsed" />
-        </StackPanel>
+        <!--  带圆角外框的可展开简介（无简介或仅为 "-" 时保留同款空外框不塌陷）  -->
         <Border
-            x:Name="EmptyDescriptionSpacer"
-            Height="14"
-            IsHitTestVisible="False"
-            Visibility="Collapsed" />
+            x:Name="DescriptionContainer"
+            MinHeight="40"
+            Padding="12,10"
+            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{ThemeResource ControlCornerRadius}">
+            <StackPanel Spacing="4">
+                <TextBlock
+                    x:Name="DescriptionTextBlock"
+                    FontSize="13"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    IsTextSelectionEnabled="True"
+                    IsTextTrimmedChanged="OnDescriptionTextTrimmedChanged"
+                    LineHeight="20"
+                    MaxLines="3"
+                    Text="{x:Bind ViewModel.Description, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+                <HyperlinkButton
+                    x:Name="ExpandDescriptionButton"
+                    Padding="0,2"
+                    HorizontalAlignment="Left"
+                    Click="OnExpandDescriptionClick"
+                    FontSize="12"
+                    Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
     </StackPanel>
 </local:VideoPlayerControlBase>

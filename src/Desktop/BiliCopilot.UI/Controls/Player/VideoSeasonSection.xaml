@@ -97,33 +97,75 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!--  面板顶栏：图标 + 合集标题 + 紧凑进度计数  -->
-            <Grid Padding="12,10,12,8" ColumnSpacing="8">
+            <!--  面板顶栏：可点击合集标题（悬浮展示合集简介与信息）+ 分节标签与紧凑进度计数  -->
+            <Grid Padding="8,8,12,6" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ic:SymbolIcon
+
+                <Button
+                    x:Name="CollectionHeaderButton"
+                    MinWidth="0"
+                    MinHeight="0"
+                    Padding="6,4"
+                    HorizontalAlignment="Left"
                     VerticalAlignment="Center"
-                    FontSize="14"
-                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                    Symbol="Collections" />
-                <TextBlock
-                    x:Name="HeaderTitleTextBlock"
+                    HorizontalContentAlignment="Left"
+                    BorderThickness="0"
+                    Click="OnCollectionHeaderClick"
+                    CornerRadius="6"
+                    Style="{StaticResource SubtleButtonStyle}">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ic:SymbolIcon
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                            Symbol="Collections" />
+                        <TextBlock
+                            x:Name="HeaderTitleTextBlock"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                            MaxLines="1"
+                            TextTrimming="CharacterEllipsis" />
+                        <ic:SymbolIcon
+                            x:Name="HeaderChevronIcon"
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            FontSize="11"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Symbol="ChevronRight"
+                            Visibility="Collapsed" />
+                    </Grid>
+                </Button>
+
+                <StackPanel
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    FontSize="13"
-                    FontWeight="SemiBold"
-                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                    MaxLines="1"
-                    TextTrimming="CharacterEllipsis" />
-                <TextBlock
-                    x:Name="CountTextBlock"
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}" />
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <TextBlock
+                        x:Name="SectionSubtitleTextBlock"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        MaxLines="1"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        TextTrimming="CharacterEllipsis"
+                        Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="CountTextBlock"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
             </Grid>
 
             <!--  多季合集选择器（仅当存在多季时展示）  -->

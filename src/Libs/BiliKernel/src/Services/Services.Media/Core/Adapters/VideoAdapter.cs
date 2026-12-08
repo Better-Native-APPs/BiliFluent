@@ -359,12 +359,21 @@ internal static class VideoAdapter
         return new VideoSeason(id, title, videos);
     }
 
-    public static VideoSeason ToVideoSeason(this VideoPageSection section)
+    public static VideoSeason ToVideoSeason(this VideoPageSection section, Models.UgcSeason? parentSeason = null)
     {
         var id = section.id.ToString();
         var title = section.title;
         var videos = section.episodes.Select(p => p.ToVideoInformation()).ToList();
-        return new VideoSeason(id, title, videos);
+        return new VideoSeason(
+            id,
+            title,
+            videos,
+            collectionId: parentSeason is { id: > 0 } ? parentSeason.id.ToString() : null,
+            collectionTitle: string.IsNullOrWhiteSpace(parentSeason?.title) ? null : parentSeason.title.Trim(),
+            collectionIntro: string.IsNullOrWhiteSpace(parentSeason?.intro) ? null : parentSeason.intro.Trim(),
+            collectionCover: string.IsNullOrWhiteSpace(parentSeason?.cover) ? null : parentSeason.cover.Trim(),
+            collectionOwnerId: parentSeason is { mid: > 0 } ? parentSeason.mid.ToString() : null,
+            totalEpisodeCount: parentSeason?.ep_count ?? 0);
     }
 
     public static PlayerProgress ToPlayerProgress(this ViewReply reply)
@@ -446,7 +455,8 @@ internal static class VideoAdapter
         var vinfo = response.View.ToVideoInformation();
         var userCommunity = response.Card.ToUserCommunityInformation();
         var parts = response.View.pages?.Select(p => p.ToVideoPart()).ToList();
-        var seasons = response.View.ugc_season?.sections?.Select(p => p.ToVideoSeason()).ToList();
+        var ugcSeason = response.View.ugc_season;
+        var seasons = ugcSeason?.sections?.Select(p => p.ToVideoSeason(ugcSeason)).ToList();
         var recommends = response.Related?.Select(p => p.ToVideoInformation()).ToList();
         var tags = response.Tags?.Select(p => new BiliTag(p.tag_id.ToString(), p.tag_name)).ToList();
         var ratio = BasicExtensions.CalcVideoAspectRatio(response.View.dimension.width, response.View.dimension.height);

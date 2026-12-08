@@ -115,16 +115,12 @@
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <controls:BasicCoverImage
-                                                Width="16"
-                                                Height="16"
-                                                Margin="0,0,6,0"
+                                            <ic:SymbolIcon
+                                                Margin="0,0,5,0"
                                                 VerticalAlignment="Center"
-                                                CornerRadius="8"
-                                                DecodeWidth="32"
-                                                IsShimmerEnabled="False"
-                                                Source="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Avatar}"
-                                                Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.HasInlineAvatar, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                Symbol="Person" />
                                             <TextBlock
                                                 Grid.Column="1"
                                                 VerticalAlignment="Center"
@@ -307,16 +303,12 @@
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <controls:BasicCoverImage
-                                                    Width="16"
-                                                    Height="16"
-                                                    Margin="0,0,6,0"
+                                                <ic:SymbolIcon
+                                                    Margin="0,0,5,0"
                                                     VerticalAlignment="Center"
-                                                    CornerRadius="8"
-                                                    DecodeWidth="32"
-                                                    IsShimmerEnabled="False"
-                                                    Source="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Avatar}"
-                                                    Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.HasInlineAvatar, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                    Symbol="Person" />
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
