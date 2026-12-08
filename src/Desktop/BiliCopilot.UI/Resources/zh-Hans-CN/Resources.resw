@@ -2541,4 +2541,94 @@
   <data name="FansCountTemplate" xml:space="preserve">
     <value>{0} 粉丝</value>
   </data>
+  <data name="SettingsCategoryAppearanceAndNavigation" xml:space="preserve">
+    <value>外观与导航</value>
+  </data>
+  <data name="SettingsCategoryPlaybackAndQuality" xml:space="preserve">
+    <value>播放与画质</value>
+  </data>
+  <data name="SettingsCategorySponsorBlock" xml:space="preserve">
+    <value>空降助手</value>
+  </data>
+  <data name="SettingsCategoryNotificationsAndSystem" xml:space="preserve">
+    <value>通知与系统集成</value>
+  </data>
+  <data name="SettingsCategoryCacheAndLogging" xml:space="preserve">
+    <value>缓存与日志</value>
+  </data>
+  <data name="SettingsCategoryAboutAndUpdates" xml:space="preserve">
+    <value>关于与更新</value>
+  </data>
+  <data name="SettingsSearchPlaceholder" xml:space="preserve">
+    <value>搜索设置...</value>
+  </data>
+  <data name="SettingsSearchResultsHeader" xml:space="preserve">
+    <value>搜索结果</value>
+  </data>
+  <data name="SettingsSearchResultsCount" xml:space="preserve">
+    <value>{0} 项</value>
+  </data>
+  <data name="SettingsSearchEmptyTitle" xml:space="preserve">
+    <value>未找到“{0}”相关设置</value>
+  </data>
+  <data name="SettingsSearchEmptyHint" xml:space="preserve">
+    <value>尝试输入其他关键词，如主题、清晰度、缓存或日志</value>
+  </data>
+  <data name="SettingsGroupAppearanceLayout" xml:space="preserve">
+    <value>外观与布局</value>
+  </data>
+  <data name="SettingsGroupFeedSearch" xml:space="preserve">
+    <value>推荐与搜索</value>
+  </data>
+  <data name="SettingsGroupPlaybackBehavior" xml:space="preserve">
+    <value>播放控制与行为</value>
+  </data>
+  <data name="SettingsGroupMpvScreenshot" xml:space="preserve">
+    <value>MPV 与截图</value>
+  </data>
+  <data name="SettingsGroupNotificationsFavorites" xml:space="preserve">
+    <value>通知与收藏</value>
+  </data>
+  <data name="SettingsGroupSystemIntegration" xml:space="preserve">
+    <value>协议关联</value>
+  </data>
+  <data name="SettingsGroupCache" xml:space="preserve">
+    <value>临时缓存</value>
+  </data>
+  <data name="SettingsGroupLogging" xml:space="preserve">
+    <value>日志与诊断</value>
+  </data>
+  <data name="AppAutoUpdateHeader" xml:space="preserve">
+    <value>Windows 自动更新</value>
+  </data>
+  <data name="AppAutoUpdateActive" xml:space="preserve">
+    <value>已启用 Windows 应用安装程序自动更新</value>
+  </data>
+  <data name="AppAutoUpdateActiveWithSchedule" xml:space="preserve">
+    <value>已启用 Windows 自动更新（每 {0} 小时启动检查）</value>
+  </data>
+  <data name="AppAutoUpdateActiveWithBackground" xml:space="preserve">
+    <value>已启用 Windows 自动更新（每 {0} 小时启动检查，支持后台更新）</value>
+  </data>
+  <data name="AppAutoUpdateNotRegistered" xml:space="preserve">
+    <value>当前未注册自动更新（本地调试或手动安装）</value>
+  </data>
+  <data name="AppAutoUpdateUnpackaged" xml:space="preserve">
+    <value>非打包运行环境，未启用系统自动更新</value>
+  </data>
+  <data name="AppAutoUpdateCheckButton" xml:space="preserve">
+    <value>检查更新</value>
+  </data>
+  <data name="AppAutoUpdateChecking" xml:space="preserve">
+    <value>正在检查更新...</value>
+  </data>
+  <data name="AppAutoUpdateUpToDate" xml:space="preserve">
+    <value>当前已是最新版本</value>
+  </data>
+  <data name="AppAutoUpdateAvailable" xml:space="preserve">
+    <value>发现可用更新，系统将在下次启动或后台自动升级</value>
+  </data>
+  <data name="AppAutoUpdateCheckFailed" xml:space="preserve">
+    <value>暂时无法检查更新，请稍后重试</value>
+  </data>
 </root>

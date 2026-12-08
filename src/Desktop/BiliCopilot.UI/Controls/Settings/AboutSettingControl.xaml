@@ -6,33 +6,54 @@
     xmlns:community="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
+    xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.Controls.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <!--  Same layout as the About section in Windows Settings: one collapsed expander, notices inside.  -->
-    <community:SettingsExpander x:Name="AboutCard" Header="{ext:Locale Name=AppName}">
-        <community:SettingsExpander.HeaderIcon>
-            <ImageIcon Source="ms-appx:///Assets/StoreLogo.png" />
-        </community:SettingsExpander.HeaderIcon>
-        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True">
-            <Run Text="{ext:Locale Name=Version}" />
-            <Run Text="{x:Bind ViewModel.PackageVersion, Mode=OneWay}" />
-        </TextBlock>
-        <community:SettingsExpander.Items>
-            <community:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+    <StackPanel Spacing="4">
+        <community:SettingsCard x:Name="AutoUpdateCard" Header="{ext:Locale Name=AppAutoUpdateHeader}">
+            <community:SettingsCard.HeaderIcon>
+                <ic:SymbolIcon Symbol="ArrowSync" />
+            </community:SettingsCard.HeaderIcon>
+            <community:SettingsCard.Description>
                 <TextBlock
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    IsTextSelectionEnabled="True"
-                    Text="{ext:Locale Name=AboutDerivativeNotice}"
+                    x:Name="AutoUpdateStatusText"
+                    AutomationProperties.LiveSetting="Polite"
                     TextWrapping="Wrap" />
-            </community:SettingsCard>
-            <community:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
-                <StackPanel Margin="-12,0,0,0" Orientation="Vertical">
-                    <HyperlinkButton Content="{ext:Locale Name=AboutUpstreamRepository}" NavigateUri="https://github.com/Richasy/Bili.Copilot" />
-                    <HyperlinkButton Content="{ext:Locale Name=AboutSourceRepository}" NavigateUri="https://github.com/Better-Native-APPs/BiliFluent" />
-                </StackPanel>
-            </community:SettingsCard>
-        </community:SettingsExpander.Items>
-    </community:SettingsExpander>
+            </community:SettingsCard.Description>
+            <Button
+                x:Name="CheckUpdateButton"
+                MinWidth="120"
+                Click="OnCheckUpdateButtonClick"
+                Content="{ext:Locale Name=AppAutoUpdateCheckButton}"
+                Visibility="Collapsed" />
+        </community:SettingsCard>
+
+        <!--  Same layout as the About section in Windows Settings: one collapsed expander, notices inside.  -->
+        <community:SettingsExpander x:Name="AboutCard" Header="{ext:Locale Name=AppName}">
+            <community:SettingsExpander.HeaderIcon>
+                <ImageIcon Source="ms-appx:///Assets/StoreLogo.png" />
+            </community:SettingsExpander.HeaderIcon>
+            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True">
+                <Run Text="{ext:Locale Name=Version}" />
+                <Run Text="{x:Bind ViewModel.PackageVersion, Mode=OneWay}" />
+            </TextBlock>
+            <community:SettingsExpander.Items>
+                <community:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        IsTextSelectionEnabled="True"
+                        Text="{ext:Locale Name=AboutDerivativeNotice}"
+                        TextWrapping="Wrap" />
+                </community:SettingsCard>
+                <community:SettingsCard HorizontalContentAlignment="Left" ContentAlignment="Left">
+                    <StackPanel Margin="-12,0,0,0" Orientation="Vertical">
+                        <HyperlinkButton Content="{ext:Locale Name=AboutUpstreamRepository}" NavigateUri="https://github.com/Richasy/Bili.Copilot" />
+                        <HyperlinkButton Content="{ext:Locale Name=AboutSourceRepository}" NavigateUri="https://github.com/Better-Native-APPs/BiliFluent" />
+                    </StackPanel>
+                </community:SettingsCard>
+            </community:SettingsExpander.Items>
+        </community:SettingsExpander>
+    </StackPanel>
 </local:SettingsPageControlBase>

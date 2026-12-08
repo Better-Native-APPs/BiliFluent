@@ -924,4 +924,94 @@
   <data name="FansCountTemplate" xml:space="preserve">
     <value>{0} followers</value>
   </data>
+  <data name="SettingsCategoryAppearanceAndNavigation" xml:space="preserve">
+    <value>Appearance &amp; navigation</value>
+  </data>
+  <data name="SettingsCategoryPlaybackAndQuality" xml:space="preserve">
+    <value>Playback &amp; quality</value>
+  </data>
+  <data name="SettingsCategorySponsorBlock" xml:space="preserve">
+    <value>SponsorBlock</value>
+  </data>
+  <data name="SettingsCategoryNotificationsAndSystem" xml:space="preserve">
+    <value>Notifications &amp; system</value>
+  </data>
+  <data name="SettingsCategoryCacheAndLogging" xml:space="preserve">
+    <value>Cache &amp; logging</value>
+  </data>
+  <data name="SettingsCategoryAboutAndUpdates" xml:space="preserve">
+    <value>About &amp; updates</value>
+  </data>
+  <data name="SettingsSearchPlaceholder" xml:space="preserve">
+    <value>Search settings...</value>
+  </data>
+  <data name="SettingsSearchResultsHeader" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="SettingsSearchResultsCount" xml:space="preserve">
+    <value>{0} results</value>
+  </data>
+  <data name="SettingsSearchEmptyTitle" xml:space="preserve">
+    <value>No settings found for "{0}"</value>
+  </data>
+  <data name="SettingsSearchEmptyHint" xml:space="preserve">
+    <value>Try another keyword such as theme, quality, cache, or logs</value>
+  </data>
+  <data name="SettingsGroupAppearanceLayout" xml:space="preserve">
+    <value>Appearance &amp; layout</value>
+  </data>
+  <data name="SettingsGroupFeedSearch" xml:space="preserve">
+    <value>Feed &amp; search</value>
+  </data>
+  <data name="SettingsGroupPlaybackBehavior" xml:space="preserve">
+    <value>Playback controls &amp; behavior</value>
+  </data>
+  <data name="SettingsGroupMpvScreenshot" xml:space="preserve">
+    <value>MPV &amp; screenshots</value>
+  </data>
+  <data name="SettingsGroupNotificationsFavorites" xml:space="preserve">
+    <value>Notifications &amp; favorites</value>
+  </data>
+  <data name="SettingsGroupSystemIntegration" xml:space="preserve">
+    <value>Protocol association</value>
+  </data>
+  <data name="SettingsGroupCache" xml:space="preserve">
+    <value>Temporary cache</value>
+  </data>
+  <data name="SettingsGroupLogging" xml:space="preserve">
+    <value>Logging &amp; diagnostics</value>
+  </data>
+  <data name="AppAutoUpdateHeader" xml:space="preserve">
+    <value>Windows auto-update</value>
+  </data>
+  <data name="AppAutoUpdateActive" xml:space="preserve">
+    <value>Windows App Installer auto-update is active</value>
+  </data>
+  <data name="AppAutoUpdateActiveWithSchedule" xml:space="preserve">
+    <value>Windows auto-update is active (checks every {0} hours on launch)</value>
+  </data>
+  <data name="AppAutoUpdateActiveWithBackground" xml:space="preserve">
+    <value>Windows auto-update is active (checks every {0} hours, background updates enabled)</value>
+  </data>
+  <data name="AppAutoUpdateNotRegistered" xml:space="preserve">
+    <value>Auto-update is not registered (local or manual install)</value>
+  </data>
+  <data name="AppAutoUpdateUnpackaged" xml:space="preserve">
+    <value>Running unpackaged; Windows auto-update is unavailable</value>
+  </data>
+  <data name="AppAutoUpdateCheckButton" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="AppAutoUpdateChecking" xml:space="preserve">
+    <value>Checking for updates...</value>
+  </data>
+  <data name="AppAutoUpdateUpToDate" xml:space="preserve">
+    <value>You're up to date</value>
+  </data>
+  <data name="AppAutoUpdateAvailable" xml:space="preserve">
+    <value>An update is available and will install on next launch or in the background</value>
+  </data>
+  <data name="AppAutoUpdateCheckFailed" xml:space="preserve">
+    <value>Unable to check for updates right now</value>
+  </data>
 </root>
