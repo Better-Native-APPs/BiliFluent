@@ -6,6 +6,7 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -19,11 +20,12 @@ using Windows.Storage.Streams;
 using Windows.System;
 using WinRT.Interop;
 using WinUIEx;
+using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 
 namespace BiliCopilot.UI.Controls.Components;
 
 /// <summary>
-/// 窗口内图片灯箱浮层，提供 Windows 照片风格的平滑滚轮缩放、拖拽平移与多图切换.
+/// 窗口内图片灯箱浮层，采用 Windows 11 Fluent 居中底部浮动工具栏、自动隐藏与平滑滚轮缩放.
 /// </summary>
 public sealed partial class ImageLightboxOverlay : UserControl
 {
@@ -34,11 +36,17 @@ public sealed partial class ImageLightboxOverlay : UserControl
     private const double DoubleTapZoomFactor = 2.0d;
     private const double DragThresholdPixels = 4.0d;
     private const double BackdropClickThresholdPixels = 6.0d;
+    private const double PointerMoveWakeThresholdPixels = 1.5d;
+    private static readonly TimeSpan ChromeAutoHideDelay = TimeSpan.FromMilliseconds(2500);
+    private static readonly TimeSpan ChromeFadeDuration = TimeSpan.FromMilliseconds(200);
 
     private static readonly SolidColorBrush TransparentBrush = new(Colors.Transparent);
 
     private readonly List<BiliImage> _images = [];
     private readonly List<Button> _thumbnailButtons = [];
+    private readonly HashSet<object> _hoveredChromeElements = [];
+    private readonly DispatcherQueueTimer _chromeHideTimer;
+    private readonly PointerEventHandler _observedPointerMovedHandler;
     private Func<IDisposable>? _suspendRenderingFactory;
     private IDisposable? _renderingSuspensionLease;
     private Control? _previousFocus;
@@ -51,6 +59,8 @@ public sealed partial class ImageLightboxOverlay : UserControl
     private bool _pointerDownOnImage;
     private bool _isDragging;
     private bool _isSaving;
+    private bool _hasLastObservedPointerPosition;
+    private Windows.Foundation.Point _lastObservedPointerPosition;
     private Windows.Foundation.Point _pointerDownPoint;
     private double _dragStartTranslateX;
     private double _dragStartTranslateY;
@@ -61,6 +71,24 @@ public sealed partial class ImageLightboxOverlay : UserControl
     public ImageLightboxOverlay()
     {
         InitializeComponent();
+
+        CommandDockShadow.Receivers.Add(ViewportGrid);
+        ThumbnailBarShadow.Receivers.Add(ViewportGrid);
+        PreviousButtonShadow.Receivers.Add(ViewportGrid);
+        NextButtonShadow.Receivers.Add(ViewportGrid);
+        ErrorPanelShadow.Receivers.Add(ViewportGrid);
+
+        BottomChromeHost.OpacityTransition = new ScalarTransition { Duration = ChromeFadeDuration };
+        PreviousButton.OpacityTransition = new ScalarTransition { Duration = ChromeFadeDuration };
+        NextButton.OpacityTransition = new ScalarTransition { Duration = ChromeFadeDuration };
+
+        _chromeHideTimer = DispatcherQueue.CreateTimer();
+        _chromeHideTimer.Interval = ChromeAutoHideDelay;
+        _chromeHideTimer.IsRepeating = false;
+        _chromeHideTimer.Tick += OnChromeHideTimerTick;
+
+        _observedPointerMovedHandler = new PointerEventHandler(OnOverlayObservedPointerMoved);
+        OverlayRoot.AddHandler(PointerMovedEvent, _observedPointerMovedHandler, true);
         Unloaded += OnUnloaded;
     }
 
@@ -99,7 +127,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
     }
 
     /// <summary>
-    /// 为缩略图弹出右键上下文菜单（查看原图 / 在新窗口中打开）.
+    /// 为缩略图弹出 WinUI 3 Fluent 右键上下文菜单（查看原图 / 在新窗口中打开）.
     /// </summary>
     public static void ShowImageContextFlyout(
         FrameworkElement target,
@@ -182,21 +210,22 @@ public sealed partial class ImageLightboxOverlay : UserControl
             selectedIndex = 0;
         }
 
+        _hoveredChromeElements.Clear();
+        _hasLastObservedPointerPosition = false;
         IsOpen = true;
         Visibility = Visibility.Visible;
         BuildThumbnails();
         SelectImage(selectedIndex);
+        ShowChromeAndRestartTimer();
 
-        if (!wasOpen)
+        Focus(FocusState.Programmatic);
+        _ = DispatcherQueue.TryEnqueue(() =>
         {
-            _ = DispatcherQueue.TryEnqueue(() =>
+            if (IsOpen)
             {
-                if (IsOpen)
-                {
-                    CloseButton.Focus(FocusState.Programmatic);
-                }
-            });
-        }
+                Focus(FocusState.Programmatic);
+            }
+        });
     }
 
     /// <summary>
@@ -206,12 +235,16 @@ public sealed partial class ImageLightboxOverlay : UserControl
     {
         if (!IsOpen)
         {
+            _chromeHideTimer.Stop();
             ReleaseRenderingSuspension();
             return;
         }
 
         IsOpen = false;
         _loadGeneration++;
+        _chromeHideTimer.Stop();
+        _hoveredChromeElements.Clear();
+        _hasLastObservedPointerPosition = false;
         CancelPointerInteraction();
         PreviewImage.Source = null;
         LoadingRing.IsActive = false;
@@ -233,23 +266,61 @@ public sealed partial class ImageLightboxOverlay : UserControl
     }
 
     /// <summary>
-    /// 在灯箱打开时统一处理快捷键（关闭、切换、缩放、重置、旋转、复制与保存）.
+    /// 在灯箱打开时统一处理 XAML 路由键盘事件.
     /// </summary>
     internal bool TryHandleKeyDown(KeyRoutedEventArgs args)
     {
-        if (!IsOpen)
+        if (!IsOpen || args.Handled)
         {
             return false;
         }
 
-        var key = args.Key;
+        if (TryHandleKey(args.Key, args.KeyStatus.WasKeyDown))
+        {
+            args.Handled = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 在灯箱打开时通过岛级 <see cref="InputKeyboardSource"/> 拦截按键，确保任何焦点状态下 Esc 与方向键均可靠生效.
+    /// </summary>
+    internal bool TryHandleIslandKeyDown(KeyEventArgs args)
+    {
+        if (!IsOpen || args.Handled)
+        {
+            return false;
+        }
+
+        if (TryHandleKey(args.VirtualKey, args.KeyStatus.WasKeyDown))
+        {
+            args.Handled = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryHandleKey(VirtualKey key, bool wasKeyDown)
+    {
         var noModifiers = AppToolkit.NotModifierKeyPressed();
         var onlyCtrl = AppToolkit.IsOnlyCtrlPressed();
 
-        if (noModifiers && key is VirtualKey.Escape or VirtualKey.Back or VirtualKey.GoBack)
+        if (key == VirtualKey.Escape && !AppToolkit.IsCtrlPressed() && !AppToolkit.IsAltPressed())
         {
-            args.Handled = true;
-            if (!args.KeyStatus.WasKeyDown)
+            if (!wasKeyDown)
+            {
+                Close();
+            }
+
+            return true;
+        }
+
+        if (noModifiers && key is VirtualKey.Back or VirtualKey.GoBack)
+        {
+            if (!wasKeyDown)
             {
                 Close();
             }
@@ -259,38 +330,38 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
         if (noModifiers && key == VirtualKey.Left)
         {
-            args.Handled = true;
             ShowPreviousImage();
+            ShowChromeAndRestartTimer();
             return true;
         }
 
         if (noModifiers && key == VirtualKey.Right)
         {
-            args.Handled = true;
             ShowNextImage();
+            ShowChromeAndRestartTimer();
             return true;
         }
 
         if ((noModifiers || onlyCtrl) && (key == VirtualKey.Add || (int)key == 187))
         {
-            args.Handled = true;
             ZoomByFactor(ButtonZoomStep);
+            ShowChromeAndRestartTimer();
             return true;
         }
 
         if ((noModifiers || onlyCtrl) && (key == VirtualKey.Subtract || (int)key == 189))
         {
-            args.Handled = true;
             ZoomByFactor(1.0d / ButtonZoomStep);
+            ShowChromeAndRestartTimer();
             return true;
         }
 
         if ((noModifiers || onlyCtrl) && key is VirtualKey.Number0 or VirtualKey.NumberPad0)
         {
-            args.Handled = true;
-            if (!args.KeyStatus.WasKeyDown)
+            if (!wasKeyDown)
             {
                 ResetTransform();
+                ShowChromeAndRestartTimer();
             }
 
             return true;
@@ -298,10 +369,10 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
         if (noModifiers && key == VirtualKey.R)
         {
-            args.Handled = true;
-            if (!args.KeyStatus.WasKeyDown)
+            if (!wasKeyDown)
             {
                 RotateClockwise();
+                ShowChromeAndRestartTimer();
             }
 
             return true;
@@ -309,8 +380,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
         if (onlyCtrl && key == VirtualKey.C)
         {
-            args.Handled = true;
-            if (!args.KeyStatus.WasKeyDown)
+            if (!wasKeyDown)
             {
                 CopyCurrentImage();
             }
@@ -320,8 +390,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
         if (onlyCtrl && key == VirtualKey.S)
         {
-            args.Handled = true;
-            if (!args.KeyStatus.WasKeyDown)
+            if (!wasKeyDown)
             {
                 _ = SaveCurrentImageAsync();
             }
@@ -332,14 +401,118 @@ public sealed partial class ImageLightboxOverlay : UserControl
         return false;
     }
 
+    private void OnEscapeAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        args.Handled = true;
+        Close();
+    }
+
     private void OnUnloaded(object sender, RoutedEventArgs e)
-        => ReleaseRenderingSuspension();
+    {
+        _chromeHideTimer.Stop();
+        _hoveredChromeElements.Clear();
+        ReleaseRenderingSuspension();
+    }
 
     private void ReleaseRenderingSuspension()
     {
         var lease = _renderingSuspensionLease;
         _renderingSuspensionLease = null;
         lease?.Dispose();
+    }
+
+    private void SetChromeVisible(bool visible)
+    {
+        var opacity = visible ? 1.0d : 0.0d;
+        BottomChromeHost.Opacity = opacity;
+        BottomChromeHost.IsHitTestVisible = visible;
+
+        var isMulti = _images.Count > 1;
+        PreviousButton.Opacity = isMulti ? opacity : 0.0d;
+        PreviousButton.IsHitTestVisible = isMulti && visible;
+        NextButton.Opacity = isMulti ? opacity : 0.0d;
+        NextButton.IsHitTestVisible = isMulti && visible;
+    }
+
+    private void ShowChromeAndRestartTimer()
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        SetChromeVisible(true);
+        RestartChromeHideTimer();
+    }
+
+    private void RestartChromeHideTimer()
+    {
+        _chromeHideTimer.Stop();
+        if (IsOpen && _hoveredChromeElements.Count == 0 && !_isSaving)
+        {
+            _chromeHideTimer.Start();
+        }
+    }
+
+    private void OnChromeHideTimerTick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        if (!IsOpen || _hoveredChromeElements.Count > 0 || _isSaving)
+        {
+            return;
+        }
+
+        SetChromeVisible(false);
+    }
+
+    private void OnOverlayObservedPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        var pos = e.GetCurrentPoint(OverlayRoot).Position;
+        if (_hasLastObservedPointerPosition
+            && Math.Abs(pos.X - _lastObservedPointerPosition.X) < PointerMoveWakeThresholdPixels
+            && Math.Abs(pos.Y - _lastObservedPointerPosition.Y) < PointerMoveWakeThresholdPixels)
+        {
+            return;
+        }
+
+        _lastObservedPointerPosition = pos;
+        _hasLastObservedPointerPosition = true;
+
+        if (!_isDragging)
+        {
+            ShowChromeAndRestartTimer();
+        }
+    }
+
+    private void OnChromePointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        _hoveredChromeElements.Add(sender);
+        _chromeHideTimer.Stop();
+        SetChromeVisible(true);
+    }
+
+    private void OnChromePointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        _hoveredChromeElements.Remove(sender);
+        if (IsOpen && _hoveredChromeElements.Count == 0)
+        {
+            RestartChromeHideTimer();
+        }
     }
 
     private int FindImageIndex(BiliImage target)
@@ -382,23 +555,31 @@ public sealed partial class ImageLightboxOverlay : UserControl
         _thumbnailButtons.Clear();
 
         var isMulti = _images.Count > 1;
-        PreviousButton.Visibility = isMulti ? Visibility.Visible : Visibility.Collapsed;
-        NextButton.Visibility = isMulti ? Visibility.Visible : Visibility.Collapsed;
-        BottomBar.Visibility = isMulti ? Visibility.Visible : Visibility.Collapsed;
+        var multiVisibility = isMulti ? Visibility.Visible : Visibility.Collapsed;
+        PreviousButton.Visibility = multiVisibility;
+        NextButton.Visibility = multiVisibility;
+        ThumbnailBar.Visibility = multiVisibility;
+        IndexContainer.Visibility = multiVisibility;
+        IndexSeparator.Visibility = multiVisibility;
 
         if (!isMulti)
         {
             return;
         }
 
+        var controlRadius = Application.Current.Resources.TryGetValue("ControlCornerRadius", out var radiusObj)
+            && radiusObj is CornerRadius cr
+            ? cr
+            : new CornerRadius(4);
+
         for (var i = 0; i < _images.Count; i++)
         {
             var index = i;
             var thumbImage = new BasicCoverImage
             {
-                Width = 46,
-                Height = 46,
-                CornerRadius = new CornerRadius(6),
+                Width = 44,
+                Height = 44,
+                CornerRadius = controlRadius,
                 DecodeWidth = 160,
                 IsHitTestVisible = false,
                 Source = GetThumbnailUri(_images[i]),
@@ -406,15 +587,15 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
             var button = new Button
             {
-                Width = 52,
-                Height = 52,
-                Padding = new Thickness(0),
-                CornerRadius = new CornerRadius(8),
+                Width = 50,
+                Height = 50,
+                Padding = new Thickness(1),
+                CornerRadius = new CornerRadius(controlRadius.TopLeft + 2),
                 BorderThickness = new Thickness(2),
                 BorderBrush = TransparentBrush,
                 Background = TransparentBrush,
                 Content = thumbImage,
-                Opacity = 0.6d,
+                Opacity = 0.65d,
                 Tag = index,
             };
 
@@ -522,7 +703,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
             {
                 var isSelected = i == _currentIndex;
                 var button = _thumbnailButtons[i];
-                button.Opacity = isSelected ? 1.0d : 0.58d;
+                button.Opacity = isSelected ? 1.0d : 0.65d;
                 button.BorderBrush = isSelected && accentBrush is not null ? accentBrush : TransparentBrush;
                 if (isSelected)
                 {
@@ -544,11 +725,9 @@ public sealed partial class ImageLightboxOverlay : UserControl
             return;
         }
 
-        var isMulti = _images.Count > 1;
-        var horizontalPadding = isMulti ? 152d : 72d;
-        var verticalPadding = isMulti ? 200d : 148d;
-        var maxVisualWidth = Math.Max(160d, viewportWidth - horizontalPadding);
-        var maxVisualHeight = Math.Max(160d, viewportHeight - verticalPadding);
+        // Bottom floating chrome auto-hides, so the image can use almost the full viewport.
+        var maxVisualWidth = Math.Max(160d, viewportWidth - 48d);
+        var maxVisualHeight = Math.Max(160d, viewportHeight - 48d);
 
         if (IsQuarterTurn())
         {
@@ -723,6 +902,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
         }
 
         _isSaving = true;
+        _chromeHideTimer.Stop();
         SaveButton.IsEnabled = false;
         try
         {
@@ -777,6 +957,10 @@ public sealed partial class ImageLightboxOverlay : UserControl
         {
             _isSaving = false;
             SaveButton.IsEnabled = true;
+            if (IsOpen)
+            {
+                RestartChromeHideTimer();
+            }
         }
     }
 
@@ -830,6 +1014,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
         var notches = delta / 120.0d;
         var multiplier = Math.Pow(WheelZoomStep, notches);
         ZoomByFactor(multiplier, point.Position);
+        ShowChromeAndRestartTimer();
     }
 
     private void OnViewportPointerPressed(object sender, PointerRoutedEventArgs e)
@@ -913,6 +1098,12 @@ public sealed partial class ImageLightboxOverlay : UserControl
         {
             e.Handled = true;
             Close();
+            return;
+        }
+
+        if (wasDragging)
+        {
+            RestartChromeHideTimer();
         }
     }
 
@@ -941,19 +1132,33 @@ public sealed partial class ImageLightboxOverlay : UserControl
         {
             SetZoom(DoubleTapZoomFactor, pos);
         }
+
+        ShowChromeAndRestartTimer();
     }
 
     private void OnZoomOutButtonClick(object sender, RoutedEventArgs e)
-        => ZoomByFactor(1.0d / ButtonZoomStep);
+    {
+        ZoomByFactor(1.0d / ButtonZoomStep);
+        ShowChromeAndRestartTimer();
+    }
 
     private void OnZoomInButtonClick(object sender, RoutedEventArgs e)
-        => ZoomByFactor(ButtonZoomStep);
+    {
+        ZoomByFactor(ButtonZoomStep);
+        ShowChromeAndRestartTimer();
+    }
 
     private void OnResetZoomButtonClick(object sender, RoutedEventArgs e)
-        => ResetTransform();
+    {
+        ResetTransform();
+        ShowChromeAndRestartTimer();
+    }
 
     private void OnRotateButtonClick(object sender, RoutedEventArgs e)
-        => RotateClockwise();
+    {
+        RotateClockwise();
+        ShowChromeAndRestartTimer();
+    }
 
     private void OnCopyButtonClick(object sender, RoutedEventArgs e)
         => CopyCurrentImage();
@@ -968,10 +1173,16 @@ public sealed partial class ImageLightboxOverlay : UserControl
         => Close();
 
     private void OnPreviousButtonClick(object sender, RoutedEventArgs e)
-        => ShowPreviousImage();
+    {
+        ShowPreviousImage();
+        ShowChromeAndRestartTimer();
+    }
 
     private void OnNextButtonClick(object sender, RoutedEventArgs e)
-        => ShowNextImage();
+    {
+        ShowNextImage();
+        ShowChromeAndRestartTimer();
+    }
 
     private void OnRetryButtonClick(object sender, RoutedEventArgs e)
         => LoadCurrentImage();
@@ -981,6 +1192,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
         if (sender is Button { Tag: int index })
         {
             SelectImage(index);
+            ShowChromeAndRestartTimer();
         }
     }
 }

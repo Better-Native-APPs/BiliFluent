@@ -8,32 +8,34 @@
     xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    IsTabStop="True"
+    UseSystemFocusVisuals="False"
     Visibility="Collapsed"
     mc:Ignorable="d">
 
+    <UserControl.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAcceleratorInvoked" />
+    </UserControl.KeyboardAccelerators>
+
     <UserControl.Resources>
         <Style
-            x:Key="LightboxToolbarIconButtonStyle"
-            BasedOn="{StaticResource SubtleButtonStyle}"
-            TargetType="Button">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="17" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
+            x:Key="LightboxAppBarButtonStyle"
+            BasedOn="{StaticResource DefaultAppBarButtonStyle}"
+            TargetType="AppBarButton">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="LabelPosition" Value="Collapsed" />
         </Style>
 
         <Style
-            x:Key="LightboxZoomTextButtonStyle"
+            x:Key="LightboxZoomButtonStyle"
             BasedOn="{StaticResource SubtleButtonStyle}"
             TargetType="Button">
             <Setter Property="MinWidth" Value="54" />
-            <Setter Property="Height" Value="34" />
+            <Setter Property="Height" Value="32" />
             <Setter Property="Padding" Value="8,0" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -41,13 +43,13 @@
         </Style>
 
         <Style
-            x:Key="LightboxNavButtonStyle"
+            x:Key="LightboxEdgeNavButtonStyle"
             BasedOn="{StaticResource DefaultButtonStyle}"
             TargetType="Button">
-            <Setter Property="Width" Value="44" />
+            <Setter Property="Width" Value="40" />
             <Setter Property="Height" Value="44" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
             <Setter Property="Background" Value="{ThemeResource AcrylicInAppFillColorDefaultBrush}" />
             <Setter Property="BorderBrush" Value="{ThemeResource SurfaceStrokeColorFlyoutBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -59,8 +61,7 @@
     <Grid
         x:Name="OverlayRoot"
         HorizontalAlignment="Stretch"
-        VerticalAlignment="Stretch"
-        RequestedTheme="Dark">
+        VerticalAlignment="Stretch">
         <animations:Implicit.ShowAnimations>
             <animations:OpacityAnimation
                 From="0"
@@ -117,7 +118,11 @@
             BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
             BorderThickness="1"
             CornerRadius="{StaticResource OverlayCornerRadius}"
+            Translation="0,0,32"
             Visibility="Collapsed">
+            <Border.Shadow>
+                <ThemeShadow x:Name="ErrorPanelShadow" />
+            </Border.Shadow>
             <StackPanel
                 HorizontalAlignment="Center"
                 Orientation="Vertical"
@@ -134,122 +139,7 @@
             </StackPanel>
         </Border>
 
-        <!--  Top-right floating Fluent command pill (clear of the 48px window caption strip)  -->
-        <Border
-            x:Name="TopToolbar"
-            Margin="20,56,20,0"
-            Padding="6,4"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top"
-            Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
-            BorderThickness="1"
-            CornerRadius="20">
-            <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button
-                    x:Name="ZoomOutButton"
-                    AutomationProperties.Name="{ext:Locale Name=ZoomOut}"
-                    Click="OnZoomOutButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=ZoomOut}">
-                    <ic:SymbolIcon FontSize="15" Symbol="ZoomOut" />
-                </Button>
-
-                <Button
-                    x:Name="ZoomPercentButton"
-                    AutomationProperties.Name="{ext:Locale Name=LightboxResetZoom}"
-                    Click="OnResetZoomButtonClick"
-                    Content="100%"
-                    Style="{StaticResource LightboxZoomTextButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=LightboxResetZoom}" />
-
-                <Button
-                    x:Name="ZoomInButton"
-                    AutomationProperties.Name="{ext:Locale Name=ZoomIn}"
-                    Click="OnZoomInButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=ZoomIn}">
-                    <ic:SymbolIcon FontSize="15" Symbol="ZoomIn" />
-                </Button>
-
-                <Border
-                    Width="1"
-                    Height="16"
-                    Margin="4,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                <Button
-                    x:Name="FitButton"
-                    AutomationProperties.Name="{ext:Locale Name=LightboxResetZoom}"
-                    Click="OnResetZoomButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=LightboxResetZoom}">
-                    <ic:SymbolIcon FontSize="15" Symbol="ZoomFit" />
-                </Button>
-
-                <Button
-                    x:Name="RotateButton"
-                    AutomationProperties.Name="{ext:Locale Name=LightboxRotate}"
-                    Click="OnRotateButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=LightboxRotate}">
-                    <ic:SymbolIcon FontSize="15" Symbol="ArrowRotateClockwise" />
-                </Button>
-
-                <Border
-                    Width="1"
-                    Height="16"
-                    Margin="4,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                <Button
-                    x:Name="CopyButton"
-                    AutomationProperties.Name="{ext:Locale Name=CopyToClipboard}"
-                    Click="OnCopyButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=CopyToClipboard}">
-                    <ic:SymbolIcon FontSize="15" Symbol="Copy" />
-                </Button>
-
-                <Button
-                    x:Name="SaveButton"
-                    AutomationProperties.Name="{ext:Locale Name=SaveTo}"
-                    Click="OnSaveButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=SaveTo}">
-                    <ic:SymbolIcon FontSize="15" Symbol="Save" />
-                </Button>
-
-                <Button
-                    x:Name="OpenNewWindowButton"
-                    AutomationProperties.Name="{ext:Locale Name=OpenInNewWindow}"
-                    Click="OnOpenNewWindowButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=OpenInNewWindow}">
-                    <ic:SymbolIcon FontSize="15" Symbol="WindowNew" />
-                </Button>
-
-                <Border
-                    Width="1"
-                    Height="16"
-                    Margin="4,0"
-                    VerticalAlignment="Center"
-                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                <Button
-                    x:Name="CloseButton"
-                    AutomationProperties.Name="{ext:Locale Name=Close}"
-                    Click="OnCloseButtonClick"
-                    Style="{StaticResource LightboxToolbarIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=LightboxCloseTip}">
-                    <ic:SymbolIcon FontSize="15" Symbol="Dismiss" />
-                </Button>
-            </StackPanel>
-        </Border>
-
-        <!--  Left / Right edge navigation buttons (multi-image only)  -->
+        <!--  Left / Right edge navigation buttons (multi-image only, auto-hide with chrome)  -->
         <Button
             x:Name="PreviousButton"
             Margin="20,0,0,0"
@@ -257,10 +147,16 @@
             VerticalAlignment="Center"
             AutomationProperties.Name="{ext:Locale Name=LightboxPreviousImage}"
             Click="OnPreviousButtonClick"
-            Style="{StaticResource LightboxNavButtonStyle}"
+            PointerEntered="OnChromePointerEntered"
+            PointerExited="OnChromePointerExited"
+            Style="{StaticResource LightboxEdgeNavButtonStyle}"
             ToolTipService.ToolTip="{ext:Locale Name=LightboxPreviousImage}"
+            Translation="0,0,24"
             Visibility="Collapsed">
-            <ic:SymbolIcon FontSize="18" Symbol="ChevronLeft" />
+            <Button.Shadow>
+                <ThemeShadow x:Name="PreviousButtonShadow" />
+            </Button.Shadow>
+            <ic:SymbolIcon FontSize="16" Symbol="ChevronLeft" />
         </Button>
 
         <Button
@@ -270,43 +166,43 @@
             VerticalAlignment="Center"
             AutomationProperties.Name="{ext:Locale Name=LightboxNextImage}"
             Click="OnNextButtonClick"
-            Style="{StaticResource LightboxNavButtonStyle}"
+            PointerEntered="OnChromePointerEntered"
+            PointerExited="OnChromePointerExited"
+            Style="{StaticResource LightboxEdgeNavButtonStyle}"
             ToolTipService.ToolTip="{ext:Locale Name=LightboxNextImage}"
+            Translation="0,0,24"
             Visibility="Collapsed">
-            <ic:SymbolIcon FontSize="18" Symbol="ChevronRight" />
+            <Button.Shadow>
+                <ThemeShadow x:Name="NextButtonShadow" />
+            </Button.Shadow>
+            <ic:SymbolIcon FontSize="16" Symbol="ChevronRight" />
         </Button>
 
-        <!--  Bottom multi-image indicator pill and thumbnail strip  -->
+        <!--  Bottom-center floating Windows 11 Fluent chrome (auto-hides on pointer idle)  -->
         <StackPanel
-            x:Name="BottomBar"
-            Margin="20,0,20,20"
+            x:Name="BottomChromeHost"
+            Margin="24,0,24,24"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Orientation="Vertical"
-            Spacing="8"
-            Visibility="Collapsed">
+            PointerEntered="OnChromePointerEntered"
+            PointerExited="OnChromePointerExited"
+            Spacing="8">
+            <!--  Compact Fluent acrylic thumbnail strip (multi-image only)  -->
             <Border
-                Padding="12,4"
-                HorizontalAlignment="Center"
-                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
-                BorderThickness="1"
-                CornerRadius="12">
-                <TextBlock
-                    x:Name="IndexTextBlock"
-                    FontWeight="SemiBold"
-                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}" />
-            </Border>
-
-            <Border
-                MaxWidth="640"
+                x:Name="ThumbnailBar"
+                MaxWidth="580"
                 Padding="6"
                 HorizontalAlignment="Center"
                 Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
                 BorderThickness="1"
-                CornerRadius="12">
+                CornerRadius="{StaticResource OverlayCornerRadius}"
+                Translation="0,0,24"
+                Visibility="Collapsed">
+                <Border.Shadow>
+                    <ThemeShadow x:Name="ThumbnailBarShadow" />
+                </Border.Shadow>
                 <ScrollViewer
                     x:Name="ThumbnailScrollViewer"
                     HorizontalScrollBarVisibility="Hidden"
@@ -316,8 +212,157 @@
                     <StackPanel
                         x:Name="ThumbnailStrip"
                         Orientation="Horizontal"
-                        Spacing="6" />
+                        Spacing="4" />
                 </ScrollViewer>
+            </Border>
+
+            <!--  Bottom-center floating Fluent CommandBar  -->
+            <Border
+                x:Name="CommandDock"
+                Padding="4,2"
+                HorizontalAlignment="Center"
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OverlayCornerRadius}"
+                Translation="0,0,32">
+                <Border.Shadow>
+                    <ThemeShadow x:Name="CommandDockShadow" />
+                </Border.Shadow>
+                <CommandBar
+                    x:Name="BottomCommandBar"
+                    VerticalAlignment="Center"
+                    Background="Transparent"
+                    DefaultLabelPosition="Collapsed"
+                    IsDynamicOverflowEnabled="False"
+                    OverflowButtonVisibility="Collapsed">
+                    <AppBarElementContainer
+                        x:Name="IndexContainer"
+                        Padding="10,0,6,0"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="IndexTextBlock"
+                            VerticalAlignment="Center"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}" />
+                    </AppBarElementContainer>
+
+                    <AppBarSeparator x:Name="IndexSeparator" Visibility="Collapsed" />
+
+                    <AppBarButton
+                        x:Name="ZoomOutButton"
+                        AutomationProperties.Name="{ext:Locale Name=ZoomOut}"
+                        Click="OnZoomOutButtonClick"
+                        Label="{ext:Locale Name=ZoomOut}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=ZoomOut}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="ZoomOut" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarElementContainer Padding="2,0" VerticalAlignment="Center">
+                        <Button
+                            x:Name="ZoomPercentButton"
+                            AutomationProperties.Name="{ext:Locale Name=LightboxResetZoom}"
+                            Click="OnResetZoomButtonClick"
+                            Content="100%"
+                            Style="{StaticResource LightboxZoomButtonStyle}"
+                            ToolTipService.ToolTip="{ext:Locale Name=LightboxResetZoom}" />
+                    </AppBarElementContainer>
+
+                    <AppBarButton
+                        x:Name="ZoomInButton"
+                        AutomationProperties.Name="{ext:Locale Name=ZoomIn}"
+                        Click="OnZoomInButtonClick"
+                        Label="{ext:Locale Name=ZoomIn}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=ZoomIn}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="ZoomIn" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarSeparator />
+
+                    <AppBarButton
+                        x:Name="FitButton"
+                        AutomationProperties.Name="{ext:Locale Name=LightboxResetZoom}"
+                        Click="OnResetZoomButtonClick"
+                        Label="{ext:Locale Name=LightboxResetZoom}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=LightboxResetZoom}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="ZoomFit" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarButton
+                        x:Name="RotateButton"
+                        AutomationProperties.Name="{ext:Locale Name=LightboxRotate}"
+                        Click="OnRotateButtonClick"
+                        Label="{ext:Locale Name=LightboxRotate}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=LightboxRotate}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="ArrowRotateClockwise" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarSeparator />
+
+                    <AppBarButton
+                        x:Name="CopyButton"
+                        AutomationProperties.Name="{ext:Locale Name=CopyToClipboard}"
+                        Click="OnCopyButtonClick"
+                        Label="{ext:Locale Name=CopyToClipboard}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=CopyToClipboard}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="Copy" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarButton
+                        x:Name="SaveButton"
+                        AutomationProperties.Name="{ext:Locale Name=SaveTo}"
+                        Click="OnSaveButtonClick"
+                        Label="{ext:Locale Name=SaveTo}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=SaveTo}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="Save" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarButton
+                        x:Name="OpenNewWindowButton"
+                        AutomationProperties.Name="{ext:Locale Name=OpenInNewWindow}"
+                        Click="OnOpenNewWindowButtonClick"
+                        Label="{ext:Locale Name=OpenInNewWindow}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=OpenInNewWindow}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="WindowNew" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+
+                    <AppBarSeparator />
+
+                    <AppBarButton
+                        x:Name="CloseButton"
+                        AutomationProperties.Name="{ext:Locale Name=Close}"
+                        Click="OnCloseButtonClick"
+                        Label="{ext:Locale Name=Close}"
+                        Style="{StaticResource LightboxAppBarButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=LightboxCloseTip}">
+                        <AppBarButton.Icon>
+                            <ic:SymbolIcon FontSize="16" Symbol="Dismiss" />
+                        </AppBarButton.Icon>
+                    </AppBarButton>
+                </CommandBar>
             </Border>
         </StackPanel>
     </Grid>

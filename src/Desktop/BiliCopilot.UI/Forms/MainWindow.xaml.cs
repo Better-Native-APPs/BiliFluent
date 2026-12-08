@@ -225,7 +225,11 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
         _windowStatsTimer.Tick -= OnWindowStatsTimerTick;
         this.Get<AppViewModel>().PlaybackActivityChanged -= OnPlaybackActivityChanged;
         RootLayout.PreviewKeyDown -= OnNavigationKeyDown;
-        if (_keyboardSource is not null) _keyboardSource.KeyUp -= OnWindowKeyUp;
+        if (_keyboardSource is not null)
+        {
+            _keyboardSource.KeyDown -= OnWindowKeyDown;
+            _keyboardSource.KeyUp -= OnWindowKeyUp;
+        }
         _keyboardSource = null;
         if (_embeddedNavigationOwner is { } player) DetachEmbeddedNavigationInput(player);
         SetEfficiencyMode(false);
@@ -346,6 +350,16 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
                     logger.LogWarning("Event handlers unregister failed during final teardown."));
             }
         }
+    }
+
+    private void OnWindowKeyDown(InputKeyboardSource sender, KeyEventArgs args)
+    {
+        if (_isTerminalClosePermitted || args.Handled)
+        {
+            return;
+        }
+
+        _ = RootLayout.TryHandleImageLightboxIslandKeyDown(args);
     }
 
     private void OnWindowKeyUp(InputKeyboardSource sender, KeyEventArgs args)
@@ -660,8 +674,13 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
     {
         var keyboardSource = InputKeyboardSource.GetForIsland(RootLayout.XamlRoot?.ContentIsland);
         if (ReferenceEquals(_keyboardSource, keyboardSource)) return;
-        if (_keyboardSource is not null) _keyboardSource.KeyUp -= OnWindowKeyUp;
+        if (_keyboardSource is not null)
+        {
+            _keyboardSource.KeyDown -= OnWindowKeyDown;
+            _keyboardSource.KeyUp -= OnWindowKeyUp;
+        }
         _keyboardSource = keyboardSource;
+        _keyboardSource.KeyDown += OnWindowKeyDown;
         _keyboardSource.KeyUp += OnWindowKeyUp;
     }
 
