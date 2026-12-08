@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$uiDir = 'src/Desktop/BiliCopilot.UI'
+$uiDir = 'src/Desktop/BiliFluent.App'
 $exe = 'BiliCopilot.UI.exe'
 
 function Read-ContractXml([string]$Path) {
@@ -229,7 +229,7 @@ foreach ($row in ($snapshot -split '\r?\n')) {
 }
 Assert-Value 'SettingNames snapshot count' $baseline.Count '145'
 
-$settingsPath = 'src/Desktop/BiliCopilot.UI.Models/Constants/SettingNames.cs'
+$settingsPath = 'src/Desktop/BiliFluent.App.Models/Constants/SettingNames.cs'
 $source = Get-Content -LiteralPath (Join-Path $root $settingsPath) -Raw -Encoding UTF8
 $source = $source -replace '(?s)/\*.*?\*/', '' -replace '(?m)//[^\r\n]*', ''
 $enum = [regex]::Match($source, '\benum\s+SettingNames\s*(?::\s*int\s*)?\{(?<body>[^{}]*)\}')
@@ -269,11 +269,11 @@ foreach ($name in ($actual.Keys | Sort-Object)) {
 }
 Write-Output "PASS: $($baseline.Count) frozen SettingNames keys and values"
 
-$projectPath = "$uiDir/BiliCopilot.UI.csproj"
+$projectPath = "$uiDir/BiliFluent.App.csproj"
 $project = Read-ContractXml $projectPath
 $assemblyNames = $project.SelectNodes('/Project//AssemblyName')
-if ($assemblyNames.Count -eq 0) {
-    Assert-Value "$projectPath default executable name" ("{0}.exe" -f [IO.Path]::GetFileNameWithoutExtension($projectPath)) $exe
+if ($assemblyNames.Count -ne 1) {
+    throw "${projectPath}: expected one explicit AssemblyName, found $($assemblyNames.Count)."
 }
 foreach ($node in $assemblyNames) {
     Assert-Value "$projectPath AssemblyName" $node.InnerText.Trim() 'BiliCopilot.UI'
@@ -291,6 +291,32 @@ foreach ($node in $project.SelectNodes('/Project//UseAppHost')) {
     Assert-Value "$projectPath UseAppHost" $node.InnerText.Trim().ToLowerInvariant() 'true'
 }
 Write-Output "PASS: UI executable name is $exe"
+
+foreach ($property in @('RootNamespace', 'StartupObject')) {
+    $nodes = $project.SelectNodes("/Project/PropertyGroup/$property")
+    if ($nodes.Count -ne 1) {
+        throw "${projectPath}: expected one explicit $property, found $($nodes.Count)."
+    }
+    $expected = if ($property -eq 'RootNamespace') { 'BiliCopilot.UI' } else { 'BiliCopilot.UI.Program' }
+    Assert-Value "$projectPath $property" $nodes[0].InnerText.Trim() $expected
+}
+foreach ($contract in @(
+    @('src/Desktop/BiliFluent.App.Models/BiliFluent.App.Models.csproj', 'BiliCopilot.UI.Models'),
+    @('src/Desktop/BiliFluent.ResourceGenerator/BiliFluent.ResourceGenerator.csproj', 'BiliCopilot.UI.ResourceGenerator'),
+    @('src/Desktop/BiliFluent.Visor/BiliFluent.Visor.csproj', 'BiliCopilot.Visor'),
+    @('src/Desktop/BiliFluent.Visor.Models/BiliFluent.Visor.Models.csproj', 'BiliCopilot.Visor.Models')
+)) {
+    $contractPath, $contractName = $contract
+    $contractProject = Read-ContractXml $contractPath
+    foreach ($property in @('AssemblyName', 'RootNamespace')) {
+        $nodes = $contractProject.SelectNodes("/Project/PropertyGroup/$property")
+        if ($nodes.Count -ne 1) {
+            throw "${contractPath}: expected one explicit $property, found $($nodes.Count)."
+        }
+        Assert-Value "$contractPath $property" $nodes[0].InnerText.Trim() $contractName
+    }
+}
+Write-Output 'PASS: frozen Desktop assembly names, root namespaces, and UI startup object'
 
 $relayPath = 'src/Libs/BiliFluent.Mpv.RelayCheck/BiliFluent.Mpv.RelayCheck.csproj'
 $relay = Read-ContractXml $relayPath

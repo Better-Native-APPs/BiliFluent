@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $head = & git -C $root rev-parse HEAD
 if ($LASTEXITCODE -or $head -cne $SourceSha) { throw 'Checked-out commit differs from the compile artifact source SHA.' }
-$identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Version $Version
+$identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Version $Version
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root 'artifacts/compiled' }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Compile artifact directory already exists. Use a clean output directory.' }
 $releaseDirectory = Join-Path $root 'artifacts/release'

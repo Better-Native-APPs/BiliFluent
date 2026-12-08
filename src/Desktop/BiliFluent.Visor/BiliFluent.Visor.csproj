@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\BiliCopilot.Visor.Models\BiliCopilot.Visor.Models.csproj" />
+    <ProjectReference Include="..\BiliFluent.Visor.Models\BiliFluent.Visor.Models.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,7 @@
 function ConvertTo-PackageVersion([string]$Value) {
     $parsed = $null
     if ($Value -notmatch '^\d+\.\d+\.\d+\.\d+$' -or -not [version]::TryParse($Value, [ref]$parsed)) {
-        throw "Invalid package version '$Value'. Set src/Desktop/BiliCopilot.UI/Package.appxmanifest Identity Version to four numeric components a.b.c.d."
+        throw "Invalid package version '$Value'. Set src/Desktop/BiliFluent.App/Package.appxmanifest Identity Version to four numeric components a.b.c.d."
     }
     return $parsed
 }
@@ -49,7 +49,7 @@ function Get-RemoteReleaseTags([string]$RepositoryRoot) {
 function Assert-NewPackageVersion([version]$Version, [object[]]$ReleaseTags, [string]$ExcludedTag) {
     $previous = @($ReleaseTags | Where-Object { $_.Tag -cne $ExcludedTag } | Sort-Object Version -Descending)
     if ($previous.Count -gt 0 -and $Version -le $previous[0].Version) {
-        throw "Manifest version $Version must be greater than every existing release package version (latest: $($previous[0].Version), tag $($previous[0].Tag)). Increase Identity Version in src/Desktop/BiliCopilot.UI/Package.appxmanifest and add a dated, non-empty CHANGELOG.md section for that new version."
+        throw "Manifest version $Version must be greater than every existing release package version (latest: $($previous[0].Version), tag $($previous[0].Tag)). Increase Identity Version in src/Desktop/BiliFluent.App/Package.appxmanifest and add a dated, non-empty CHANGELOG.md section for that new version."
     }
 }
 

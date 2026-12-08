@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>BiliCopilot.UI.ResourceGenerator</AssemblyName>
+    <RootNamespace>BiliCopilot.UI.ResourceGenerator</RootNamespace>
     <LangVersion>15.0</LangVersion>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <Configurations>Debug;Release;Publish</Configurations>

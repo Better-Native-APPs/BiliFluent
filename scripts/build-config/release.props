@@ -5,7 +5,7 @@
     <BaseOutputPath>$([MSBuild]::NormalizeDirectory('$(BuildOutDir)', '$(MSBuildProjectName)', 'bin'))</BaseOutputPath>
     <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildProjectDirectory)/obj/**;$(MSBuildProjectDirectory)/bin/**</DefaultItemExcludes>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'BiliCopilot.UI'">
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'BiliFluent.App'">
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>

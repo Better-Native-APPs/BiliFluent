@@ -19,7 +19,7 @@ function Get-LTChannel {
 }
 
 function Get-LTDefaultVersion {
-    $stream = [IO.File]::OpenRead((Join-Path $PSScriptRoot '../../src/Desktop/BiliCopilot.UI/Package.appxmanifest'))
+    $stream = [IO.File]::OpenRead((Join-Path $PSScriptRoot '../../src/Desktop/BiliFluent.App/Package.appxmanifest'))
     try { $manifest = Read-LTXml $stream } finally { $stream.Dispose() }
     $version = [string]$manifest.Package.Identity.Version
     Assert-LTVersion $version

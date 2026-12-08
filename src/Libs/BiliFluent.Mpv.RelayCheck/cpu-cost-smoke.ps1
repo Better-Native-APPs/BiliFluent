@@ -33,7 +33,7 @@ $dll = Join-Path $buildOut 'BiliFluent.Mpv.RelayCheck\bin\BiliFluent.Mpv.RelayCh
 if ($Mode -eq 'all') {
     & $dotnet $dll all 2>&1 | ForEach-Object { "$_" }
 } else {
-    $native = Join-Path $Root 'src\Desktop\BiliCopilot.UI\Assets\libmpv\x64\libmpv-2.dll'
+    $native = Join-Path $Root 'src\Desktop\BiliFluent.App\Assets\libmpv\x64\libmpv-2.dll'
     & $dotnet $dll cpu-cost-smoke "dll=$native" "media=$Media" "out=$Out" "lock=$Lease" "sample=$Sample" "variant=$Variant" "pass=$Pass" 2>&1 |
         ForEach-Object { "$_" }
 }

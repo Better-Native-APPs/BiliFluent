@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>BiliCopilot.UI.Models</AssemblyName>
+    <RootNamespace>BiliCopilot.UI.Models</RootNamespace>
     <LangVersion>15.0</LangVersion>
     <Nullable>enable</Nullable>
     <NoWarn>NU1900;CS1570;NU1507;CS1591;</NoWarn>
@@ -9,11 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <AdditionalFiles Include="$(SolutionDir)Desktop\BiliCopilot.UI\Resources\zh-Hans-CN\Resources.resw" />
+    <AdditionalFiles Include="$(SolutionDir)Desktop\BiliFluent.App\Resources\zh-Hans-CN\Resources.resw" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\Libs\BiliKernel\src\BiliKernel.Abstractions\BiliKernel.Abstractions.csproj" />
-    <ProjectReference Include="..\BiliCopilot.UI.ResourceGenerator\BiliCopilot.UI.ResourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\BiliFluent.ResourceGenerator\BiliFluent.ResourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

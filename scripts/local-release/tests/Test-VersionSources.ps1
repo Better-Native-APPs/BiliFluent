@@ -38,7 +38,7 @@ function New-Zip([string]$Path, [hashtable]$Entries) {
 function Pass([string]$Message) { $script:Passes++; Write-Output ('PASS: ' + $Message) }
 
 foreach ($relative in @(
-    'src/Desktop/BiliCopilot.UI/Package.appxmanifest', 'src/Directory.Packages.props', 'scripts/native-assets.json',
+    'src/Desktop/BiliFluent.App/Package.appxmanifest', 'src/Directory.Packages.props', 'scripts/native-assets.json',
     'scripts/ci/Provision-NativeAssets.ps1', 'scripts/local-test/Prepare-Package.ps1', 'scripts/local-test/Seal-Package.ps1',
     'scripts/local-test/LocalTest.psm1', 'scripts/local-test/channel.json', 'scripts/local-test/Install.ps1',
     'scripts/local-release/Make-Delivery.ps1', 'scripts/local-release/Copy-ReleaseDependencies.ps1',
@@ -74,7 +74,7 @@ foreach ($selectedVersion in @($version, $overrideVersion)) {
     $source = Join-Path $WorkRoot ('layout-' + $selectedVersion)
     $output = Join-Path $WorkRoot ('local-test-' + $selectedVersion)
     [void][IO.Directory]::CreateDirectory($source)
-    [xml]$manifest = Get-Content (Join-Path $repo 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Raw -Encoding UTF8
+    [xml]$manifest = Get-Content (Join-Path $repo 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Raw -Encoding UTF8
     $nodes = Get-LTManifestNodes $manifest
     $nodes.Identity.SetAttribute('Version', $selectedVersion)
     $nodes.Identity.SetAttribute('ProcessorArchitecture', 'x64')
@@ -152,8 +152,8 @@ $fileFixture = Join-Path $WorkRoot $asset.fileName
 [IO.File]::WriteAllText($fileFixture, 'INERT MPV', $utf8)
 $asset.fileSha256 = Get-Sha $fileFixture
 Save-Json $nativePath $native
-$target = Join-Path (Join-Path $fixture 'src/Desktop/BiliCopilot.UI/Assets') $asset.targetPath
-$visor = Join-Path $fixture 'src/Desktop/BiliCopilot.UI/Assets/visor/x64/BiliCopilot.Visor.exe'
+$target = Join-Path (Join-Path $fixture 'src/Desktop/BiliFluent.App/Assets') $asset.targetPath
+$visor = Join-Path $fixture 'src/Desktop/BiliFluent.App/Assets/visor/x64/BiliCopilot.Visor.exe'
 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($visor))
 [IO.File]::WriteAllText($visor, 'INERT VISOR', $utf8)
 $extractor = Join-Path $WorkRoot 'Extract-Fixture.ps1'

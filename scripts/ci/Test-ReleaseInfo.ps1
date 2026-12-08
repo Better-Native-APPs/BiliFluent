@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $releaseInfo = Join-Path $PSScriptRoot 'Get-ReleaseInfo.ps1'
 . (Join-Path $PSScriptRoot 'ReleaseVersion.ps1')
-[xml]$sourceManifest = Get-Content (Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Raw -Encoding UTF8
+[xml]$sourceManifest = Get-Content (Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Raw -Encoding UTF8
 $sourceVersion = ConvertTo-PackageVersion $sourceManifest.Package.Identity.Version
 $build = [Math]::Max(1, $sourceVersion.Build)
 $previous = [version]::new($sourceVersion.Major, $sourceVersion.Minor, $build - 1, 0)

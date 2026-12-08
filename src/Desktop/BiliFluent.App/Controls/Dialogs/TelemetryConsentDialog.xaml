@@ -28,7 +28,7 @@
                 <HyperlinkButton
                     Padding="0"
                     Content="{ext:Locale Name=ErrorTelemetryConsentViewSource}"
-                    NavigateUri="https://github.com/Better-Native-APPs/BiliFluent/blob/main/src/Desktop/BiliCopilot.UI/Diagnostics/ErrorTelemetrySanitizer.cs" />
+                NavigateUri="https://github.com/Better-Native-APPs/BiliFluent/blob/main/src/Desktop/BiliFluent.App/Diagnostics/ErrorTelemetrySanitizer.cs" />
             </StackPanel>
 
             <Grid ColumnSpacing="12">

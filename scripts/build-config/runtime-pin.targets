@@ -15,7 +15,7 @@
       <RuntimeFrameworkVersion>11.0.0</RuntimeFrameworkVersion>
     </FrameworkReference>
   </ItemGroup>
-  <Target Name="RecordReleaseSettings" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'BiliCopilot.UI'">
+  <Target Name="RecordReleaseSettings" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'BiliFluent.App'">
     <WriteLinesToFile File="$(BuildOutDir)effective-compile-properties.txt" Overwrite="true"
       Lines="Configuration=$(Configuration);Platform=$(Platform);Optimize=$(Optimize);PublishReadyToRun=$(PublishReadyToRun);PublishAot=$(PublishAot);PublishTrimmed=$(PublishTrimmed);RunAnalyzers=$(RunAnalyzers);RunAnalyzersDuringBuild=$(RunAnalyzersDuringBuild);EnableNETAnalyzers=$(EnableNETAnalyzers);TreatWarningsAsErrors=$(TreatWarningsAsErrors);AnalysisLevel=$(AnalysisLevel);AnalysisMode=$(AnalysisMode);EnableAotAnalyzer=$(EnableAotAnalyzer);EnableTrimAnalyzer=$(EnableTrimAnalyzer);EnableSingleFileAnalyzer=$(EnableSingleFileAnalyzer);RuntimeFrameworkVersion=$(RuntimeFrameworkVersion)" />
   </Target>
