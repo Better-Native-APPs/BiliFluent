@@ -17,7 +17,7 @@
         6. 常驻展开的播放列表 / 分 P / 视频合集圆角面板
     -->
     <ScrollView Style="{StaticResource PageScrollViewStyle}">
-        <StackPanel Padding="16,12,16,20" Spacing="14">
+        <StackPanel Padding="16,12,16,24" Spacing="16">
             <!--  1. 创作者区  -->
             <StackPanel>
                 <local:UpSectionControl
@@ -37,14 +37,14 @@
                     Visibility="{x:Bind ViewModel.IsJointSubmission, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
             </StackPanel>
 
-            <!--  2. 统计元信息（居中自适应排布）  -->
-            <local:VideoStatControl ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
+            <!--  2. 统计元信息（自适应全宽均匀展开，上方保留呼吸留白）  -->
+            <local:VideoStatControl Margin="0,4,0,0" ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
 
-            <!--  3. 单行横滚 Tag 条 + 4. 轻盈可展开视频简介  -->
-            <local:VideoDescriptorControl ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
+            <!--  3. 单行横滚 Tag 条 + 4. 轻盈可展开视频简介（空简介保留留白不塌陷）  -->
+            <local:VideoDescriptorControl Margin="0,2,0,0" ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
 
-            <!--  5. 互动三连按钮（三列等宽自适应居中）  -->
-            <local:VideoOperationControl ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
+            <!--  5. 互动三连按钮（三列等宽自适应，上下保留呼吸留白）  -->
+            <local:VideoOperationControl Margin="0,4,0,4" ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
 
             <!--  6. 常驻展开的播放列表 / 分 P / 视频合集面板（不可折叠）  -->
             <local:VideoPlaylistSection

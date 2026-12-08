@@ -112,7 +112,8 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
         var hasDescription = HasValidDescription(ViewModel?.Description);
         TagScrollViewer.Visibility = hasTags ? Visibility.Visible : Visibility.Collapsed;
         DescriptionContainer.Visibility = hasDescription ? Visibility.Visible : Visibility.Collapsed;
-        Visibility = hasTags || hasDescription ? Visibility.Visible : Visibility.Collapsed;
+        EmptyDescriptionSpacer.Visibility = !hasDescription ? Visibility.Visible : Visibility.Collapsed;
+        Visibility = Visibility.Visible;
     }
 
     private void OnDescriptionTextTrimmedChanged(TextBlock sender, IsTextTrimmedChangedEventArgs args)

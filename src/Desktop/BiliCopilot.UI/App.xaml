@@ -67,10 +67,10 @@
             <UniformGridLayout
                 x:Key="VideoLayout"
                 ItemsStretch="Fill"
-                MinColumnSpacing="14"
-                MinItemHeight="224"
-                MinItemWidth="248"
-                MinRowSpacing="14" />
+                MinColumnSpacing="16"
+                MinItemHeight="240"
+                MinItemWidth="200"
+                MinRowSpacing="16" />
 
             <UniformGridLayout
                 x:Key="PgcLayout"

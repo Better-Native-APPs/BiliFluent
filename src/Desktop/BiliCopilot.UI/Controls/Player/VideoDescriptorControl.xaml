@@ -48,7 +48,7 @@
             </ItemsRepeater>
         </ScrollViewer>
 
-        <!--  轻盈可展开简介（无简介或仅为 "-" 时完全隐藏）  -->
+        <!--  轻盈可展开简介（无简介或仅为 "-" 时保留呼吸空白而不完全塌陷）  -->
         <StackPanel
             x:Name="DescriptionContainer"
             Padding="2,0"
@@ -73,5 +73,10 @@
                 FontSize="12"
                 Visibility="Collapsed" />
         </StackPanel>
+        <Border
+            x:Name="EmptyDescriptionSpacer"
+            Height="14"
+            IsHitTestVisible="False"
+            Visibility="Collapsed" />
     </StackPanel>
 </local:VideoPlayerControlBase>
