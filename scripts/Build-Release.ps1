@@ -89,6 +89,10 @@ try {
         $packed = @(Get-ChildItem $layout -Recurse -File -Filter $name)
         if ($packed.Count -ne 1) { throw "Required x64 asset missing from layout: $name" }
     }
+    $embeddedAppInstaller = Join-Path $layout 'Update.appinstaller'
+    & (Join-Path $PSScriptRoot 'ci/New-AppInstaller.ps1') -Version ([string]$identity.Version) -OutputPath $embeddedAppInstaller `
+        -Name ([string]$identity.Name) -Publisher ([string]$identity.Publisher) -Architecture 'x64'
+    if (-not (Test-Path -LiteralPath $embeddedAppInstaller -PathType Leaf)) { throw 'Embedded Update.appinstaller is missing from layout.' }
     $msix = Join-Path $out ("BiliFluent_$($identity.Version)_x64.msix")
     & (Join-Path $WindowsSdkBin 'makeappx.exe') pack /d $layout /p $msix /h SHA256 1> (Join-Path $out 'makeappx.log') 2>&1
     if ($LASTEXITCODE) { throw "MakeAppx failed ($LASTEXITCODE)." }

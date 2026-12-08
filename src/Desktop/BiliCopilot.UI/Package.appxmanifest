@@ -7,12 +7,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
-  IgnorableNamespaces="uap rescap desktop com">
+  xmlns:uap13="http://schemas.microsoft.com/appx/manifest/uap/windows10/13"
+  IgnorableNamespaces="uap rescap desktop com uap13">
 
   <Identity
     Name="BiliFluent"
     Publisher="CN=BiliFluent"
-    Version="2.2612.1.3" />
+    Version="2.2612.2.0" />
 
   <mp:PhoneIdentity PhoneProductId="db73c7b4-f2cf-4fdc-96e5-a386308a42e9" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
@@ -20,6 +21,9 @@
     <DisplayName>ms-resource:AppName</DisplayName>
     <PublisherDisplayName>BiliFluent</PublisherDisplayName>
     <Logo>Assets\Logo\StoreLogo.png</Logo>
+    <uap13:AutoUpdate>
+      <uap13:AppInstaller File="Update.appinstaller" />
+    </uap13:AutoUpdate>
   </Properties>
 
   <Dependencies>

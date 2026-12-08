@@ -41,7 +41,10 @@ Import-Certificate -FilePath .\payload\BiliFluent.cer -CertStoreLocation Cert:\L
 
 ## 更新与卸载
 
-- **更新**：下载新版本 ZIP，解压后双击运行安装脚本即可平滑升级。
+- **Windows 原生自动更新（自 2.2612.2.0 起）**：
+  - **Windows 11**：安装包已内嵌 Windows 原生 **App Installer（`Update.appinstaller`）** 清单。安装 2.2612.2.0 或更新的正式版后，Windows 会在应用启动时及系统后台静默检查更新、验证签名并自动完成差分升级，无需每次手动下载 ZIP。
+  - **Windows 10 / 外部清单安装**：已在本机信任证书的用户，也可直接从 Release 附件下载并双击 `Update.appinstaller` 完成安装并注册同一自动更新通道。
+- **手动更新**：随时可下载新版本 ZIP，解压后双击运行安装脚本平滑升级。
 - **卸载**：在 Windows「设置 → 应用 → 安装的应用」中找到 BiliFluent 点击「卸载」。如需移除证书，可在计算机证书控制台的「受信任的人」分类中按指纹删除。
 
 ## 排障

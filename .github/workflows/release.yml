@@ -188,10 +188,16 @@ jobs:
           $dir = $zip[0].FullName -replace '\.zip$', ''
           $cer = Join-Path $dir 'payload/BiliFluent.cer'
           if (-not (Test-Path -LiteralPath $cer)) { throw "Certificate not found in delivery: $cer" }
+          $msix = Join-Path (Resolve-Path 'artifacts/release').ProviderPath "BiliFluent_${{ steps.info.outputs.version }}_x64.msix"
+          if (-not (Test-Path -LiteralPath $msix)) { throw "Signed MSIX not found: $msix" }
+          $appInstaller = Join-Path (Resolve-Path 'artifacts/release').ProviderPath 'Update.appinstaller'
+          ./scripts/ci/New-AppInstaller.ps1 -Version '${{ steps.info.outputs.version }}' -Tag '${{ steps.info.outputs.tag }}' -Repository '${{ github.repository }}' -OutputPath $appInstaller
           $sha = (Get-FileHash -LiteralPath (Join-Path $dir 'release-artifacts.json') -Algorithm SHA256).Hash.ToLowerInvariant()
           "zip=$($zip[0].FullName)" >> $env:GITHUB_OUTPUT
           "zipname=$($zip[0].BaseName)" >> $env:GITHUB_OUTPUT
           "cer=$cer" >> $env:GITHUB_OUTPUT
+          "msix=$msix" >> $env:GITHUB_OUTPUT
+          "appinstaller=$appInstaller" >> $env:GITHUB_OUTPUT
           "manifest_sha256=$sha" >> $env:GITHUB_OUTPUT
           Write-Host "Delivery ZIP: $($zip[0].FullName) (manifest SHA-256 $sha)"
 
@@ -213,7 +219,7 @@ jobs:
             Tag            = '${{ steps.info.outputs.tag }}'
             Title          = '${{ steps.info.outputs.title }}'
             Version        = '${{ steps.info.outputs.version }}'
-            Assets         = @('${{ steps.delivery.outputs.zip }}', '${{ steps.delivery.outputs.cer }}')
+            Assets         = @('${{ steps.delivery.outputs.zip }}', '${{ steps.delivery.outputs.cer }}', '${{ steps.delivery.outputs.msix }}', '${{ steps.delivery.outputs.appinstaller }}')
             ManifestSha256 = '${{ steps.delivery.outputs.manifest_sha256 }}'
             Prerelease     = ('${{ steps.info.outputs.prerelease }}' -eq 'true')
           }

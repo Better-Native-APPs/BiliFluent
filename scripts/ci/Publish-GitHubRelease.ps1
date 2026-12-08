@@ -44,15 +44,21 @@ if ($Prerelease) {
 
 $zipName = Split-Path ($Assets | Where-Object { $_ -like '*.zip' } | Select-Object -First 1) -Leaf
 $installGuide = @"
-## 安装方法
+## 安装与自动更新
 
+### 首次安装（或手动更新）
 1. 下载 ``$zipName``，右键 →「全部解压」到一个普通文件夹（不要在压缩包里直接运行）。
 2. 双击 **``安装 BiliFluent.cmd``**，按窗口中的中文提示操作。
    - 首次安装会弹出一次 UAC（管理员）确认，用于把 BiliFluent 的公钥证书加入「受信任的人」；
    - 应用本身以当前用户身份安装，不需要管理员权限。
 3. 安装完成后，在「开始」菜单搜索 **BiliFluent** 启动。
 
-> 若提示“已是最新版本”，说明相同版本号（$Version）已安装。签名证书 ``BiliFluent.cer`` 也单独附在本页，可用于手动核对指纹。
+### Windows 原生自动更新（自 2.2612.2.0 起支持）
+- **Windows 11 用户**：安装本版本后，包内已嵌入 Windows 原生 **App Installer（`Update.appinstaller`）** 更新通道。后续新正式版发布时，Windows 会在应用启动时及系统后台静默检查更新、验证签名并自动完成差分升级，无需每次重新下载 ZIP 解压。
+- **Windows 10 用户 / 已信任证书的老用户**：也可直接下载本页附件中的 **``Update.appinstaller``** 并双击安装，即可接入同样的 Windows 原生自动更新渠道。
+- 签名证书 ``BiliFluent.cer`` 与直链安装包 ``BiliFluent_${Version}_x64.msix`` 均附在本页。
+
+> 若提示“已是最新版本”，说明相同版本号（$Version）已安装。
 "@
 $notesParts += $installGuide
 $notes = ($notesParts | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join "`n`n"

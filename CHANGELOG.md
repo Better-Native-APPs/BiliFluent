@@ -4,6 +4,32 @@
 
 ## [Unreleased]
 
+## [2.2612.2.0] - 2026-12-08
+
+> **从 `2.2612.2.0` 开始，BiliFluent 正式支持 Windows 原生自动更新（MSIX App Installer）！**
+> Windows 11 用户安装本版本后，后续发布新正式版时将由 Windows 系统在启动时与后台静默检查、验证签名并自动完成差分更新，无需再手动下载 ZIP 覆盖安装；Windows 10 用户（以及已信任本机证书的老用户）也可直接双击 Release 附件中的 `Update.appinstaller` 启用同一原生自动更新通道。
+>
+> 本正式版同时包含自 `2.2612.1.0` 以来的全部新特性与底层优化（原 `2.2612.1.1`～`2.2612.1.3` 预发布内容）及空降助手社区节点切换。
+
+### 新增
+- **Windows 原生 MSIX 自动更新（App Installer）**：
+  - 在应用清单声明 `uap13:AutoUpdate` 并于安装包内嵌 `Update.appinstaller`（同时在 GitHub Releases 同步发布直链 `BiliFluent_<version>_x64.msix` 与 `Update.appinstaller`），依托 Windows 原生 App Installer 通道实现启动检查（每 4 小时）、后台静默检查（每 8 小时）与块级差分更新，不引入第三方更新常驻进程。
+- **收藏夹失效视频信息还原**（设置 → 通用，默认开启）：
+  - 结合 Windows 系统临时缓存（`TemporaryFolder`，可由存储感知/磁盘清理回收，也可随“清除缓存”或关闭开关清除）、B 站接口与第三方归档（`biliplus`、`jijidown`）找回已失效收藏视频的原标题、封面、UP 主与简介；还原期间轻量占位，完成后叠加柔和阴影蒙版标识失效状态，支持右键查找/重试、复制 AV 号、复制完整信息、在 BiliPlus 查看与取消收藏。
+- **应用关闭后的系统后台视频动态通知**（设置 → 通用 → 通知设置）：
+  - 基于 Windows App SDK 进程外 COM 后台任务（`TimeTrigger` + 仅联网触发），应用关闭后不常驻进程；默认每 1 小时检查一次（可选 30 分钟 / 1 小时 / 2 小时 / 4 小时），支持省电模式暂停、Windows 通知/后台权限状态查看与直达系统设置、首次静默建基线与退出登录自动注销。
+- **空降助手多节点故障切换、OTA 清单更新与自定义服务器**（设置 → 空降助手 → 联网与隐私）：
+  - 鉴于原 `hanydd/BilibiliSponsorBlock` 公共服务已于 2026-12-04 正式停止维护，默认节点已切换至社区接续项目 `BilibiliSponsorBlock/plugin` 的双 HTTPS 节点（主节点 `https://bsb.prts.cc`、镜像 `https://bsb.mugendaimewtype.com`），并接入上游 `ota/servers.json` 动态清单刷新（24 小时自动检查，支持设置页手动更新）与自定义服务器地址入口；保留旧版持久化配置与 `www.bsbsb.top` / `bsbsb.top` 操作记录兼容。
+
+### 变更
+- 彻底移除 `BiliFluent.WinUIKernel` 中约 1,500 行的历史控件 `ImageExBase` 并清理 4 个不再使用的包引用；番剧模糊封面控件 `BlurCoverImage` 改由 WinUI 3 内置 `Image`、现有图片缓存与 `BlurCanvasEffect` 重写，视觉比例与底部镜像模糊与原版一致并支持虚拟化复用。
+- 收藏夹（视频/合集/番剧）、历史记录与动态空间共 9 个分页主列表统一改用与首页、稍后再看一致的 `IncrementVerticalScrollControl` + `ItemsRepeater`，统一滚轮速度与滑动手感。
+
+### 修复
+- 修复空闲与隐藏状态下的合成线程持续占用问题：`Shimmer` 与 `LoadingWidget` 严格联动可见性，隐藏或卸载时立即停止无限循环动画；`BasicCoverImage` 改为按需延迟创建 `Shimmer` 并在加载完成后关闭动画，大幅降低空闲与滚动时的合成线程开销。
+- 优化动态与列表滚动热路径：合并高频 `ViewChanged` 检查排队，避免相同内容的 `EmoteTextBlock` 重复重建，缓存已看角标文本测量与卡片日期格式化器。
+- 修复设置中“D3D11 适配器”与“Vulkan 设备”未实际传递给播放器的问题：按当前解码后端正确传入 `--d3d11-adapter` / `--vulkan-device`，并与“内置配置切换 → 自动”的显存判定联动，已保存显卡不可用时安全回退自动选择。
+
 ## [2.2612.1.3] - 2026-12-05 （预发布）
 
 > 这是一个测试版，接在预发布版 `2.2612.1.2` 之后，为空降助手补充官方多节点自动故障切换、动态节点清单更新（OTA / 上游快照兜底）与自定义服务器地址，欢迎体验反馈。
