@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$assets = Join-Path $root 'src/Desktop/BiliCopilot.UI/Assets'
+$assets = Join-Path $root 'src/Desktop/BiliFluent.App/Assets'
 $native = Get-Content (Join-Path $root 'scripts/native-assets.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $work = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) 'bilifluent-native'
 
@@ -51,7 +51,7 @@ foreach ($pin in $native.downloads) {
 }
 
 # Visor (AOT helper). Prefer the copy tracked in git; otherwise build it with Native AOT.
-$visorRelative = 'src/Desktop/BiliCopilot.UI/Assets/visor/x64/BiliCopilot.Visor.exe'
+$visorRelative = 'src/Desktop/BiliFluent.App/Assets/visor/x64/BiliCopilot.Visor.exe'
 $visor = Join-Path $root $visorRelative
 Push-Location $root
 try { $tracked = [bool](& git ls-files -- $visorRelative) } finally { Pop-Location }
@@ -59,7 +59,7 @@ if ($tracked -and (Test-Path -LiteralPath $visor)) {
     Write-Host "Using tracked Visor: $visorRelative ($(Get-Sha $visor))"
 } else {
     $publishDir = Join-Path $work 'visor-publish'
-    & dotnet publish (Join-Path $root 'src/Desktop/BiliCopilot.Visor/BiliCopilot.Visor.csproj') -c Release -r win-x64 -p:PublishAot=true -o $publishDir -nologo
+    & dotnet publish (Join-Path $root 'src/Desktop/BiliFluent.Visor/BiliFluent.Visor.csproj') -c Release -r win-x64 -p:PublishAot=true -o $publishDir -nologo
     if ($LASTEXITCODE) { throw "Visor publish failed ($LASTEXITCODE)" }
     $built = Join-Path $publishDir 'BiliCopilot.Visor.exe'
     if (-not (Test-Path -LiteralPath $built)) { throw "Visor publish produced no BiliCopilot.Visor.exe in $publishDir" }

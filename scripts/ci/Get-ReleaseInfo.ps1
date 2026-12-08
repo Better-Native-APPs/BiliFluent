@@ -15,7 +15,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $PSScriptRoot 'ReleaseVersion.ps1')
-if (-not $ManifestPath) { $ManifestPath = Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest' }
+if (-not $ManifestPath) { $ManifestPath = Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest' }
 if (-not $ChangelogPath) { $ChangelogPath = Join-Path $root 'CHANGELOG.md' }
 [xml]$manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8
 $version = [string]$manifest.Package.Identity.Version

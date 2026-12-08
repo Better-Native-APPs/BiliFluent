@@ -5,9 +5,9 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'CompileArtifact.ps1')
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-[xml]$manifest = Get-Content (Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Raw -Encoding UTF8
+[xml]$manifest = Get-Content (Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Raw -Encoding UTF8
 $version = [string]$manifest.Package.Identity.Version
-$identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Version $version
+$identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Version $version
 $sha = 'a' * 40
 $repository = 'example/project'
 $goodRun = [pscustomobject]@{ id = 1001; status = 'completed'; conclusion = 'success'; head_sha = $sha; workflow_id = 9

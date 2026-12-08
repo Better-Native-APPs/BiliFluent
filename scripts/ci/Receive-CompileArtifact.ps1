@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'CompileArtifact.ps1')
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root 'artifacts/compiled' }
-$identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Version $Version
+$identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Version $Version
 $temp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
 $work = Join-Path $temp ('compile-download-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null

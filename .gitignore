@@ -362,15 +362,15 @@ tools/Prompt.txt
 /.nuget-clean/
 /.nuget-http-clean/
 /src/_build/
-/src/Desktop/BiliCopilot.UI/Assets/libmpv/
-/src/Desktop/BiliCopilot.UI/Assets/visor/
+/src/Desktop/BiliFluent.App/Assets/libmpv/
+/src/Desktop/BiliFluent.App/Assets/visor/
 /src/App/Assets/AppCenterSecret.txt
-/src/Desktop/BiliCopilot.UI/Assets/libmpv/libmpv-2.dll
+/src/Desktop/BiliFluent.App/Assets/libmpv/libmpv-2.dll
 
 */.vitepress/cache/
 */.vitepress/dist/
 
 # WheelScrollService built files
-src/Desktop/BiliCopilot.UI/Assets/WheelScrollService.exe
-src/Desktop/BiliCopilot.UI/Assets/WheelScrollService.dll
-src/Desktop/BiliCopilot.UI/Assets/WheelScrollService.runtimeconfig.json
+src/Desktop/BiliFluent.App/Assets/WheelScrollService.exe
+src/Desktop/BiliFluent.App/Assets/WheelScrollService.dll
+src/Desktop/BiliFluent.App/Assets/WheelScrollService.runtimeconfig.json

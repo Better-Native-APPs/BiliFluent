@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $dotnet = Join-Path $env:ProgramFiles 'dotnet\dotnet.exe'
 if (!(Test-Path -LiteralPath $CheckDll)) { throw 'The prepared standalone RelayCheck bundle is missing.' }
-$native = Join-Path $Root 'src\Desktop\BiliCopilot.UI\Assets\libmpv\x64\libmpv-2.dll'
+$native = Join-Path $Root 'src\Desktop\BiliFluent.App\Assets\libmpv\x64\libmpv-2.dll'
 $analysis = Join-Path $PSScriptRoot 'cpu-cost-analyze.ps1'
 $arguments = @($CheckDll, 'cpu-cost-core', "dll=$native", "media=$Media", "out=$Out", "lock=$Lease", "state=$State", "analysis=$analysis", "max-seconds=$MaxSeconds")
 if ($DryRun) { $arguments += 'dry-run=1' }

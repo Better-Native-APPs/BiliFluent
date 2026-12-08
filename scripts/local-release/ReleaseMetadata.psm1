@@ -1,7 +1,7 @@
 Set-StrictMode -Version 2
 
 function Get-ReleasePackageVersion {
-    [xml]$manifest = Get-Content (Join-Path $PSScriptRoot '../../src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Raw -Encoding UTF8
+    [xml]$manifest = Get-Content (Join-Path $PSScriptRoot '../../src/Desktop/BiliFluent.App/Package.appxmanifest') -Raw -Encoding UTF8
     return [string]$manifest.Package.Identity.Version
 }
 

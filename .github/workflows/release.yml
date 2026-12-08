@@ -76,6 +76,9 @@ jobs:
           fetch-depth: 0
           ref: ${{ env.SOURCE_SHA }}
 
+      - name: Test seamless upgrade contract
+        run: ./scripts/ci/Test-UpgradeContract.ps1
+
       - name: Resolve release info
         id: info
         run: ./scripts/ci/Get-ReleaseInfo.ps1
@@ -128,7 +131,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            src/Desktop/BiliCopilot.UI/Assets/libmpv/x64/libmpv-2.dll
+            src/Desktop/BiliFluent.App/Assets/libmpv/x64/libmpv-2.dll
           key: native-${{ hashFiles('scripts/ci/Provision-NativeAssets.ps1', 'scripts/native-assets.json') }}
 
       - name: Provision native assets (libmpv, Visor)

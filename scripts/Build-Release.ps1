@@ -20,7 +20,7 @@ if (-not $WindowsSdkBin) { $WindowsSdkBin = Join-Path ${env:ProgramFiles(x86)} '
 if (-not (Test-Path (Join-Path $WindowsSdkBin 'makeappx.exe'))) { throw 'Windows SDK 10.0.26100.0 x64 tools required; pass -WindowsSdkBin.' }
 $native = Get-Content (Join-Path $PSScriptRoot 'native-assets.json') -Raw | ConvertFrom-Json
 foreach ($file in $native.files.PSObject.Properties) {
-    $path = Join-Path $root ('src/Desktop/BiliCopilot.UI/Assets/' + $file.Name)
+    $path = Join-Path $root ('src/Desktop/BiliFluent.App/Assets/' + $file.Name)
     if (-not (Test-Path $path)) {
         throw "Missing native asset: $($file.Name) ($($file.Value)). Follow scripts/README.md to supply it manually."
     }
@@ -33,7 +33,7 @@ $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
 $env:DOTNET_CLI_UI_LANGUAGE = 'en-US'
 $env:VSLANG = '1033'
 $common = @(
-    (Join-Path $root 'src/Desktop/BiliCopilot.UI/BiliCopilot.UI.csproj'),
+    (Join-Path $root 'src/Desktop/BiliFluent.App/BiliFluent.App.csproj'),
     '/nologo', '/nr:false', '/p:Configuration=Release', '/p:Platform=x64', '/p:RuntimeIdentifier=win-x64',
     ('/p:SolutionDir=' + $root.Replace('\', '/') + '/src/'), ('/p:BuildOutDir=' + $build),
     ('/p:CustomBeforeDirectoryBuildProps=' + (Join-Path $PSScriptRoot 'build-config/release.props')),
@@ -62,7 +62,7 @@ try {
     Invoke-BuildStep 'restore' 'dotnet' (@('msbuild') + $common + @('/t:Restore', '/v:normal'))
     Invoke-BuildStep 'publish' $MSBuildPath ($common + @('/t:Publish', '/p:PublishProfile=win-x64.pubxml', '/v:normal', ('/bl:' + $out + '/publish.binlog')))
     New-Item -ItemType Directory -Path $layout | Out-Null
-    [xml]$recipe = Get-Content (Join-Path $build 'BiliCopilot.UI/bin/BiliCopilot.UI.build.appxrecipe') -Raw
+    [xml]$recipe = Get-Content (Join-Path $build 'BiliFluent.App/bin/BiliFluent.App.build.appxrecipe') -Raw
     $ns = New-Object System.Xml.XmlNamespaceManager($recipe.NameTable)
     $ns.AddNamespace('m', 'http://schemas.microsoft.com/developer/msbuild/2003')
     $files = foreach ($item in $recipe.SelectNodes('//m:AppxPackagedFile|//m:AppXManifest', $ns)) {
@@ -78,7 +78,7 @@ try {
     }
     [xml]$manifest = Get-Content (Join-Path $layout 'AppxManifest.xml') -Raw
     $identity = $manifest.Package.Identity
-    [xml]$sourceManifest = Get-Content (Join-Path $root 'src/Desktop/BiliCopilot.UI/Package.appxmanifest') -Raw
+    [xml]$sourceManifest = Get-Content (Join-Path $root 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Raw
     if ($identity.Name -cne $sourceManifest.Package.Identity.Name -or $identity.Publisher -cne $sourceManifest.Package.Identity.Publisher -or
         $identity.Version -cne $sourceManifest.Package.Identity.Version -or $identity.ProcessorArchitecture -cne 'x64') { throw 'Package identity differs from source.' }
     $ns = New-Object System.Xml.XmlNamespaceManager($manifest.NameTable)
@@ -103,7 +103,7 @@ try {
         if ($LASTEXITCODE) { throw "SignTool failed ($LASTEXITCODE)." }
     }
     # The restored Windows App SDK Runtime NuGet contains Microsoft's signed redistributable MSIX.
-    $assets = Get-Content (Join-Path $build 'BiliCopilot.UI/obj/project.assets.json') -Raw | ConvertFrom-Json
+    $assets = Get-Content (Join-Path $build 'BiliFluent.App/obj/project.assets.json') -Raw | ConvertFrom-Json
     $runtime = @($assets.libraries.PSObject.Properties | Where-Object { $_.Name -like 'Microsoft.WindowsAppSDK.Runtime/*' })
     if ($runtime.Count -ne 1) { throw 'Expected exactly one restored Microsoft.WindowsAppSDK.Runtime package.' }
     $runtimeDirectories = @(foreach ($folder in $assets.packageFolders.PSObject.Properties) {

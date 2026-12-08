@@ -89,7 +89,7 @@ try {
         finally { Pop-Location }
         if ($exit -ne 0) { throw 'RelayCheck Debug build failed; see build.stdout.' }
     }
-    $native = Join-Path $Root 'src\Desktop\BiliCopilot.UI\Assets\libmpv\x64\libmpv-2.dll'
+    $native = Join-Path $Root 'src\Desktop\BiliFluent.App\Assets\libmpv\x64\libmpv-2.dll'
     $cdb = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Debuggers\x64\cdb.exe'
     for ($pass = 1; $pass -le [Math]::Max($Passes,$ControlPasses); $pass++) {
         foreach ($arm in @('baseline','none','warmup','font')) {
