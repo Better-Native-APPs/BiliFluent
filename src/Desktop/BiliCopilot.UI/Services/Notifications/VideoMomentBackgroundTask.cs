@@ -1,13 +1,13 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
 using BiliCopilot.UI.Toolkits;
+using BiliCopilot.UI.Diagnostics;
 using Microsoft.Windows.AppNotifications;
-using Microsoft.Windows.Storage;
 using Richasy.BiliKernel;
 using Richasy.BiliKernel.Bili.Authorization;
 using Richasy.BiliKernel.Bili.Moment;
 using System.Diagnostics;
-using System.Globalization;
+using Serilog;
 using System.Runtime.InteropServices;
 using Windows.ApplicationModel.Background;
 using Windows.System.Power;
@@ -24,7 +24,6 @@ public sealed class VideoMomentBackgroundTask : IBackgroundTask
     public const string ClsidString = "C7A4D8B2-6F31-4E5A-9C12-8D4B7A2E91F0";
     public static readonly Guid Clsid = new(ClsidString);
 
-    private const long MaxLogBytes = 512 * 1024;
     private static readonly TimeSpan TaskRunTimeout = TimeSpan.FromSeconds(22);
 
     public static string PrimaryUiMutexName => $"Local\\BiliFluent.PrimaryUi.{AppChannelIdentity.InstanceKey}";
@@ -111,7 +110,7 @@ public sealed class VideoMomentBackgroundTask : IBackgroundTask
         }
         catch (Exception ex)
         {
-            WriteLog($"run result=error type={ex.GetType().Name} ms={stopwatch.ElapsedMilliseconds}");
+            WriteLog($"run result=error type={ex.GetType().Name} ms={stopwatch.ElapsedMilliseconds}", isError: true);
         }
         finally
         {
@@ -184,22 +183,19 @@ public sealed class VideoMomentBackgroundTask : IBackgroundTask
         }
     }
 
-    private static void WriteLog(string message)
+    private static void WriteLog(string message, bool isError = false)
     {
         try
         {
-            var loggerDir = Path.Combine(ApplicationData.GetDefault().LocalFolder.Path, "Logger");
-            Directory.CreateDirectory(loggerDir);
-            var logPath = Path.Combine(loggerDir, "bg-notify.log");
-            if (File.Exists(logPath) && new FileInfo(logPath).Length > MaxLogBytes)
-            {
-                File.WriteAllText(logPath, string.Empty);
-            }
-
-            var line = string.Create(
-                CultureInfo.InvariantCulture,
-                $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff zzz} [INF] BgNotify | {message}{Environment.NewLine}");
-            File.AppendAllText(logPath, line);
+            AppLogLevelController.RefreshFromSettings();
+            var loggerDir = AppLogLevelController.GetEffectiveLogDirectory();
+            using var logger = new LoggerConfiguration()
+                .MinimumLevel.ControlledBy(AppLogLevelController.LevelSwitch)
+                .WriteTo.File(Path.Combine(loggerDir, "bg-notify-.txt"), rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: 14, retainedFileTimeLimit: TimeSpan.FromDays(7), shared: true)
+                .CreateLogger();
+            if (isError) logger.Error("BgNotify | {Message}", message);
+            else logger.Information("BgNotify | {Message}", message);
         }
         catch
         {

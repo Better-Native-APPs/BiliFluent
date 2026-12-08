@@ -819,4 +819,37 @@
   <data name="NotificationStatusUnknown" xml:space="preserve">
     <value>Could not read Windows background permission status</value>
   </data>
+  <data name="AppLogLevel" xml:space="preserve">
+    <value>Application log level</value>
+  </data>
+  <data name="AppLogLevelDescription" xml:space="preserve">
+    <value>Release builds default to Error; debug builds default to all logs (Debug). Logs use Windows temporary storage and expire automatically. Raise the level anytime to collect details for an Issue. Playback stutter diagnostics or performance sampling enables at least Information-level application logging</value>
+  </data>
+  <data name="Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="LogLevel" xml:space="preserve">
+    <value>MPV log level</value>
+  </data>
+  <data name="LogLevelDescription" xml:space="preserve">
+    <value>Choose the detail level emitted by the MPV player, separately from application logging</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Warn" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Info" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="Verb" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="ImageCache" xml:space="preserve">
+    <value>Temporary cache</value>
+  </data>
+  <data name="ClearCacheTip" xml:space="preserve">
+    <value>Clear temporary images, invalid favorites, articles and unlocked log files. Content will be fetched again when needed; logs currently being written are kept</value>
+  </data>
 </root>

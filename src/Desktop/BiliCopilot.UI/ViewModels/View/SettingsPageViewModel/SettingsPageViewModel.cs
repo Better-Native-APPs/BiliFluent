@@ -1,6 +1,10 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Controls;
+using BiliCopilot.UI.Services;
+using BiliCopilot.UI.Services.Articles;
 using BiliCopilot.UI.Pages;
 using BiliCopilot.UI.Services.Favorites;
 using BiliCopilot.UI.Services.Notifications;
@@ -42,6 +46,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         AppTheme = SettingsToolkit.ReadLocalSetting(SettingNames.AppTheme, ElementTheme.Default);
         CheckTheme();
         LogLevel = SettingsToolkit.ReadLocalSetting(SettingNames.MpvLogLevel, MpvLogLevel.Warn);
+        AppLogLevel = AppLogLevelController.GetSelectedLevel();
         PerformanceSamplingEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.PerformanceSamplingEnabled, false);
         PlaybackStutterDiagnosticsEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, false);
         DisableMpvCurlForDiagnostics = SettingsToolkit.ReadLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, false);
@@ -205,9 +210,14 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             _cacheClearOperations++;
             try
             {
-                var cacheFolder = await Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.CreateFolderAsync("ImageExCache", CreationCollisionOption.OpenIfExists);
-                await cacheFolder.DeleteAsync(StorageDeleteOption.PermanentDelete);
-                this.Get<IInvalidFavoriteRestoreService>().ClearCache();
+                await Task.Run(async () =>
+                {
+                    NativeCoverImageCache.Clear();
+                    this.Get<IInvalidFavoriteRestoreService>().ClearCache();
+                    await ArticleTempCache.Shared.ClearAsync().ConfigureAwait(false);
+                    ManagedTemporaryCache.ClearDirectory(ManagedTemporaryCache.GetDirectory("InvalidFavoriteCache"));
+                    ManagedTemporaryCache.ClearDirectory(AppLogLevelController.GetEffectiveLogDirectory(), unlockedOnly: true);
+                });
             }
             finally
             {
@@ -229,15 +239,11 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
         try
         {
-            var cacheFolder = await Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.CreateFolderAsync("ImageExCache", CreationCollisionOption.OpenIfExists);
-            if (refreshVersion != _cacheSizeRefreshVersion)
-            {
-                return;
-            }
-
-            var cachePath = cacheFolder.Path;
-            var invalidFavoriteService = this.Get<IInvalidFavoriteRestoreService>();
-            var size = await Task.Run(() => ImageCacheSizeCalculator.Calculate(cachePath) + invalidFavoriteService.GetTempCacheSizeBytes());
+            var size = await Task.Run(() =>
+                ManagedTemporaryCache.CalculateSize(NativeCoverImageCache.CacheDirectory)
+                + ManagedTemporaryCache.CalculateSize(ManagedTemporaryCache.GetDirectory("InvalidFavoriteCache"))
+                + ManagedTemporaryCache.CalculateSize(ArticleTempCache.CacheDirectory)
+                + ManagedTemporaryCache.CalculateSize(AppLogLevelController.GetEffectiveLogDirectory(), unlockedOnly: true));
             if (refreshVersion != _cacheSizeRefreshVersion)
             {
                 return;
@@ -246,11 +252,11 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             IsTotalImageCacheClearEnabled = size > 0;
             TotalImageCacheSize = size == 0
                 ? ResourceToolkit.GetLocalizedString(StringNames.NoCache)
-                : size.Bits().Humanize();
+                : size.Bytes().Humanize();
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<SettingsPageViewModel>>().LogError(ex, "计算图片缓存大小失败");
+            this.Get<ILogger<SettingsPageViewModel>>().LogError(ex, "计算临时缓存大小失败");
             if (refreshVersion == _cacheSizeRefreshVersion)
             {
                 // Keep the last displayed total; a failed scan is not an empty cache.
@@ -345,15 +351,24 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     partial void OnLogLevelChanged(MpvLogLevel value)
         => SettingsToolkit.WriteLocalSetting(SettingNames.MpvLogLevel, value);
 
+    partial void OnAppLogLevelChanged(AppLogLevel value)
+    {
+        if (!_isInitialized) return;
+        SettingsToolkit.WriteLocalSetting(SettingNames.AppLogLevel, value);
+        AppLogLevelController.RefreshFromSettings();
+    }
+
     partial void OnPerformanceSamplingEnabledChanged(bool value)
     {
         SettingsToolkit.WriteLocalSetting(SettingNames.PerformanceSamplingEnabled, value);
+        AppLogLevelController.RefreshFromSettings();
         App.Current.RefreshProcessCpuDiagnostics();
     }
 
     partial void OnPlaybackStutterDiagnosticsEnabledChanged(bool value)
     {
         SettingsToolkit.WriteLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, value);
+        AppLogLevelController.RefreshFromSettings();
         App.Current.UpdateProcessCpuStutterDiagnostics(value);
         foreach (var player in this.Get<AppViewModel>().Players)
         {

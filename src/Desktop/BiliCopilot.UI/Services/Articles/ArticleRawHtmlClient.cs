@@ -13,6 +13,7 @@ public sealed class ArticleRawHtmlClient : IDisposable
     private const string BrowserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36 Edg/116.0.1938.69";
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly HttpClient _client;
+    internal ArticleTempCache? Cache { get; private set; }
 
     /// <summary>Creates the app-owned singleton transport with ordinary TLS validation.</summary>
     public ArticleRawHtmlClient() : this(new HttpClientHandler
@@ -21,7 +22,7 @@ public sealed class ArticleRawHtmlClient : IDisposable
         UseDefaultCredentials = false,
         AllowAutoRedirect = false,
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
-    }) { }
+    }) => Cache = ArticleTempCache.Shared;
 
     // Offline fixtures own only their supplied handler; no fallback to a real handler exists here.
     internal ArticleRawHtmlClient(HttpMessageHandler handler)
@@ -35,6 +36,10 @@ public sealed class ArticleRawHtmlClient : IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
         var id = ValidateArticleId(articleId);
+        var cacheKey = "view:" + id;
+        var generation = Cache?.Generation ?? 0;
+        if (Cache is not null && await Cache.ReadAsync(cacheKey, cancellationToken).ConfigureAwait(false) is { } cached)
+            return cached;
         var uri = new Uri("https://api.bilibili.com/x/article/view?id=" + id + "&gaia_source=main_web");
         try
         {
@@ -52,6 +57,11 @@ public sealed class ArticleRawHtmlClient : IDisposable
             var json = await ReadUtf8BodyAsync(response.Content, MaximumBodyBytes,
                 ArticleContentParser.MaximumJsonCharacters, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            if (Cache is not null)
+            {
+                _ = ArticleContentParser.ParseArticleViewJson(json, id, cancellationToken);
+                await Cache.WriteAsync(cacheKey, json, generation, cancellationToken).ConfigureAwait(false);
+            }
             return json;
         }
         catch (HttpRequestException)
@@ -72,6 +82,10 @@ public sealed class ArticleRawHtmlClient : IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
         var id = ValidateArticleId(articleId);
+        var cacheKey = (canonical ? "canonical:" : "native:") + id;
+        var generation = Cache?.Generation ?? 0;
+        if (Cache is not null && await Cache.ReadAsync(cacheKey, cancellationToken).ConfigureAwait(false) is { } cached)
+            return cached;
         var current = new Uri(canonical ? "https://www.bilibili.com/read/cv" + id + "/"
             : "https://www.bilibili.com/read/native/?id=" + id);
         try
@@ -98,6 +112,11 @@ public sealed class ArticleRawHtmlClient : IDisposable
                 var html = await ReadUtf8BodyAsync(response.Content, MaximumBodyBytes,
                     ArticleContentParser.MaximumHtmlCharacters, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
+                if (Cache is not null)
+                {
+                    _ = ArticleContentParser.ParseNativeHtml(html, id, cancellationToken);
+                    await Cache.WriteAsync(cacheKey, html, generation, cancellationToken).ConfigureAwait(false);
+                }
                 return html;
             }
         }

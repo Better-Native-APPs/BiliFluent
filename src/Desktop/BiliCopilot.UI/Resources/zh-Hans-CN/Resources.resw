@@ -1516,7 +1516,7 @@
     <value>你可以在打开的编辑器中编辑配置文件来自定义播放体验，但由于应用使用 libmpv，故而部分配置（比如 OSD）并不会生效。</value>
   </data>
   <data name="ClearCacheTip" xml:space="preserve">
-    <value>清空本地图片缓存后，所有在线图片都会重新从服务端请求并再次缓存</value>
+    <value>清除图片、失效收藏、文章临时缓存和未被占用的日志文件；再次访问时将重新请求所需内容，正在写入的日志会保留</value>
   </data>
   <data name="NoCache" xml:space="preserve">
     <value>没有缓存</value>
@@ -1534,10 +1534,10 @@
     <value>仅单播放窗口时，关闭播放窗口视作关闭应用，点击返回按钮才显示主窗口</value>
   </data>
   <data name="LogLevel" xml:space="preserve">
-    <value>日志级别</value>
+    <value>MPV 日志级别</value>
   </data>
   <data name="LogLevelDescription" xml:space="preserve">
-    <value>选择记录日志的详细程度</value>
+    <value>选择 MPV 播放器输出的日志详细程度，与应用日志级别分别设置</value>
   </data>
   <data name="Warn" xml:space="preserve">
     <value>警告</value>
@@ -1600,7 +1600,7 @@
     <value>最大音量</value>
   </data>
   <data name="ImageCache" xml:space="preserve">
-    <value>图片缓存</value>
+    <value>临时缓存</value>
   </data>
   <data name="AudioChannelLayout" xml:space="preserve">
     <value>声道布局</value>
@@ -2483,5 +2483,14 @@
   </data>
   <data name="NotificationStatusUnknown" xml:space="preserve">
     <value>未能读取系统后台权限状态，可在系统设置中核对</value>
+  </data>
+  <data name="AppLogLevel" xml:space="preserve">
+    <value>应用日志级别</value>
+  </data>
+  <data name="AppLogLevelDescription" xml:space="preserve">
+    <value>正式版默认仅记录错误（Error），调试版默认记录全部（Debug）；日志存于 Windows 临时缓存并自动过期清理，反馈问题时可临时调高以采集详细日志。启用播放卡顿诊断或性能采样时，应用至少记录信息级别日志</value>
+  </data>
+  <data name="Debug" xml:space="preserve">
+    <value>调试</value>
   </data>
 </root>

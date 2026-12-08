@@ -22,6 +22,20 @@
         </community:SettingsExpander.HeaderIcon>
         <community:SettingsExpander.Items>
             <community:SettingsCard
+                x:Name="AppLogLevelCard"
+                Description="{ext:Locale Name=AppLogLevelDescription}"
+                Header="{ext:Locale Name=AppLogLevel}">
+                <ComboBox
+                    x:Name="AppLogLevelComboBox"
+                    MinWidth="120"
+                    SelectionChanged="OnAppLogLevelChanged">
+                    <ComboBoxItem Content="{ext:Locale Name=Error}" />
+                    <ComboBoxItem Content="{ext:Locale Name=Warn}" />
+                    <ComboBoxItem Content="{ext:Locale Name=Info}" />
+                    <ComboBoxItem Content="{ext:Locale Name=Debug}" />
+                </ComboBox>
+            </community:SettingsCard>
+            <community:SettingsCard
                 x:Name="Card"
                 Description="{ext:Locale Name=LogLevelDescription}"
                 Header="{ext:Locale Name=LogLevel}">
