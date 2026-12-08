@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Controls.Core;
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models;
@@ -127,6 +128,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             await Window.DisposeAsync();
         }
 
+        ErrorTelemetryContext.ClearActivePlayback();
         this.Get<AppViewModel>().ReleasePlayer(this);
         _mediaCancellation?.Dispose();
         foreach (var retired in _retiredMediaCancellations) retired.Dispose();
@@ -168,6 +170,14 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         CheckMediaAdmission();
         var previousHistoryResolver = CanUsePlaybackHistory ? _historyResolver : null;
         _snapshot = snapshot;
+        ErrorTelemetryContext.RecordAction(snapshot.Type switch
+        {
+            BiliMediaType.Video => "play:video",
+            BiliMediaType.Pgc => "play:pgc",
+            BiliMediaType.Live => "play:live",
+            _ => "play:media",
+        });
+        SyncTelemetryPlaybackContext();
         NotifyMediaCapabilitiesChanged();
         NotifyLivePropertiesChanged();
         ResetCommandDanmakuMedia();
@@ -356,6 +366,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         if (CanSeek) ProgressChanged?.Invoke(this, 0);
         await LoadSourcesAsync();
         CheckMediaAdmission();
+        SyncTelemetryPlaybackContext();
 
         LoadAudioSelections();
 

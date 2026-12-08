@@ -1,5 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -41,7 +42,10 @@ public sealed partial class PlayerViewModel
     //   - an audio quality is kept for this playback, and keeps the video quality that plays for this playback.
     // So a media that follows a video quality chosen by hand plays that quality with the best audio.
     private Task SelectQualityEntryAsync(SourceItemViewModel source)
-        => SelectSourceAsync(source);
+    {
+        ErrorTelemetryContext.RecordAction("quality:switch");
+        return SelectSourceAsync(source);
+    }
 
     // Marks the entry of the quality list that is in effect. The automatic entry is the one only while both
     // the video and the audio quality are automatic; it is named after what it picked, such as "Auto (1080P)",
@@ -78,6 +82,7 @@ public sealed partial class PlayerViewModel
 
         SelectedSource = Sources.FirstOrDefault(item => item.IsSelected);
         IsQualityAuto = isAuto;
+        SyncTelemetryPlaybackContext();
     }
 
     // The name of the audio quality that plays when it is Dolby or Hi-Res. Null for the standard quality.

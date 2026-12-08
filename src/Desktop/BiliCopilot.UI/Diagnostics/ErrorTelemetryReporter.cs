@@ -2,21 +2,24 @@
 
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
+using Microsoft.Windows.Storage;
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 
 namespace BiliCopilot.UI.Diagnostics;
 
 /// <summary>
 /// Strictly opt-in, privacy-preserving error reporter with local deduplication and session rate capping.
-/// Sends zero bytes unless <see cref="SettingNames.IsErrorTelemetryEnabled"/> is explicitly enabled by the user.
+/// Sends zero bytes unless <see cref="SettingNames.IsErrorTelemetryEnabled"/> is explicitly written and enabled by the user.
 /// </summary>
 internal static class ErrorTelemetryReporter
 {
     internal const string IntakeEndpoint = "https://bilifluent-telemetry.bilifluent.workers.dev/v1/report";
     internal const int MaxReportsPerSession = 5;
 
+    private const string SettingsContainerName = "v1";
     private static readonly ConcurrentDictionary<string, byte> ReportedFingerprints = new(StringComparer.Ordinal);
     private static readonly Lazy<HttpClient> SharedHttpClient = new(() =>
     {
@@ -34,16 +37,21 @@ internal static class ErrorTelemetryReporter
 
     private static int _sentCount;
 
-    internal static bool IsEnabled()
+    internal static TelemetryConsentDecision GetConsentDecision()
     {
-        try
-        {
-            return SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
-        }
-        catch
-        {
-            return false;
-        }
+        var (keyExists, storedValue) = ReadPersistedConsent();
+        return ErrorTelemetryContext.EvaluateConsent(keyExists, storedValue);
+    }
+
+    internal static bool NeedsFirstRunConsent()
+        => GetConsentDecision().ShouldPrompt;
+
+    internal static bool IsEnabled()
+        => GetConsentDecision().IsReportingEnabled;
+
+    internal static void RecordConsentChoice(bool enabled)
+    {
+        SettingsToolkit.WriteLocalSetting(SettingNames.IsErrorTelemetryEnabled, enabled);
     }
 
     internal static (string AppVersion, string BuildChannel, string OsVersion, string Arch) GetEnvironmentDescriptor()
@@ -89,15 +97,18 @@ internal static class ErrorTelemetryReporter
         Func<bool> isEnabledProvider,
         ConcurrentDictionary<string, byte> seenFingerprints,
         ref int sentCounter,
-        int maxPerSession = MaxReportsPerSession)
+        int maxPerSession = MaxReportsPerSession,
+        string? extraDetail = null)
     {
         if (exception is null || !isEnabledProvider())
         {
             return null;
         }
 
+        var includeActiveMediaId = ShouldIncludeActiveMediaId(category);
+        var enrichedContext = ErrorTelemetryContext.BuildContextSnapshot(context, includeActiveMediaId, extraDetail);
         var (appVersion, buildChannel, osVersion, arch) = GetEnvironmentDescriptor();
-        var report = ErrorTelemetrySanitizer.CreateReport(exception, category, appVersion, buildChannel, osVersion, arch, context);
+        var report = ErrorTelemetrySanitizer.CreateReport(exception, category, appVersion, buildChannel, osVersion, arch, enrichedContext);
 
         if (!seenFingerprints.TryAdd(report.Fingerprint, 0))
         {
@@ -118,7 +129,7 @@ internal static class ErrorTelemetryReporter
     /// </summary>
     internal static void TryReportException(string category, Exception? exception, string? context = null)
     {
-        if (exception is null)
+        if (exception is null || exception is OperationCanceledException)
         {
             return;
         }
@@ -132,7 +143,7 @@ internal static class ErrorTelemetryReporter
             }
 
             var (appVersion, _, _, _) = GetEnvironmentDescriptor();
-            _ = Task.Run(() => SendPayloadAsync(payloadJson, appVersion));
+            _ = Task.Run(() => SendPayloadAsync(payloadJson, appVersion, CancellationToken.None));
         }
         catch
         {
@@ -140,7 +151,172 @@ internal static class ErrorTelemetryReporter
         }
     }
 
-    private static async Task SendPayloadAsync(string payloadJson, string appVersion)
+    /// <summary>
+    /// Bounded asynchronous submission for short-lived background tasks so enabled reports can flush before exit.
+    /// Returns immediately with zero allocations when telemetry is disabled.
+    /// </summary>
+    internal static Task TryReportExceptionAsync(
+        string category,
+        Exception? exception,
+        string? context = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (exception is null || exception is OperationCanceledException || !IsEnabled())
+        {
+            return Task.CompletedTask;
+        }
+
+        try
+        {
+            var payloadJson = TryPreparePayload(category, exception, context, static () => true, ReportedFingerprints, ref _sentCount);
+            if (string.IsNullOrEmpty(payloadJson))
+            {
+                return Task.CompletedTask;
+            }
+
+            var (appVersion, _, _, _) = GetEnvironmentDescriptor();
+            return SendBoundedAsync(payloadJson, appVersion, cancellationToken);
+        }
+        catch
+        {
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Reports a genuine terminal playback failure under <c>playback-fatal</c>.
+    /// Ignores user cancellations and transient offline/network errors.
+    /// </summary>
+    internal static void ReportPlaybackFailure(string failureCode, string? technicalDetail = null, Exception? exception = null)
+    {
+        if (exception is not null && IsIgnoredPlaybackException(exception))
+        {
+            return;
+        }
+
+        try
+        {
+            if (!IsEnabled())
+            {
+                return;
+            }
+
+            var effectiveCode = string.IsNullOrWhiteSpace(failureCode) ? "playback-fatal" : failureCode.Trim();
+            var effectiveException = exception ?? new InvalidOperationException(effectiveCode);
+            var payloadJson = TryPreparePayload(
+                "playback-fatal",
+                effectiveException,
+                effectiveCode,
+                static () => true,
+                ReportedFingerprints,
+                ref _sentCount,
+                extraDetail: technicalDetail);
+            if (string.IsNullOrEmpty(payloadJson))
+            {
+                return;
+            }
+
+            var (appVersion, _, _, _) = GetEnvironmentDescriptor();
+            _ = Task.Run(() => SendPayloadAsync(payloadJson, appVersion, CancellationToken.None));
+        }
+        catch
+        {
+            // Telemetry must never disrupt playback or error presentation.
+        }
+    }
+
+    private static bool ShouldIncludeActiveMediaId(string category)
+    {
+        if (string.Equals(category, "playback-fatal", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (string.Equals(category, "background-task", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return ErrorTelemetryContext.IsPlayerCrashContext();
+    }
+
+    private static bool IsIgnoredPlaybackException(Exception exception)
+    {
+        var current = exception;
+        var depth = 0;
+        while (current is not null && depth < 4)
+        {
+            if (current is OperationCanceledException or HttpRequestException or SocketException or TimeoutException)
+            {
+                return true;
+            }
+
+            current = current.InnerException;
+            depth++;
+        }
+
+        return false;
+    }
+
+    private static (bool KeyExists, bool? StoredValue) ReadPersistedConsent()
+    {
+        try
+        {
+            if (GlobalDependencies.Services is not null)
+            {
+                if (!SettingsToolkit.IsSettingKeyExist(SettingNames.IsErrorTelemetryEnabled))
+                {
+                    return (false, null);
+                }
+
+                var value = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
+                return (true, value);
+            }
+        }
+        catch
+        {
+            // Fall through to direct packaged LocalSettings access (e.g. headless background task process).
+        }
+
+        try
+        {
+            var container = ApplicationData.GetDefault().LocalSettings.CreateContainer(
+                SettingsContainerName,
+                ApplicationDataCreateDisposition.Always);
+            var key = SettingNames.IsErrorTelemetryEnabled.ToString();
+            if (container.Values.TryGetValue(key, out var raw))
+            {
+                return raw switch
+                {
+                    bool b => (true, b),
+                    string s when bool.TryParse(s, out var parsed) => (true, parsed),
+                    _ => (true, false),
+                };
+            }
+
+            return (false, null);
+        }
+        catch
+        {
+            return (false, null);
+        }
+    }
+
+    private static async Task SendBoundedAsync(string payloadJson, string appVersion, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromSeconds(3));
+            await SendPayloadAsync(payloadJson, appVersion, cts.Token).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Never propagate telemetry cancellation or network failures.
+        }
+    }
+
+    private static async Task SendPayloadAsync(string payloadJson, string appVersion, CancellationToken cancellationToken)
     {
         try
         {
@@ -149,7 +325,9 @@ internal static class ErrorTelemetryReporter
                 Content = new StringContent(payloadJson, Encoding.UTF8, "application/json"),
             };
             request.Headers.TryAddWithoutValidation("X-BiliFluent-Client", $"BiliFluent/{appVersion}");
-            using var response = await SharedHttpClient.Value.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            using var response = await SharedHttpClient.Value
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch
         {

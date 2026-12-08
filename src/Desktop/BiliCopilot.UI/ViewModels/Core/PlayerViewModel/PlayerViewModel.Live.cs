@@ -1,5 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Live;
 using BiliCopilot.UI.Live.Application;
@@ -186,6 +187,7 @@ public sealed partial class PlayerViewModel
         if (!CanSelectLiveQuality || source is not { IsEnabled: true, IsAuto: false } || !LiveSources.Contains(source))
             return Task.CompletedTask;
         if (Equals(source, SelectedLiveSource)) return Task.CompletedTask;
+        ErrorTelemetryContext.RecordAction("quality:switch");
         LogLiveAction("quality-select");
         RequestedLiveSource = source;
         _snapshot.PreferQuality = source.Data.Quality;
@@ -288,6 +290,7 @@ public sealed partial class PlayerViewModel
             await LiveConnector!.InitializeAsync(_snapshot, resolver, scope.Token);
             room.BindRoom(scope, resolver.RoomId, resolver.Room!);
             PublishLiveSources(resolver);
+            SyncTelemetryPlaybackContext();
             Title = room.Title;
 
             for (var index = 0; index < resolver.CandidateCount; index++)
@@ -428,7 +431,10 @@ public sealed partial class PlayerViewModel
         if (!ReferenceEquals(attempt, _liveAttempt) || IsPlaybackClosing) return;
         LiveLoadState = attempt.State;
         if (attempt.State == LiveMediaLoadState.Failed)
+        {
             ErrorMessage = "Live playback failed. Refresh to resolve a new stream.";
+            ErrorTelemetryReporter.ReportPlaybackFailure("LivePlaybackFailed", "live-attempt-failed");
+        }
         CheckBlackBackgroundVisible();
     }
 
@@ -576,6 +582,7 @@ public sealed partial class PlayerViewModel
         SelectedLiveSource = null;
         RequestedLiveSource = null;
         LiveLoadState = LiveMediaLoadState.Idle;
+        ErrorTelemetryContext.ClearActivePlayback();
         NotifyLivePropertiesChanged();
     }
 
@@ -762,6 +769,7 @@ public sealed partial class PlayerViewModel
                 await Window.DisposeAsync();
             });
         }
+        ErrorTelemetryContext.ClearActivePlayback();
         this.Get<AppViewModel>().ReleasePlayer(this);
         ClearLivePlayerOwners();
         _mediaCancellation?.Dispose();

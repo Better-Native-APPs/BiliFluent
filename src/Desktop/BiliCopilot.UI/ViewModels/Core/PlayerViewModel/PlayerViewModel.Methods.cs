@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models;
@@ -239,6 +240,12 @@ public sealed partial class PlayerViewModel
             {
                 await AwaitInitializationStepAsync(() => Client.SetBuiltInProfileAsync("fast"));
             }
+
+            if (adapterSelection.MatchedAdapterName is { Length: > 0 } matchedGpu)
+            {
+                ErrorTelemetryContext.RecordHardwareSummary(matchedGpu, (int)Math.Min(int.MaxValue, adapter.DedicatedMebibytes));
+            }
+            RecordTelemetryPlaybackConfig(decodeType, configPath, renderProfile.UseFast);
 
             if (logger.IsEnabled(LogLevel.Information))
             {
@@ -492,6 +499,7 @@ public sealed partial class PlayerViewModel
             if (!string.IsNullOrEmpty(errorContent) && (Player.Duration < 1 || e == MpvError.PassthroughFormatUnsupported))
             {
                 ErrorMessage = errorContent;
+                ErrorTelemetryReporter.ReportPlaybackFailure($"MpvError.{e}", $"mpv-error; code={(int)e}");
             }
             else
             {

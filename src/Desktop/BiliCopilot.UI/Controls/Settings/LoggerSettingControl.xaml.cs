@@ -1,10 +1,8 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
-using Richasy.MpvKernel;
 using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Models.Constants;
-using BiliCopilot.UI.Toolkits;
-using Microsoft.UI.Xaml.Media;
+using Richasy.MpvKernel;
 using Windows.Storage;
 using Windows.System;
 
@@ -61,39 +59,5 @@ public sealed partial class LoggerSettingControl : SettingsPageControlBase
                 _ => MpvLogLevel.Error
             };
         }
-    }
-
-    private async void OnPreviewTelemetrySampleClick(object sender, RoutedEventArgs e)
-    {
-        if (XamlRoot is null)
-        {
-            return;
-        }
-
-        var sampleJson = ErrorTelemetryReporter.GetSamplePayloadJson();
-        var content = new ScrollViewer
-        {
-            MaxHeight = 360,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Content = new TextBlock
-            {
-                Text = sampleJson,
-                FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-                FontSize = 12,
-                IsTextSelectionEnabled = true,
-                TextWrapping = TextWrapping.NoWrap,
-            },
-        };
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = ResourceToolkit.GetLocalizedString(StringNames.ErrorTelemetryPreviewTitle),
-            Content = content,
-            CloseButtonText = ResourceToolkit.GetLocalizedString(StringNames.Close),
-            DefaultButton = ContentDialogButton.Close,
-        };
-        _ = await dialog.ShowAsync();
     }
 }
