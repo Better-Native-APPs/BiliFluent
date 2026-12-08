@@ -1,8 +1,8 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Platform.Settings;
 using BiliCopilot.UI.Services;
-using BiliCopilot.UI.Toolkits;
 using Serilog.Core;
 using Serilog.Events;
 
@@ -44,7 +44,7 @@ internal static class AppLogLevelController
     internal static void RefreshFromSettings()
     {
         // Also usable before DI initialization and in the headless background process.
-        var settings = new SettingsToolkit();
+        var settings = new LocalSettingsToolkit();
         Apply(GetSelectedLevel(),
             settings.ReadLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled.ToString(), false)
             || settings.ReadLocalSetting(SettingNames.PerformanceSamplingEnabled.ToString(), false));
@@ -52,7 +52,7 @@ internal static class AppLogLevelController
 
     internal static AppLogLevel GetSelectedLevel()
     {
-        var settings = new SettingsToolkit();
+        var settings = new LocalSettingsToolkit();
         // Do not persist the build default: only an explicit user selection follows across builds.
         return settings.IsSettingKeyExist(SettingNames.AppLogLevel.ToString())
             ? settings.ReadLocalSetting(SettingNames.AppLogLevel.ToString(), DefaultLevel) : DefaultLevel;

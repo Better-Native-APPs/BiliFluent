@@ -2,7 +2,6 @@
 
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Resolvers;
-using BiliCopilot.UI.Toolkits;
 using Microsoft.Extensions.Logging;
 using Richasy.MpvKernel.Player.Models;
 
@@ -27,8 +26,6 @@ public sealed partial class PlayerViewModel
     private volatile bool _adaptiveWindowMinimized;
     private Guid _adaptiveDevicePlayback = Guid.NewGuid();
     private AdaptiveDeviceStability _adaptiveDeviceStability = new();
-    private static readonly object AdaptiveDeviceMemorySync = new();
-    private static AdaptiveDeviceMemory? _adaptiveDeviceMemory;
     private (string Codec, bool Hardware)? _adaptiveDeviceActualDecoder;
 
     private void SetAdaptiveWindowMinimized(bool minimized) => _adaptiveWindowMinimized = minimized;
@@ -51,7 +48,7 @@ public sealed partial class PlayerViewModel
         _adaptiveDeviceVerdict = null;
         _adaptiveDevicePlayback = Guid.NewGuid();
         _adaptiveDeviceStability = new();
-        _adaptiveDeviceActualDecoder = null;
+        deviceMemory.ResetActualDecoder(ref _adaptiveDeviceActualDecoder);
         ResetAdaptiveCaps();
     }
 
@@ -65,7 +62,7 @@ public sealed partial class PlayerViewModel
     partial void PrepareAdaptiveSelection(ref OnDemandSelectionRequest request, bool silent)
     {
         if (!CanSelectOnDemandQuality || OnDemandResolver is not IAdaptiveQualityResolver adaptive || Player is not { } player) return;
-        var preference = SettingsToolkit.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
+        var preference = appSettings.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
         _adaptiveAutomaticIntent = preference == PreferQualityType.Auto && request.Preferences.VideoQuality is not > 0;
         var relayed = _adaptiveAutomaticIntent.Value && player.WillRelayNextOnDemandLoad();
         _adaptiveQuality.SetAutomatic(_adaptiveAutomaticIntent.Value && relayed);
@@ -88,7 +85,7 @@ public sealed partial class PlayerViewModel
             || OnDemandResolver.PlayingSelection is not { } current || OnDemandResolver.CurrentStreams is not { Video: not null } streams
             || Player is not { } player || IsPlaybackClosing) return;
 
-        var preference = SettingsToolkit.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
+        var preference = appSettings.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
         var automatic = preference == PreferQualityType.Auto && (_adaptiveAutomaticIntent ?? current.Preferences.VideoQuality is not > 0);
         _adaptiveQuality.SetAutomatic(automatic && raw.VideoRelay is not null);
         var nodeChanging = (_adaptiveHasLoadedOnce && _failover.IsAwaitingLoad)
@@ -209,7 +206,7 @@ public sealed partial class PlayerViewModel
 
     partial void OnAdaptiveFileLoading(OnDemandSelectionLoad? load)
     {
-        lock (AdaptiveDeviceMemorySync) _adaptiveDeviceActualDecoder = null;
+        deviceMemory.ResetActualDecoder(ref _adaptiveDeviceActualDecoder);
         _adaptiveDeviceWindow.OnDiscontinuity(NetworkNow);
         _adaptiveDeviceStability.Reset();
         if (OnDemandResolver is IAdaptiveQualityResolver adaptive)
@@ -238,51 +235,18 @@ public sealed partial class PlayerViewModel
     partial void DeferSponsorCacheAutomaticSelection(double position, double speed, ref bool switching);
     partial void ResetAdaptiveCaps();
 
-    private AdaptiveDeviceMemory ReadAdaptiveDeviceMemory()
-    {
-        _adaptiveDeviceMemory ??= AdaptiveDeviceMemory.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.AdaptiveDeviceCapMemory, ""));
-        var changed = _adaptiveDeviceMemory.SyncSettings((int)SettingsToolkit.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto),
-            (int)SettingsToolkit.ReadLocalSetting(SettingNames.MpvBuiltInProfile, MpvBuiltInProfile.Auto), LogAdaptiveDeviceMemory);
-        changed |= _adaptiveDeviceMemory.Expire(DateTimeOffset.UtcNow, LogAdaptiveDeviceMemory);
-        if (changed) SaveAdaptiveDeviceMemory();
-        return _adaptiveDeviceMemory;
-    }
-
-    private static void SaveAdaptiveDeviceMemory()
-        => SettingsToolkit.WriteLocalSetting(SettingNames.AdaptiveDeviceCapMemory, _adaptiveDeviceMemory!.Serialize());
-
-    private void LogAdaptiveDeviceMemory(AdaptiveDeviceMemoryEvent item)
-        => AdaptiveQualityDiagnostics.LogDeviceMemory(logger, item);
-
     private void ObserveAdaptiveDeviceDecoder(AdaptiveDeviceReading reading, string codecText)
     {
         if (string.IsNullOrEmpty(reading.HardwareDecoder)) return;
         var codec = AdaptiveQualitySelection.NormalizeCodec(codecText);
-        lock (AdaptiveDeviceMemorySync)
-        {
-            var memory = ReadAdaptiveDeviceMemory();
-            _adaptiveDeviceActualDecoder = (codec, reading.HardwareDecoder != "no");
-            if (memory.ObserveDecoder(codec, reading.HardwareDecoder != "no")) SaveAdaptiveDeviceMemory();
-        }
+        deviceMemory.ObserveDecoder(codec, reading.HardwareDecoder != "no", ref _adaptiveDeviceActualDecoder);
     }
 
     private AdaptiveQualityDeviceCap ReadAdaptiveDeviceCap(IReadOnlyList<AdaptiveQualityCandidate> candidates, double speed)
     {
-        lock (AdaptiveDeviceMemorySync)
-        {
-            var memory = ReadAdaptiveDeviceMemory();
-            var software = SettingsToolkit.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto) == PreferDecodeType.Software;
-            double Read(string codec)
-            {
-                var hardware = _adaptiveDeviceActualDecoder is { } actual && actual.Codec == codec
-                    ? actual.Hardware : software ? false : memory.LastDecoder(codec);
-                return hardware is { } hw ? memory.Read(codec, hw, DateTimeOffset.UtcNow, LogAdaptiveDeviceMemory) * 0.9 : 0;
-            }
-            var cap = new AdaptiveQualityDeviceCap(_adaptiveQuality.DeviceMaximumPixelRate, speed,
-                AvcMaximum: Read("avc"), HevcMaximum: Read("hevc"), Av1Maximum: Read("av1"));
-            return cap with { Quality = cap.IsLimited ? candidates.Where(candidate => candidate.IsEligible && cap.Allows(candidate))
-                .OrderByDescending(candidate => candidate.PixelRate).ThenByDescending(candidate => candidate.Quality).FirstOrDefault()?.Quality : null };
-        }
+        var cap = deviceMemory.ReadCap(ref _adaptiveDeviceActualDecoder, _adaptiveQuality.DeviceMaximumPixelRate, speed);
+        return cap with { Quality = cap.IsLimited ? candidates.Where(candidate => candidate.IsEligible && cap.Allows(candidate))
+            .OrderByDescending(candidate => candidate.PixelRate).ThenByDescending(candidate => candidate.Quality).FirstOrDefault()?.Quality : null };
     }
 
     private void ObserveAdaptiveDeviceMemory(TimeSpan now, NetworkSample raw, AdaptiveDeviceSample sample, AdaptiveDeviceWindowResult? window,
@@ -301,24 +265,11 @@ public sealed partial class PlayerViewModel
             _adaptiveDeviceStability.Reset();
             return;
         }
-        lock (AdaptiveDeviceMemorySync)
-        {
-            var memory = ReadAdaptiveDeviceMemory();
-            var hw = hardware != "no";
-            var overloaded = window?.Verdict == AdaptiveDeviceVerdict.Overloaded;
-            var rate = current.Pixels * fps.Value;
-            if (overloaded && automatic)
-            {
-                memory.Overloaded(current.Codec, hw, rate, _adaptiveDevicePlayback, DateTimeOffset.UtcNow, LogAdaptiveDeviceMemory);
-                SaveAdaptiveDeviceMemory();
-            }
-            var remembered = memory.Read(current.Codec, hw, DateTimeOffset.UtcNow, LogAdaptiveDeviceMemory);
-            var valid = sample.OnDemand && sample.Playing && !sample.Paused && !sample.Seeking && !sample.PausedForCache
-                && !sample.Switching && !sample.Reloading && !sample.Minimized && sample.CacheSeconds >= 5
-                && raw.DeviceReading.FrameDrops is >= 0 && raw.DeviceReading.Avsync is { } sync && double.IsFinite(sync);
-            if (_adaptiveDeviceStability.OnSample(now, current.Codec, hw, rate * sample.Speed, remembered, valid, overloaded, sample.Speed)
-                && memory.Clear(current.Codec, hw, LogAdaptiveDeviceMemory)) SaveAdaptiveDeviceMemory();
-        }
+        var valid = sample.OnDemand && sample.Playing && !sample.Paused && !sample.Seeking && !sample.PausedForCache
+            && !sample.Switching && !sample.Reloading && !sample.Minimized && sample.CacheSeconds >= 5
+            && raw.DeviceReading.FrameDrops is >= 0 && raw.DeviceReading.Avsync is { } sync && double.IsFinite(sync);
+        deviceMemory.ObserveSample(now, current.Codec, hardware != "no", current.Pixels * fps.Value, _adaptiveDevicePlayback,
+            sample.Speed, valid, window?.Verdict == AdaptiveDeviceVerdict.Overloaded, automatic, _adaptiveDeviceStability);
     }
 
     private readonly record struct AdaptiveNodeMark(int Quality, string? VideoNode, string? AudioNode);
