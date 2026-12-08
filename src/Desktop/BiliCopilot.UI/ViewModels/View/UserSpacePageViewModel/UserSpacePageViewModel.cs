@@ -46,6 +46,41 @@ public sealed partial class UserSpacePageViewModel : ViewModelBase
         if (generation == _generation) Initialized?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand]
+    private async Task InitializeWithRequestAsync(UserSpaceNavigationRequest request)
+    {
+        UserSpaceService.Id(request.Profile.Id);
+        Reset(request.Profile);
+        SelectedTab = request.InitialTab;
+        var generation = _generation;
+        await LoadMoreAsync();
+        if (generation != _generation)
+        {
+            return;
+        }
+
+        if (request.InitialTab == UserSpaceTab.Collections && request.InitialCollection is { } target)
+        {
+            var matched = Collections.FirstOrDefault(item =>
+                string.Equals(item.Data.Id, target.Id, StringComparison.Ordinal)
+                && item.Data.Kind == target.Kind);
+            if (matched is null)
+            {
+                matched = new UserSpaceCollectionViewModel(target);
+                Collections.Insert(0, matched);
+                _seen.Add($"{target.Kind}:{target.Id}");
+                if (State is UserSpaceLoadState.Empty or UserSpaceLoadState.Idle)
+                {
+                    State = UserSpaceLoadState.Ready;
+                }
+            }
+
+            SelectCollection(matched);
+        }
+
+        if (generation == _generation) Initialized?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Preserves direct Reset()/Reset(profile) and ResetCommand entry points; never starts a request.</summary>
     [RelayCommand]
     public void Reset(UserProfile? profile = null)

@@ -1026,4 +1026,13 @@
   <data name="ErrorTelemetryPreviewTitle" xml:space="preserve">
     <value>Sample Anonymous Error Report</value>
   </data>
+  <data name="ClearCompletedViewLater" xml:space="preserve">
+    <value>Clear watched</value>
+  </data>
+  <data name="ClearInvalidViewLater" xml:space="preserve">
+    <value>Clear invalid videos</value>
+  </data>
+  <data name="ClearAllViewLater" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
 </root>

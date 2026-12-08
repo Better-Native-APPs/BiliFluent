@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Services.UserSpace;
 using BiliCopilot.UI.ViewModels.View;
 using Richasy.BiliKernel.Models.User;
 using Richasy.WinUIKernel.Share.Base;
@@ -18,7 +19,12 @@ public sealed partial class UserSpacePage : UserSpacePageBase, IParameterPage
 
     public void SetParameter(object? parameter)
     {
-        if (parameter is UserProfile profile)
+        if (parameter is UserSpaceNavigationRequest request)
+        {
+            ProfileHeader.SetProfile(request.Profile);
+            ViewModel.InitializeWithRequestCommand.Execute(request);
+        }
+        else if (parameter is UserProfile profile)
         {
             // 头部资料卡独立拉取用户卡片，不经过 ViewModel 的请求队列，避免覆盖列表加载/空态/错误态.
             ProfileHeader.SetProfile(profile);

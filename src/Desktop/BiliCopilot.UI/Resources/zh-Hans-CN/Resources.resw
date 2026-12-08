@@ -2643,4 +2643,13 @@
   <data name="ErrorTelemetryPreviewTitle" xml:space="preserve">
     <value>匿名错误报告字段示例</value>
   </data>
+  <data name="ClearCompletedViewLater" xml:space="preserve">
+    <value>清除已看完</value>
+  </data>
+  <data name="ClearInvalidViewLater" xml:space="preserve">
+    <value>清除失效视频</value>
+  </data>
+  <data name="ClearAllViewLater" xml:space="preserve">
+    <value>清空全部</value>
+  </data>
 </root>

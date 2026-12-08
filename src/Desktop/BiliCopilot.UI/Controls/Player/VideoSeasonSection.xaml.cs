@@ -5,17 +5,15 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Automation;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.WinUIKernel.Share.Base;
-using Windows.System;
 
 namespace BiliCopilot.UI.Controls.Player;
 
 /// <summary>
-/// 视频播放器合集部分（常驻展开圆角面板 + 可点击合集标题与悬浮简介 + 紧凑单行选集列表）.
+/// 视频播放器合集部分（常驻展开圆角面板 + 应用内跳转合集页与悬浮简介 + 紧凑单行选集列表）.
 /// </summary>
 public sealed partial class VideoSeasonSection : VideoSeasonSectionBase
 {
     private const double CompactRowHeight = 38d;
-    private Uri? _collectionUri;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VideoSeasonSection"/> class.
@@ -48,15 +46,15 @@ public sealed partial class VideoSeasonSection : VideoSeasonSectionBase
         await CheckSelectedItemAsync();
     }
 
-    private async void OnCollectionHeaderClick(object sender, RoutedEventArgs e)
+    private void OnCollectionHeaderClick(object sender, RoutedEventArgs e)
     {
-        if (_collectionUri is not null)
+        var vm = ViewModel;
+        if (vm is null)
         {
-            _ = await Launcher.LaunchUriAsync(_collectionUri);
             return;
         }
 
-        ViewModel?.Page.OpenUserSpaceCommand.Execute(default);
+        vm.Page.OpenCollectionInUserSpace(vm.SelectedSeason, HeaderTitleTextBlock.Text);
     }
 
     private void UpdateHeaderAndSeasonSelector()
@@ -65,7 +63,6 @@ public sealed partial class VideoSeasonSection : VideoSeasonSectionBase
         var season = vm?.SelectedSeason;
         if (vm is null)
         {
-            _collectionUri = null;
             HeaderTitleTextBlock.Text = string.Empty;
             HeaderChevronIcon.Visibility = Visibility.Collapsed;
             SectionSubtitleTextBlock.Text = string.Empty;
@@ -86,16 +83,9 @@ public sealed partial class VideoSeasonSection : VideoSeasonSectionBase
         HeaderTitleTextBlock.Text = displayTitle;
         AutomationProperties.SetName(CollectionHeaderButton, displayTitle);
 
-        if (!string.IsNullOrWhiteSpace(season?.CollectionOwnerId) && !string.IsNullOrWhiteSpace(season.CollectionId))
-        {
-            _collectionUri = new Uri($"https://space.bilibili.com/{season.CollectionOwnerId}/lists/{season.CollectionId}?type=season");
-            HeaderChevronIcon.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            _collectionUri = null;
-            HeaderChevronIcon.Visibility = Visibility.Collapsed;
-        }
+        var canOpenCollection = !string.IsNullOrWhiteSpace(season?.CollectionOwnerId)
+            || !string.IsNullOrWhiteSpace(vm.Page.UpName);
+        HeaderChevronIcon.Visibility = canOpenCollection ? Visibility.Visible : Visibility.Collapsed;
 
         ToolTipService.SetToolTip(CollectionHeaderButton, BuildCollectionToolTip(displayTitle, season));
 

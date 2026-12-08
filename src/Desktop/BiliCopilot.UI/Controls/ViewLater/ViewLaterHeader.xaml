@@ -62,11 +62,10 @@
                     <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=PlayAll}" />
                 </StackPanel>
             </Button>
-            <Button
+            <DropDownButton
                 x:Name="CleanButton"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{ext:Locale Name=ClearViewLater}"
-                Click="OnCleanButtonClick"
                 IsEnabled="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:SymbolIcon
@@ -76,7 +75,34 @@
                         Symbol="DeleteLines" />
                     <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=ClearViewLater}" />
                 </StackPanel>
-            </Button>
+                <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem
+                            Command="{x:Bind ViewModel.ClearCompletedCommand}"
+                            Text="{ext:Locale Name=ClearCompletedViewLater}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="CheckmarkCircle" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            Command="{x:Bind ViewModel.ClearInvalidCommand}"
+                            Text="{ext:Locale Name=ClearInvalidViewLater}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Symbol="EyeOff" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem
+                            Click="OnCleanButtonClick"
+                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                            Text="{ext:Locale Name=ClearAllViewLater}">
+                            <MenuFlyoutItem.Icon>
+                                <ic:SymbolIcon Foreground="{ThemeResource SystemFillColorCriticalBrush}" Symbol="Delete" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
         </StackPanel>
 
         <TeachingTip

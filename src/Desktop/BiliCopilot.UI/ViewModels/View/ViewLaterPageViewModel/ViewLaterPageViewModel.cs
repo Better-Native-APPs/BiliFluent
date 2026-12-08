@@ -171,11 +171,22 @@ public sealed partial class ViewLaterPageViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task ClearAllAsync()
+    private Task ClearAllAsync()
+        => CleanByTypeAsync(Richasy.BiliKernel.Models.ViewLaterCleanType.All);
+
+    [RelayCommand]
+    private Task ClearCompletedAsync()
+        => CleanByTypeAsync(Richasy.BiliKernel.Models.ViewLaterCleanType.Completed);
+
+    [RelayCommand]
+    private Task ClearInvalidAsync()
+        => CleanByTypeAsync(Richasy.BiliKernel.Models.ViewLaterCleanType.Invalid);
+
+    private async Task CleanByTypeAsync(Richasy.BiliKernel.Models.ViewLaterCleanType cleanType)
     {
         try
         {
-            await _service.CleanAsync(Richasy.BiliKernel.Models.ViewLaterCleanType.All);
+            await _service.CleanAsync(cleanType);
             await Task.Delay(500);
             await RefreshAsync();
         }

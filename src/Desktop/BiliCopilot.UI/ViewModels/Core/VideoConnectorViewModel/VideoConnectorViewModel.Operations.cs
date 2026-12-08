@@ -342,6 +342,47 @@ public sealed partial class VideoConnectorViewModel
         this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), profile);
     }
 
+    internal void OpenCollectionInUserSpace(Richasy.BiliKernel.Models.Media.VideoSeason? season, string? displayTitle)
+    {
+        var ownerProfile = _view?.Information.Publisher?.User;
+        var ownerId = !string.IsNullOrWhiteSpace(season?.CollectionOwnerId)
+            ? season.CollectionOwnerId
+            : ownerProfile?.Id;
+        if (string.IsNullOrWhiteSpace(ownerId))
+        {
+            if (ownerProfile is not null)
+            {
+                this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), ownerProfile);
+            }
+
+            return;
+        }
+
+        var profile = ownerProfile is not null && string.Equals(ownerProfile.Id, ownerId, StringComparison.Ordinal)
+            ? ownerProfile
+            : new UserProfile(ownerId, UpName ?? string.Empty, default);
+
+        Services.UserSpace.UserSpaceCollection? targetCollection = null;
+        if (!string.IsNullOrWhiteSpace(season?.CollectionId))
+        {
+            Uri.TryCreate(season.CollectionCover, UriKind.Absolute, out var coverUri);
+            var totalCount = season.TotalEpisodeCount > 0 ? (long?)season.TotalEpisodeCount : season.Videos?.Count;
+            targetCollection = new Services.UserSpace.UserSpaceCollection(
+                Services.UserSpace.UserCollectionKind.Season,
+                season.CollectionId,
+                ownerId,
+                string.IsNullOrWhiteSpace(displayTitle) ? season.CollectionTitle : displayTitle,
+                coverUri,
+                totalCount);
+        }
+
+        var request = new Services.UserSpace.UserSpaceNavigationRequest(
+            profile,
+            Services.UserSpace.UserSpaceTab.Collections,
+            targetCollection);
+        this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), request);
+    }
+
     [RelayCommand]
     private void Pin()
     {
