@@ -60,6 +60,7 @@ namespace Richasy.Danmaku.Legacy
             Logger.SetLogger(logger);
 
             _render = new DanmakuRender(canvas, rootGrid);
+            _render.SetRefreshRate(refreshRate);
 
             Windows.System.Threading.ThreadPool.RunAsync(Updater_DoWork).AsTask();
 
@@ -156,10 +157,7 @@ namespace Richasy.Danmaku.Legacy
             _render?.SetNoOverlapSubtitle(value);
         }
 
-        public void SetRefreshRate(int refreshRate)
-        {
-            _render?.SetRefreshRate(refreshRate);
-        }
+        public void SetRefreshRate(int fps) => _render?.SetRefreshRate(fps);
 
         public void ForceSoftwareRenderer(bool value)
         {

@@ -171,9 +171,10 @@ namespace Richasy.Danmaku.Legacy
 
         public void SetRefreshRate(int fps)
         {
-            if (_canvas != null && fps > 0 && fps <= 120)
+            if (_canvas != null)
             {
-                _canvas.TargetElapsedTime = TimeSpan.FromSeconds(1.0 / fps);
+                var clampedFps = Math.Clamp(fps, 24, 480);
+                _canvas.TargetElapsedTime = TimeSpan.FromSeconds(1.0 / clampedFps);
             }
         }
 

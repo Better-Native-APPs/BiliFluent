@@ -67,7 +67,14 @@ public sealed partial class CommandDanmakuPanel : Panel
         _ordered.Clear();
         foreach (var child in Children)
         {
-            if (child is not InteractiveDanmakuCard card) continue;
+            if (child is not InteractiveDanmakuCard card)
+            {
+                child.Measure(host);
+                continue;
+            }
+
+            card.Measure(new Size(area?.CardWidth ?? CommandDanmakuPlacement.CardMaxWidth, double.PositiveInfinity));
+            card.MeasuredHeight = card.DesiredSize.Height;
             var index = _ordered.Count;
             while (index > 0 && _ordered[index - 1].Order > card.Order) index--;
             _ordered.Insert(index, card);
@@ -77,10 +84,6 @@ public sealed partial class CommandDanmakuPanel : Panel
         {
             card.Slot = area is { } usable ? Resolve(card, usable) : null;
             if (card.Slot is { } slot) _occupied.Add(slot);
-
-            // A card with no room is collapsed, not clipped or squeezed; it returns when room does.
-            var visibility = card.Slot.HasValue ? Visibility.Visible : Visibility.Collapsed;
-            if (card.Visibility != visibility) card.Visibility = visibility;
         }
 
         // The layer takes whatever the overlay gives it and never asks for space of its own.
@@ -95,9 +98,20 @@ public sealed partial class CommandDanmakuPanel : Panel
         _lastArrangeSize = finalSize;
         foreach (var child in Children)
         {
-            if (child is not InteractiveDanmakuCard card) continue;
+            if (child is not InteractiveDanmakuCard card)
+            {
+                child.Arrange(new Rect(default, finalSize));
+                continue;
+            }
+
+            // Keep every card measurable even when there is no slot. Visual/input state does not
+            // invalidate measure, unlike toggling Visibility during a DPI-transition layout pass.
+            var hasSlot = card.Slot.HasValue;
+            card.Opacity = hasSlot ? 1 : 0;
+            card.IsHitTestVisible = hasSlot && card.ViewModel?.IsActive == true;
             if (card.Slot is not { } slot)
             {
+                card.Arrange(default);
                 card.ArrangedSlot = null;
                 continue;
             }
@@ -111,31 +125,6 @@ public sealed partial class CommandDanmakuPanel : Panel
     }
 
     private Rect? Resolve(InteractiveDanmakuCard card, CommandDanmakuArea area)
-    {
-        var available = new Size(area.CardWidth, double.PositiveInfinity);
-        if (card.Visibility == Visibility.Visible)
-        {
-            card.Measure(available);
-            card.MeasuredHeight = card.DesiredSize.Height;
-        }
-        else if (card.MeasuredHeight <= 0)
-        {
-            return MeasureShown(card, area, available);
-        }
-
-        var slot = CommandDanmakuPlacement.Place(card.NormalizedX, card.NormalizedY,
+        => CommandDanmakuPlacement.Place(card.NormalizedX, card.NormalizedY,
             new Size(area.CardWidth, card.MeasuredHeight), area, _occupied);
-
-        // The remembered height of a collapsed card can be stale: measure it for real before it returns.
-        return slot.HasValue && card.Visibility != Visibility.Visible ? MeasureShown(card, area, available) : slot;
-    }
-
-    private Rect? MeasureShown(InteractiveDanmakuCard card, CommandDanmakuArea area, Size available)
-    {
-        card.Visibility = Visibility.Visible;
-        card.Measure(available);
-        card.MeasuredHeight = card.DesiredSize.Height;
-        return CommandDanmakuPlacement.Place(card.NormalizedX, card.NormalizedY,
-            new Size(area.CardWidth, card.MeasuredHeight), area, _occupied);
-    }
 }

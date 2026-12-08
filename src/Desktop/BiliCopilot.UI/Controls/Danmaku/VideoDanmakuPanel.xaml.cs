@@ -44,6 +44,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private MpvPlayer? _observedPlayer;
     private AppWindow? _appWindow;
     private XamlRoot? _observedRoot;
+    private int _displayRefreshRate;
 
     public VideoDanmakuPanel() => InitializeComponent();
 
@@ -76,7 +77,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _rendererType = type;
         if (type == DanmakuRendererType.Win2D && _danmakuMaster == null)
         {
-            _danmakuMaster = new DanmakuFrostMaster(RootGrid);
+            _displayRefreshRate = GetDisplayRefreshRate();
+            _danmakuMaster = new DanmakuFrostMaster(RootGrid, _displayRefreshRate);
             _canvas = RootGrid.Children.OfType<CanvasAnimatedControl>().FirstOrDefault();
         }
         else if (type == DanmakuRendererType.Mpv && _mpvRenderer is null)
@@ -474,6 +476,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         }
         if (_observedPlayer is not null) _observedPlayer.PropertyChanged += OnObservedPlayerPropertyChanged;
         _appWindow = _playerViewModel?.Window?.GetWindow();
+        if (_appWindow is null && XamlRoot?.ContentIslandEnvironment is { } environment)
+            _appWindow = AppWindow.GetFromWindowId(environment.AppWindowId);
         if (_appWindow is not null) _appWindow.Changed += OnAppWindowChanged;
         _observedRoot = XamlRoot;
         if (_observedRoot is not null) _observedRoot.Changed += OnXamlRootChanged;
@@ -484,6 +488,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         }
 
         AttachHover();
+        UpdateDisplayRefreshRate();
     }
 
     private void DetachPlaybackHost()
@@ -553,10 +558,33 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     }
 
     private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
-        => OnHostVisibilityChanged();
+    {
+        if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange)
+            UpdateDisplayRefreshRate();
+        OnHostVisibilityChanged();
+    }
 
     private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
-        => OnHostVisibilityChanged();
+    {
+        UpdateDisplayRefreshRate();
+        OnHostVisibilityChanged();
+    }
+
+    private int GetDisplayRefreshRate()
+    {
+        var windowId = _appWindow?.Id ?? XamlRoot?.ContentIslandEnvironment?.AppWindowId;
+        var hwnd = windowId is { } id ? Win32Interop.GetWindowFromWindowId(id) : 0;
+        return DisplayRefreshRateHelper.GetRefreshRate(hwnd);
+    }
+
+    private void UpdateDisplayRefreshRate()
+    {
+        if (_danmakuMaster is null) return;
+        var hz = GetDisplayRefreshRate();
+        if (hz == _displayRefreshRate) return;
+        _danmakuMaster.SetRefreshRate(hz);
+        _displayRefreshRate = hz;
+    }
 
     private void OnHostVisibilityChanged()
     {
