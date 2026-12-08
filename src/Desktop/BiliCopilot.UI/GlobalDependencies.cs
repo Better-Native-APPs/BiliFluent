@@ -3,6 +3,8 @@
 using BiliCopilot.UI.Extensions;
 using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Features.Articles;
+using BiliCopilot.UI.Features.Playback;
+using BiliCopilot.UI.Platform.Settings;
 using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
@@ -102,6 +104,7 @@ internal static class GlobalDependencies
             .AddTransient<PgcMediaSourceResolver>()
             .AddTransient<PgcMediaHistoryResolver>()
             .AddTransient<LiveMediaSourceResolver>()
+            .AddSingleton<AdaptiveDeviceMemoryCoordinator>()
             .AddTransient<PlayerViewModel>()
             .AddTransient<DanmakuSendViewModel>()
             .AddNotificationViewModel()
@@ -125,7 +128,8 @@ internal static class GlobalDependencies
 
     public static IServiceCollection AddShareToolkits(this IServiceCollection services)
         => services.AddSingleton<IAppToolkit, AppToolkit>()
-            .AddSingleton<ISettingsToolkit, SettingsToolkit>()
+            .AddSingleton<ISettingsToolkit, LocalSettingsToolkit>()
+            .AddSingleton<IAppSettingsService, AppSettingsService>()
             .AddSingleton<IFileToolkit, FileToolkit>()
             .AddSingleton<IResourceToolkit, ResourceToolkit>();
 

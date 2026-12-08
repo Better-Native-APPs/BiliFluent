@@ -3,7 +3,6 @@ using BiliCopilot.UI.SponsorBlock.Models;
 using BiliCopilot.UI.SponsorBlock.Playback;
 using BiliCopilot.UI.SponsorBlock.Rules;
 using BiliCopilot.UI.SponsorBlock.Storage;
-using BiliCopilot.UI.Toolkits;
 using Richasy.BiliKernel.Models.Media;
 using System.Diagnostics;
 using System.Globalization;
@@ -303,8 +302,8 @@ public sealed partial class PlayerViewModel
                 IsSpeedChanging = true;
                 LastSpeedChangingTime = DateTimeOffset.Now;
                 var confirmed = await controller.SetPersistentRateAsync(ticket, speed);
-                if (IsCurrentPlayback(version) && SettingsToolkit.ReadLocalSetting(SettingNames.IsPlayerSpeedShare, true))
-                    SettingsToolkit.WriteLocalSetting(SettingNames.PlayerSpeed, confirmed);
+                if (IsCurrentPlayback(version) && appSettings.ReadLocalSetting(SettingNames.IsPlayerSpeedShare, true))
+                    appSettings.WriteLocalSetting(SettingNames.PlayerSpeed, confirmed);
             }
             finally { controller.AbandonIntent(ticket); }
         }

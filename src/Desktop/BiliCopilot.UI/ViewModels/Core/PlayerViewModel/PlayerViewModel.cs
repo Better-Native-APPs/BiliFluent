@@ -2,10 +2,12 @@
 
 using BiliCopilot.UI.Controls.Core;
 using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Platform.Settings;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
 using Microsoft.Extensions.Logging;
@@ -20,7 +22,8 @@ namespace BiliCopilot.UI.ViewModels.Core;
 /// <summary>
 /// 播放器视图模型.
 /// </summary>
-public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<PlayerViewModel> logger) : ViewModelBase, IAsyncDisposable
+public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<PlayerViewModel> logger,
+    IAppSettingsService appSettings, AdaptiveDeviceMemoryCoordinator deviceMemory) : ViewModelBase, IAsyncDisposable
 {
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
