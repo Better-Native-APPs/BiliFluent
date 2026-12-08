@@ -26,14 +26,14 @@ public readonly record struct SponsorOtaRefreshResult(
 /// </summary>
 public sealed class SponsorServerRegistry
 {
-    public const string DefaultPrimaryUrl = "https://bsbsb.top/";
+    public const string DefaultPrimaryUrl = "https://bsb.prts.cc/";
+    public const string OfficialMirrorUrl = "https://bsb.mugendaimewtype.com/";
     public const string LegacyPrimaryUrl = "https://www.bsbsb.top/";
-    public const string OfficialAliasUrl = "https://bsbsb.cc/";
-    public const string OfficialHttpMirrorUrl = "http://103.236.70.57:9876/";
+    public const string LegacyBarePrimaryUrl = "https://bsbsb.top/";
     public static readonly Uri UpstreamOtaFallbackUri =
-        new("https://cdn.jsdelivr.net/gh/hanydd/BilibiliSponsorBlock@master/ota/servers.json");
+        new("https://cdn.jsdelivr.net/gh/BilibiliSponsorBlock/plugin@master/ota/servers.json");
 
-    public const int BuiltInVersion = 1;
+    public const int BuiltInVersion = 2;
     public const int MaxCustomAddressLength = 256;
     private const int MaxOtaNodes = 16;
     private const int MaxOtaPayloadBytes = 64 * 1024;
@@ -45,8 +45,7 @@ public sealed class SponsorServerRegistry
     public static ImmutableArray<SponsorServerNode> BuiltInNodes { get; } =
     [
         new("official-primary", new Uri(DefaultPrimaryUrl), "primary"),
-        new("official-alias", new Uri(OfficialAliasUrl), "alias"),
-        new("official-mirror", new Uri(OfficialHttpMirrorUrl), "mirror"),
+        new("official-mirror", new Uri(OfficialMirrorUrl), "mirror"),
     ];
 
     public static SponsorServerRegistry Shared { get; } = new(TimeProvider.System, ResolveDefaultCachePath());
@@ -151,6 +150,7 @@ public sealed class SponsorServerRegistry
         }
 
         if (string.Equals(raw, LegacyPrimaryUrl, StringComparison.Ordinal)
+            || string.Equals(raw, LegacyBarePrimaryUrl, StringComparison.Ordinal)
             || string.Equals(raw, DefaultPrimaryUrl, StringComparison.Ordinal))
         {
             return true;
@@ -402,7 +402,7 @@ public sealed class SponsorServerRegistry
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-                _ = await RefreshFromOtaAsync(httpClient, allowFallbackSnapshot: allHttpsFailed, isManual: false, cts.Token)
+                _ = await RefreshFromOtaAsync(httpClient, allowFallbackSnapshot: true, isManual: false, cts.Token)
                     .ConfigureAwait(false);
             }
             catch
@@ -500,13 +500,13 @@ public sealed class SponsorServerRegistry
         var snap = CurrentSnapshot;
         var httpsHosts = snap.Nodes.Where(n => n.IsHttps).Select(n => n.Address.Authority).ToArray();
         var httpHosts = snap.Nodes.Where(n => !n.IsHttps).Select(n => n.Address.Authority).ToArray();
-        var chain = httpsHosts.Length > 0 ? string.Join(" → ", httpsHosts) : "bsbsb.top";
+        var chain = httpsHosts.Length > 0 ? string.Join(" → ", httpsHosts) : "bsb.prts.cc";
         if (allowHttpMirrorFallback && httpHosts.Length > 0)
         {
             chain += " → " + string.Join(" / ", httpHosts) + "（仅只读兜底）";
         }
 
-        return $"自动（官方清单 v{snap.Version}：{chain}）";
+        return $"自动（社区清单 v{snap.Version}：{chain}）";
     }
 
     private static async Task<byte[]?> TryFetchOtaBytesAsync(HttpClient http, Uri uri, CancellationToken token)

@@ -229,9 +229,9 @@
                             OffContent="关"
                             OnContent="开" />
                     </community:SettingsCard>
-                    <community:SettingsCard Description="当官方 HTTPS 节点全部不可用时，允许回退到官方明文 HTTP 镜像（103.236.70.57:9876）只读获取片段；投票、提交等写入操作绝不走明文镜像。" Header="允许只读回退官方 HTTP 镜像">
+                    <community:SettingsCard Description="当内置 HTTPS 节点全部不可用且远程清单包含明文 HTTP 镜像时，允许回退到 HTTP 镜像只读获取片段；投票、提交等写入操作绝不走明文镜像。" Header="允许只读回退 HTTP 镜像">
                         <ToggleSwitch
-                            AutomationProperties.Name="允许只读回退官方 HTTP 镜像"
+                            AutomationProperties.Name="允许只读回退 HTTP 镜像"
                             IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}"
                             IsOn="{x:Bind ViewModel.AllowHttpMirrorFallback, Mode=TwoWay}"
                             OffContent="关"
@@ -240,7 +240,7 @@
                     <community:SettingsCard
                         HorizontalContentAlignment="Stretch"
                         ContentAlignment="Vertical"
-                        Description="留空即自动使用官方节点并按需故障切换；如需使用自建或第三方镜像，可填写完整 http:// 或 https:// 地址。"
+                        Description="留空即自动使用社区接续节点（BilibiliSponsorBlock/plugin）并按需故障切换；如需使用自建或第三方镜像，可填写完整 http:// 或 https:// 地址。"
                         Header="自定义服务器地址">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -253,7 +253,7 @@
                                 IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}"
                                 IsSpellCheckEnabled="False"
                                 MaxLength="256"
-                                PlaceholderText="默认自动（https://bsbsb.top）"
+                                PlaceholderText="默认自动（https://bsb.prts.cc）"
                                 Text="{x:Bind ViewModel.CustomServerAddressInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <Button
                                 Grid.Column="1"
