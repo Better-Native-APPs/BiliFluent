@@ -245,6 +245,9 @@ public sealed partial class SettingsPageViewModel
     public partial bool PerformanceSamplingEnabled { get; set; }
 
     [ObservableProperty]
+    public partial bool IsErrorTelemetryEnabled { get; set; }
+
+    [ObservableProperty]
     public partial bool PlaybackStutterDiagnosticsEnabled { get; set; }
 
     [ObservableProperty]

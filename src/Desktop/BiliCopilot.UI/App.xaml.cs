@@ -252,9 +252,14 @@ public partial class App : Application
             this.Get<ILogger<App>>().LogError(
                 "WinUI layout failure: HResult=0x{HResult:X8}, MeasureOverride={MeasureFailure}. Resetting the selected page and restarting.",
                 e.Exception.HResult, isMeasureFailure);
+            Diagnostics.ErrorTelemetryReporter.TryReportException("xaml-layout-cycle", e.Exception, isMeasureFailure ? "measure-override" : "layout-cycle");
             TraceExitReason("layout-cycle-restart");
             SettingsToolkit.DeleteLocalSetting(Models.Constants.SettingNames.LastSelectedFeaturePage);
             this.Get<AppViewModel>().RestartCommand.Execute(default);
+        }
+        else
+        {
+            Diagnostics.ErrorTelemetryReporter.TryReportException("unhandled-exception", e.Exception, "xaml-unhandled");
         }
     }
 

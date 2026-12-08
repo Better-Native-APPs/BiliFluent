@@ -159,4 +159,5 @@ public enum SettingNames
     BackgroundNotificationIntervalMinutes = 153,
     PauseBackgroundNotificationOnBatterySaver = 154,
     AppLogLevel = 155,
+    IsErrorTelemetryEnabled = 156,
 }

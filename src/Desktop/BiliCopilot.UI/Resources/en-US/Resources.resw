@@ -1014,4 +1014,16 @@
   <data name="AppAutoUpdateCheckFailed" xml:space="preserve">
     <value>Unable to check for updates right now</value>
   </data>
+  <data name="ErrorTelemetry" xml:space="preserve">
+    <value>Anonymous error reporting</value>
+  </data>
+  <data name="ErrorTelemetryDescription" xml:space="preserve">
+    <value>Off by default. When enabled, sends only sanitized version, OS info, and exception summaries on crashes—never accounts, cookies, watch history, or local paths</value>
+  </data>
+  <data name="ErrorTelemetryPreviewButton" xml:space="preserve">
+    <value>Preview sample</value>
+  </data>
+  <data name="ErrorTelemetryPreviewTitle" xml:space="preserve">
+    <value>Sample Anonymous Error Report</value>
+  </data>
 </root>

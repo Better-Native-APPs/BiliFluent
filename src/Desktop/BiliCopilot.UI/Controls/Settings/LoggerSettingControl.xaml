@@ -67,6 +67,20 @@
                 Visibility="{x:Bind ViewModel.PlaybackStutterDiagnosticsEnabled, Mode=OneWay}">
                 <ToggleSwitch IsOn="{x:Bind ViewModel.UseDisplaySyncForDiagnostics, Mode=TwoWay}" />
             </community:SettingsCard>
+            <community:SettingsCard
+                Description="{ext:Locale Name=ErrorTelemetryDescription}"
+                Header="{ext:Locale Name=ErrorTelemetry}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button
+                        VerticalAlignment="Center"
+                        Click="OnPreviewTelemetrySampleClick"
+                        Content="{ext:Locale Name=ErrorTelemetryPreviewButton}"
+                        Style="{StaticResource SubtleButtonStyle}" />
+                    <ToggleSwitch
+                        VerticalAlignment="Center"
+                        IsOn="{x:Bind ViewModel.IsErrorTelemetryEnabled, Mode=TwoWay}" />
+                </StackPanel>
+            </community:SettingsCard>
         </community:SettingsExpander.Items>
     </community:SettingsExpander>
 </local:SettingsPageControlBase>
