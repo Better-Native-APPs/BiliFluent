@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models;
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.ViewModels.Core;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
@@ -20,11 +21,19 @@ public sealed partial class ViewLaterPageViewModel : ViewModelBase
     /// </summary>
     public ViewLaterPageViewModel(
         IViewLaterService service,
+        WatchRecordIndex watchRecords,
         ILogger<ViewLaterPageViewModel> logger)
     {
         _service = service;
+        _watchRecords = watchRecords;
         _logger = logger;
     }
+
+    internal void RefreshWatchMarks(string? aid = null)
+        => VideoWatchMarkHelper.RefreshWatchMarks(Videos, _watchRecords, aid);
+
+    internal void SyncWatchRecords(bool feedStart)
+        => _ = _watchRecords.SyncAsync(feedStart);
 
     [RelayCommand]
     private Task InitializeAsync()
@@ -126,6 +135,7 @@ public sealed partial class ViewLaterPageViewModel : ViewModelBase
         IsLoading = true;
         try
         {
+            var isFirstPage = _pageNumber == 0;
             var (videos, totalCount, nextPage) = await _service.GetViewLaterSetAsync(_pageNumber);
             if (Videos.Count == 0 && (videos is null || videos.Count == 0 || totalCount == 0))
             {
@@ -146,6 +156,7 @@ public sealed partial class ViewLaterPageViewModel : ViewModelBase
                 }
 
                 ListUpdated?.Invoke(this, EventArgs.Empty);
+                _ = _watchRecords.SyncAsync(feedStart: isFirstPage);
             }
         }
         catch (Exception ex)

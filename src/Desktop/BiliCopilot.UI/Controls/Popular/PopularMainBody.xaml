@@ -13,23 +13,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <UserControl.Resources>
-        <DataTemplate x:Key="RecommendStyle" x:DataType="items:VideoItemViewModel">
-            <components:VideoCardControl Style="{StaticResource RecommendVideoCardStyle}" ViewModel="{x:Bind}" />
-        </DataTemplate>
-        <DataTemplate x:Key="HotStyle" x:DataType="items:VideoItemViewModel">
-            <components:VideoCardControl Style="{StaticResource HotVideoCardStyle}" ViewModel="{x:Bind}" />
-        </DataTemplate>
-        <DataTemplate x:Key="RankStyle" x:DataType="items:VideoItemViewModel">
-            <components:VideoCardControl Style="{StaticResource RankVideoCardStyle}" ViewModel="{x:Bind}" />
-        </DataTemplate>
-        <ext:VideoCardTemplateSelector
-            x:Key="CardSelector"
-            HotTemplate="{StaticResource HotStyle}"
-            RankTemplate="{StaticResource RankStyle}"
-            RecommendTemplate="{StaticResource RecommendStyle}" />
-    </UserControl.Resources>
-
     <Grid>
         <controls:IncrementVerticalScrollControl x:Name="View" ScrollPadding="16,0" LoadMoreCommand="{x:Bind ViewModel.LoadVideosCommand}" RefreshCommand="{x:Bind ViewModel.RefreshVideoCommand, Mode=OneWay}">
             <controls:IncrementVerticalScrollControl.Element>
@@ -44,11 +27,10 @@
                         Layout="{StaticResource VideoLayout}">
                         <ItemsRepeater.ItemTemplate>
                             <DataTemplate x:DataType="items:VideoItemViewModel">
-                                <ContentControl
-                                    Content="{x:Bind}"
+                                <components:VideoCardControl
                                     controls:VideoCategorySource.ItemRow="{x:Bind}"
-                                    ContentTemplateSelector="{StaticResource CardSelector}"
-                                    Style="{StaticResource AppContentControlStyle}" />
+                                    Style="{StaticResource StandardGridCardStyle}"
+                                    ViewModel="{x:Bind}" />
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>

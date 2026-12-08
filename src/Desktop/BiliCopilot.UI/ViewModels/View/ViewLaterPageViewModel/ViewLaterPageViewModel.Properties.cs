@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
@@ -14,6 +15,7 @@ namespace BiliCopilot.UI.ViewModels.View;
 public sealed partial class ViewLaterPageViewModel
 {
     private readonly IViewLaterService _service;
+    private readonly WatchRecordIndex _watchRecords;
     private readonly ILogger<ViewLaterPageViewModel> _logger;
 
     // Commands and collection notifications run on the UI thread.

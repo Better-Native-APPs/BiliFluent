@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Core;
@@ -33,6 +34,9 @@ public sealed partial class HistoryPageViewModel : ViewModelBase
         _searchService = searchService;
         _logger = logger;
     }
+
+    internal void RefreshSearchWatchMarks(string? aid = null)
+        => VideoWatchMarkHelper.RefreshWatchMarks(SearchVideos, this.Get<WatchRecordIndex>(), aid);
 
     [RelayCommand]
     private void Initialize()

@@ -4,6 +4,7 @@ using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Pages.Overlay;
 using BiliCopilot.UI.Services.Favorites;
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.Mvvm.Input;
@@ -61,7 +62,9 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         Cover = info.Identifier.Cover?.Uri;
         Author = info.Publisher?.User?.Name;
         Avatar = info.Publisher?.User?.Avatar?.Uri;
-        Duration = AppToolkit.FormatDuration(TimeSpan.FromSeconds(info.Duration ?? 0));
+        Duration = info.Duration is > 0
+            ? AppToolkit.FormatDuration(TimeSpan.FromSeconds(info.Duration.Value))
+            : null;
         PublishRelativeTime = info.PublishTime?.Humanize(culture: PrimaryLanguageCulture.Value);
         PlayCount = info.CommunityInformation?.PlayCount;
         DanmakuCount = info.CommunityInformation?.DanmakuCount;
@@ -69,13 +72,32 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         TagName = info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.TagName);
         RecommendReason = info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.RecommendReason);
         Subtitle = info.GetExtensionIfNotNull<string?>(VideoExtensionDataId.Subtitle);
-        CollectTime = info.GetExtensionIfNotNull<DateTimeOffset>(VideoExtensionDataId.CollectTime).Humanize(default, ZhCnCulture);
+        var collectTime = info.GetExtensionIfNotNull<DateTimeOffset?>(VideoExtensionDataId.CollectTime);
+        if (collectTime.HasValue && collectTime.Value != default)
+        {
+            CollectTime = collectTime.Value.Humanize(default, ZhCnCulture);
+        }
+
         IsUserValid = info.Publisher?.User is not null;
         var progress = info.GetExtensionIfNotNull<int?>(VideoExtensionDataId.Progress);
-        if (progress is not null)
+        if (progress is > 0)
         {
             ProgressText = AppToolkit.FormatDuration(TimeSpan.FromSeconds(progress.Value));
         }
+
+        CardMetaText = style switch
+        {
+            VideoCardStyle.Recommend or VideoCardStyle.Rank or VideoCardStyle.Partition or VideoCardStyle.Search => TagName,
+            VideoCardStyle.Hot => Subtitle,
+            VideoCardStyle.History when !string.IsNullOrWhiteSpace(CollectTime) => $"{CollectTime} {ResourceToolkit.GetLocalizedString(StringNames.Play)}",
+            _ => null,
+        };
+        CardBottomRightText = style is VideoCardStyle.Rank or VideoCardStyle.Partition or VideoCardStyle.Search or VideoCardStyle.Favorite
+            ? PublishRelativeTime
+            : null;
+        PlayerSecondaryText = style == VideoCardStyle.PlayerSeason
+            ? (!string.IsNullOrWhiteSpace(PublishRelativeTime) ? PublishRelativeTime : Author)
+            : (!string.IsNullOrWhiteSpace(Author) ? Author : PublishRelativeTime);
 
         IsInvalidFavorite = style == VideoCardStyle.Favorite
             && info.GetExtensionIfNotNull<bool>(VideoExtensionDataId.IsInvalidFavorite);
@@ -88,12 +110,27 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
                 IsRestoringInvalidFavorite = true;
             }
         }
+        else if (style is VideoCardStyle.ViewLater or VideoCardStyle.History or VideoCardStyle.Favorite)
+        {
+            WatchMark = VideoWatchMarkHelper.Resolve(info, VideoWatchMarkHelper.TryGetIndex());
+        }
 
         UpdateInvalidFavoriteVisualState();
         TitleToolTip = BuildTitleToolTip();
     }
 
     internal int FavPageNumber => _favPageNumber;
+
+    internal void RefreshWatchMark(WatchRecordIndex? index = null)
+    {
+        if (IsInvalidFavorite)
+        {
+            WatchMark = null;
+            return;
+        }
+
+        WatchMark = VideoWatchMarkHelper.Resolve(Data, index ?? VideoWatchMarkHelper.TryGetIndex());
+    }
 
     internal void SetInvalidFavoriteRestoring(bool isRestoring)
     {
@@ -143,6 +180,12 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         return IsInvalidFavoriteRestored;
     }
 
+    partial void OnAuthorChanged(string? value)
+    {
+        OnPropertyChanged(nameof(DisplayAuthor));
+        OnPropertyChanged(nameof(ShowAuthorRow));
+    }
+
     partial void OnIsInvalidFavoriteChanged(bool value)
         => UpdateInvalidFavoriteVisualState();
 
@@ -154,6 +197,10 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         OnPropertyChanged(nameof(ShowInvalidFavoriteVisual));
         CoverOpacity = ShowInvalidFavoriteVisual ? 0.60 : 1.0;
         TitleOpacity = ShowInvalidFavoriteVisual ? 0.56 : 1.0;
+        if (IsInvalidFavorite && WatchMark is not null)
+        {
+            WatchMark = null;
+        }
     }
 
     [RelayCommand]

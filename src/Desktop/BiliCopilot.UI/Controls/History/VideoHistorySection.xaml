@@ -26,7 +26,7 @@
                         Layout="{StaticResource VideoLayout}">
                         <ItemsRepeater.ItemTemplate>
                             <DataTemplate x:DataType="items:VideoItemViewModel">
-                                <components:VideoCardControl Style="{StaticResource HistoryVideoCardStyle}" ViewModel="{x:Bind}" />
+                                <components:VideoCardControl Style="{StaticResource StandardGridCardStyle}" ViewModel="{x:Bind}" />
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>
