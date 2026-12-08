@@ -8,6 +8,7 @@ using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -114,6 +115,9 @@ public sealed partial class RootLayout : RootLayoutBase
 
     internal bool TryHandleImageLightboxKeyDown(KeyRoutedEventArgs args)
         => ImageLightbox.TryHandleKeyDown(args);
+
+    internal bool TryHandleImageLightboxIslandKeyDown(KeyEventArgs args)
+        => ImageLightbox.TryHandleIslandKeyDown(args);
 
     public void TryFocusSearchBox()
         => SearchBox.Focus(FocusState.Programmatic);
