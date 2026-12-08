@@ -3,7 +3,7 @@
 BiliFluent 是采用 Fluent UI 与 WinUI 3 原生控件、专为 Windows 优化的哔哩哔哩第三方桌面客户端。无广告，注重低资源占用与流畅播放。
 项目基于 Richasy 的「哔哩助理」([Bili Copilot](https://github.com/Richasy/Bili.Copilot)) 二次开发，遵循 [GPL-3.0 协议](../LICENSE)。
 
-普通用户请直接从 [BiliFluent Releases](https://github.com/Better-Native-APPs/BiliFluent/releases) 下载交付 ZIP 包并按[安装指南](../docs/install.md)安装；本文档面向开发人员与维护者。
+普通用户请直接从 [BiliFluent Releases](https://github.com/Better-Native-APPs/BiliFluent/releases) 下载交付 ZIP 包（或已信任证书后使用 `Update.appinstaller`）并按[安装指南](../docs/install.md)安装；本文档面向开发人员与维护者。
 
 ## 构建环境要求
 
@@ -14,23 +14,36 @@ BiliFluent 是采用 Fluent UI 与 WinUI 3 原生控件、专为 Windows 优化�
   - Visual Studio 2026（18.12 及以上）/ Build Tools（包含 .NET 桌面开发、通用 Windows 平台开发与 Windows App SDK C# / C++ 组件）。
   - Windows 10/11 SDK（包含 x64 版本的 `makeappx.exe` 与 `signtool.exe`，默认检测 `10.0.26100.0` 路径）。
   - NativeAOT C++ 编译环境（用于 Visor 原生二进制组件编译）。
-- **网络访问**：可畅通访问 NuGet 源以及固定的原生外部资产下载源。
+- **网络访问**：可畅通访问 `nuget.org` 以及固定的原生外部资产下载源。
 
-## 1. 获取源码与构建内置 SDK
+## 1. 获取源码与内置库说明
 
 ```powershell
 git clone https://github.com/Better-Native-APPs/BiliFluent.git
 cd BiliFluent
-.\scripts\Build-BiliKernel.ps1
 ```
 
-BiliKernel SDK 源码已作为 Monorepo 纳入仓库目录 `src/Libs/BiliKernel`（保留提交历史，无需初始化子模块）。构建脚本从 `src/Libs/BiliKernel` 编译 `Abstractions`、`Services.Comment`、`Services.Media` 与 `Services.Moment`，将 `0.0.3-bilicopilot.1` 包输出至本地 feed 目录 `artifacts/bilikernel-feed`，并通过 `nuget.config` 完成命名空间映射。
+仓库采用单体仓库（Monorepo）结构，所有内置库均通过 `<ProjectReference>` 直接参与解决方案编译，不再需要 Git 子模块或本地 NuGet feed：
+
+- `src/Libs/BiliKernel`：定制 BiliKernel SDK 源码副本（直接项目引用）。
+- `src/Libs/BiliFluent.WinUIKernel`：精简并本地化的 WinUI 共享基础库。
+- `src/Libs/BiliFluent.Mpv`：基于 `HanumanInstitute.LibMpv` 的 mpv 播放绑定层。
+- `src/Libs/Danmaku.Legacy`：内置并修补后的 Win2D 弹幕备选渲染器。
+
+`nuget.config` 仅保留官方 `nuget.org` 源，包版本由 `src/Directory.Packages.props` 集中管理并启用传递依赖固定。
 
 ## 2. 准备固定的原生运行时依赖
 
 CI 流程与发布脚本以 [`scripts/native-assets.json`](native-assets.json) 为原生资产的唯一固定来源，下载并核验其中指定的资产。手工编译时请务必使用哈希完全一致的输入，严禁随意替换为其他版本。
 
+可直接运行自动化准备脚本（同时校验下载 libmpv 并 NativeAOT 编译 Visor）：
+
+```powershell
+.\scripts\ci\Provision-NativeAssets.ps1
+```
+
 ### libmpv 运行时
+
 `native-assets.json` 的 `files` 保留资产相对路径到版本标识的映射，路径相对于 `src/Desktop/BiliCopilot.UI/Assets`；`downloads` 中各字段含义如下：
 
 - **`repository` / `releaseTag`**：下载来源的 GitHub 仓库与固定发布 tag。
@@ -41,6 +54,7 @@ CI 流程与发布脚本以 [`scripts/native-assets.json`](native-assets.json) �
 `scripts/ci/Provision-NativeAssets.ps1` 读取这些字段，归档或提取文件哈希不匹配时立即失败。
 
 ### Visor 原生二进制
+
 Visor 直接基于仓库源码通过 NativeAOT 编译，保证纯原生无外部运行时依赖：
 
 ```powershell
@@ -60,6 +74,8 @@ Copy-Item .\artifacts\visor\BiliCopilot.Visor.exe .\src\Desktop\BiliCopilot.UI\A
 
 产物生成至 `artifacts/release/BiliFluent_<version>_x64.msix`，`<version>` 自动读取 `src/Desktop/BiliCopilot.UI/Package.appxmanifest` 的 `Identity Version`。包名固定为 `BiliFluent`，发布者主体必须精确为 `CN=BiliFluent`。
 
+打包 MSIX 前，`Build-Release.ps1` 会调用 `scripts/ci/New-AppInstaller.ps1` 生成与当前清单版本一致的 `Update.appinstaller` 并嵌入包内（配合清单中的 `uap13:AutoUpdate` 启用 Windows 11 原生自动更新），同时从还原的 `Microsoft.WindowsAppSDK.Runtime` 提取经哈希固定的离线框架包至 `artifacts/release/dependencies`。
+
 正式签名证书指纹为：`6727300457DD924DAD363FDD27C5166E0E62CF32`。本地个人调试开发可使用 PowerShell 创建自签名测试证书进行签名：
 
 ```powershell
@@ -71,7 +87,7 @@ $cert = New-SelfSignedCertificate -Type Custom `
 .\scripts\Build-Release.ps1 -CertificateThumbprint $cert.Thumbprint
 ```
 
-## 4. 生成完整交付 ZIP 包
+## 4. 生成完整交付 ZIP 包与 App Installer 清单
 
 完成 MSIX 构建与签名后，运行交付包制作脚本：
 
@@ -79,20 +95,28 @@ $cert = New-SelfSignedCertificate -Type Custom `
 .\scripts\local-release\Make-Delivery.ps1 -CertificateThumbprint <证书指纹>
 ```
 
-脚本从清单读取版本，自动计算包哈希、提取证书公钥、生成 `release-artifacts.json` 清单并压缩为可供用户直接下载的发布包 `artifacts/release/BiliFluent-<version>.zip`。解压目录结构如下：
+脚本从清单读取版本，自动复制经哈希校验的离线框架依赖、计算包与脚本哈希、提取证书公钥、生成 `release-artifacts.json` 清单并内嵌摘要到一键安装包装器，最终压缩为可供用户直接下载的发布包 `artifacts/release/BiliFluent-<version>.zip`。解压目录结构如下：
 
 ```text
 BiliFluent-<version>/
-  安装 BiliFluent.cmd          # 一键安装脚本（.cmd，UAC 提权信任证书并部署）
-  Install.ps1                  # PowerShell 安装与预检主脚本
-  Trust-Certificate.ps1        # 证书导入辅助脚本（仅导入 LocalMachine\TrustedPeople）
-  release-artifacts.json       # 发布包文件清单与 SHA-256 签名摘要
+  安装 BiliFluent.cmd                           # 一键安装入口（调用 Install-BiliFluent.ps1）
+  Install-BiliFluent.ps1                        # 内嵌清单 SHA-256 的 UAC 提权安装包装器
+  Install.ps1                                   # PowerShell 安装与只读预检主脚本
+  Trust-Certificate.ps1                         # 证书导入辅助脚本（仅导入 LocalMachine\TrustedPeople）
+  release-artifacts.json                        # 发布包文件清单与 SHA-256 签名摘要
   payload/
-    BiliFluent_<version>_x64.msix  # 已签名的应用主包
-    BiliFluent.cer                  # 发布者公钥证书（CN=BiliFluent）
+    BiliFluent_<version>_x64.msix               # 已签名的应用主包（内嵌 Update.appinstaller）
+    BiliFluent.cer                              # 发布者公钥证书（CN=BiliFluent）
+    Microsoft.WindowsAppRuntime.2.msix          # 离线分发的 Windows App SDK 运行时框架包
 ```
 
-用户解压后双击解压目录中的 `安装 BiliFluent.cmd`，通过 UAC 确认即可完成安装，无需手动键入命令。
+用户解压后双击目录中的 `安装 BiliFluent.cmd`，通过 UAC 确认即可完成安装，无需手动键入命令。
+
+如需单独生成面向 GitHub Releases 的外部 `Update.appinstaller` 清单（供 Windows 10 或已信任证书的用户直接触发安装与自动更新），可运行：
+
+```powershell
+.\scripts\ci\New-AppInstaller.ps1 -Version <version> -Tag v<version> -OutputPath .\artifacts\release\Update.appinstaller
+```
 
 ## GitHub Actions 自动构建与发布策略
 
@@ -102,11 +126,13 @@ BiliFluent-<version>/
   - 日常开发与 Bug 修复在 `dev` 分支进行。
   - 集中完成一批工作后开 `dev` → `main` PR，待 `build` 通过后，在本地 fast-forward 并推送 `main`，不使用 GitHub 网页合并。
 - **编译产物复用**：
-  - PR 的 `build` 检出实际头 SHA，运行 Build-Release（不传证书），编译未签名 MSIX 并暂存固定版本离线框架。编译 artifact 保留 14 天，仅含这些文件及记录来源、版本、SHA-256 的 `compiled-artifacts.json`。
+  - PR 的 `build` 检出实际头 SHA，运行 `Build-Release.ps1`（不传证书），编译未签名 MSIX 并暂存固定版本离线框架。编译 artifact 保留 14 天，仅含这些文件及记录来源、版本、SHA-256 的 `compiled-artifacts.json`。
   - 推送 `main` 或正式 tag 时，只复用本仓库、非 fork、同工作流、同头 SHA、结论为 success 的运行产物。未命中、过期或下载不可用则完整编译；`workflow_dispatch` 总是完整编译。
-  - 下载先校验 GitHub artifact 归档 SHA-256，再校验文件清单、来源 SHA 与包身份。完整编译和复用共用 Complete-ReleasePackage：正式证书签名、平台验签、签名者与发布者校验、包版本与清单校验。
-  - 验签时只在一次性发布 runner 临时信任本次公钥，完成后移除。随后 Make-Delivery 重算已签名 MSIX、`.cer`、交付 JSON 和安装脚本的哈希，不复用旧交付 ZIP。
-  - 编译 artifact 未签名，用于流水线复用；安装使用发布阶段生成的交付 ZIP。哈希或来源校验失败会终止发布，不当作缓存未命中。
+  - 下载先校验 GitHub artifact 归档 SHA-256，再校验文件清单、来源 SHA 与包身份。完整编译和复用共用 `Complete-ReleasePackage.ps1`：正式证书签名、平台验签、签名者与发布者校验、包版本与清单校验。
+  - 验签时只在一次性发布 runner 临时信任本次公钥，完成后移除。随后 `Make-Delivery.ps1` 重算已签名 MSIX、`.cer`、交付 JSON 和安装脚本的哈希，不复用旧交付 ZIP；并调用 `New-AppInstaller.ps1` 生成本次发布对应的外部 `Update.appinstaller`。
+  - 编译 artifact 未签名，用于流水线复用；安装使用发布阶段生成的交付资产。哈希或来源校验失败会终止发布，不当作缓存未命中。
+- **发布附件（4 项）**：
+  - 每次预发布或正式发布均同步上传 4 个 GitHub Release 资产：`BiliFluent-<version>.zip`（含一键安装脚本与离线依赖）、`BiliFluent.cer`（发布者公钥）、`BiliFluent_<version>_x64.msix`（直链签名安装包）与 `Update.appinstaller`（指向 `releases/latest/download/Update.appinstaller` 的原生自动更新清单）。
 - **四段版本 `a.b.c.d`**：
   - `d = 0` 为正式版，`d > 0` 为预发布版。`a.b.c.0` 正式版后依次发布 `a.b.c.1`、`a.b.c.2`…，下一正式版为 `a.b.(c+1).0`，确保可直接覆盖升级。
   - 清单版本必须严格大于所有已有发布 tag 代表的包版本；旧格式 `v<version>-pre.<run_number>` 的包版本仍按 `<version>` 比较，不能复用。
@@ -123,7 +149,7 @@ BiliFluent-<version>/
   3. PR 的 `build` 通过后，执行 `git fetch origin`、`git merge-base --is-ancestor origin/main dev`，确认可快进，再执行 `git push origin dev:main`。
   4. PR 与发布工作流都会先检查远端 tag、版本递增和 CHANGELOG 小节，复用不能跳过门禁；非纯文档 PR 未提升版本会失败，纯文档变更仍跳过构建。不要复用已有 tag。
 - **正式版步骤**：
-  1. 将清单改为 `a.b.(c+1).0`，合并本周期预发布小节及未发布条目到正式版小节，删除文件中已合并的预发布小节；它们的 GitHub Release 页面保留。
+  1. 将清单改为 `a.b.(c+1).0`，将本周期预发布变更及未发布条目整理进正式版小节，并更新底部对比与版本链接。
   2. PR 构建通过后在本地 fast-forward `main`，等待该次复用检查或未签名编译完成。
   3. 在最新 `main` 提交从清单读取版本并打 tag：`[xml]$manifest = Get-Content ./src/Desktop/BiliCopilot.UI/Package.appxmanifest -Raw; $tag = 'v' + $manifest.Package.Identity.Version; git tag -s $tag; git push origin $tag`。
   4. 校验历史版本时只排除本次已推送且提交匹配的正式 tag 自身，其余 tag 仍参与比较。

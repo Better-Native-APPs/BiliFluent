@@ -16,10 +16,10 @@ export const zh = defineConfig({
             items: [
               { text: '关于项目', link: '/about' },
               { text: '安装应用', link: '/install' },
-              { text: '账户登录', link: '/sign-in' },
-              { text: '模块分类', link: '/partition' },
+              { text: '账号登录', link: '/sign-in' },
+              { text: '功能模块', link: '/partition' },
               { text: '常见问题', link: '/faq' },
-              { text: '隐私策略', link: '/privacy' }
+              { text: '隐私与数据安全', link: '/privacy' }
             ]
           },
           {
@@ -33,7 +33,7 @@ export const zh = defineConfig({
         ],
 
         editLink: {
-            pattern: 'https://github.com/Better-Native-APPs/BiliFluent/edit/main/docs/:path',
+            pattern: 'https://github.com/Better-Native-APPs/BiliFluent/edit/dev/docs/:path',
             text: '在 GitHub 上编辑此页面'
           },
       

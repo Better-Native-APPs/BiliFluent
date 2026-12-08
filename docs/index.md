@@ -20,22 +20,22 @@ hero:
       text: GitHub
       link: https://github.com/Better-Native-APPs/BiliFluent
   image:
-    src: /logo-big.png
+    src: /logo-small.svg
     alt: BiliFluent
 
 features:
   - icon: 🚀
     title: Windows 原生体验
-    details: 采用 Fluent UI 与 WinUI 3 原生控件，支持键盘快捷键与触控手势。
+    details: 采用 WinUI 3 原生控件与 Mica 材质，支持原生自动更新（App Installer）、bilibili:// 协议接管与系统后台动态通知。
   - icon: 🍃
-    title: 省电与低资源占用
-    details: 默认 mpv 内嵌省电弹幕，合并刷新播放进度，最小化时自动调度效率模式。
+    title: 省电与硬件自适应
+    details: 默认 mpv 内嵌省电弹幕，按显存自动切换「自动」渲染预设，窗口最小化空闲时调度 Windows 效率模式。
   - icon: 📺
-    title: 低配硬件预设
-    details: 默认 1080P60 画质上限与 AVC/H.264 优先，默认 64 MiB 缓存，支持「快速」配置切换。
+    title: 统一播放与自适应画质
+    details: 视频与直播共用内置 mpv 内核，支持清晰度/音质无感切换、后台自动换节点、直播 HDR、互动弹幕与章节。
   - icon: 🛡️
     title: 无广告与独立共存
-    details: 开源无广告，独立包身份不覆盖官方客户端或上游应用，内置空降助手。
+    details: 开源无广告，DPAPI 加密凭据，独立包身份可与官方客户端共存，内置多节点社区空降助手与失效收藏还原。
 ---
 
 BiliFluent 基于 Richasy 的「哔哩助理」([Bili Copilot](https://github.com/Richasy/Bili.Copilot)) 二次开发，遵循 GPL-3.0 许可协议。

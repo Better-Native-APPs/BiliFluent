@@ -287,7 +287,12 @@
 - 优化动态流多图展示：改进动态图片画廊与大图查看窗口的交互展示。
 - 优化界面过渡动画与交互响应。
 
-[Unreleased]: https://github.com/Better-Native-APPs/BiliFluent/compare/v2.2611.8.2-pre...HEAD
+[Unreleased]: https://github.com/Better-Native-APPs/BiliFluent/compare/v2.2612.2.0...HEAD
+[2.2612.2.0]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2612.2.0
+[2.2612.1.3]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2612.1.3-pre
+[2.2612.1.2]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2612.1.2-pre
+[2.2612.1.1]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2612.1.1-pre
+[2.2612.1.0]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2612.1.0
 [2.2611.8.2]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2611.8.2-pre
 [2.2611.8.1]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2611.8.1-pre
 [2.2611.8.0]: https://github.com/Better-Native-APPs/BiliFluent/releases/tag/v2.2611.8.0-pre.19

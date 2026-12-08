@@ -1,5 +1,7 @@
 # 哔哩内核
 
+> **BiliFluent 说明**：本目录为 BiliFluent 仓库内直接维护的 BiliKernel 源码副本，应用工程已通过 `<ProjectReference>` 直接引用（无需 Git 子模块或单独打包 NuGet）。以下为上游原始说明。
+
 ## 概述
 
 哔哩内核（Bili Kernel）是从 [哔哩助理](https://github.com/Richasy/Bili.Copilot) 中抽离出来的核心模块。

@@ -27,4 +27,4 @@ HanumanInstitute.LibMpv 按 `<名称>-<版本>.dll` 拼出库文件名，所以�
 
 ## 构建集成
 
-项目目标框架为 `net10.0`（Any CPU），不可打包。依赖版本由 `src/Directory.Packages.props` 管理。分析器与“警告视为错误”保持开启，项目文件里只对移植代码关闭了几条规则，原因写在 `BiliFluent.Mpv.csproj` 的注释中。
+项目目标框架为 `net11.0`（Any CPU），不可打包。依赖版本由 `src/Directory.Packages.props` 管理。分析器与“警告视为错误”保持开启，项目文件里只对移植代码关闭了几条规则，原因写在 `BiliFluent.Mpv.csproj` 的注释中。
