@@ -24,6 +24,8 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
             return;
         }
 
+        ViewModel.PartChanged -= OnPartChanged;
+        ViewModel.PartChanged += OnPartChanged;
         UpdateSelection();
         InitializeLayoutAsync();
     }
@@ -31,7 +33,6 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
     /// <inheritdoc/>
     protected override void OnControlUnloaded()
     {
-        View.ItemsSource = default;
         if (ViewModel is not null)
         {
             ViewModel.PartChanged -= OnPartChanged;
@@ -58,7 +59,7 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
 
     private void OnPartSelectionChanged(ItemsView sender, ItemsViewSelectionChangedEventArgs args)
     {
-        if (IsLoaded && sender.SelectedItem is VideoPart part && part != ViewModel.SelectedPart)
+        if (IsLoaded && ViewModel is not null && sender.SelectedItem is VideoPart part && part != ViewModel.SelectedPart)
         {
             ViewModel.SelectPartCommand.Execute(part);
         }
@@ -75,15 +76,25 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
 
     private void UpdateSelection()
     {
-        if (ViewModel?.SelectedPart is VideoPart part)
+        if (ViewModel?.SelectedPart is VideoPart part && ViewModel.Parts is { Count: > 0 } parts)
         {
-            View.Select(ViewModel.Parts.ToList().IndexOf(part));
+            var index = parts.IndexOf(part);
+            if (index >= 0)
+            {
+                View.Select(index);
+            }
         }
     }
 
     private async void InitializeLayoutAsync()
     {
-        if (ViewModel.OnlyIndex)
+        var vm = ViewModel;
+        if (vm is null)
+        {
+            return;
+        }
+
+        if (vm.OnlyIndex)
         {
             View.Layout = IndexLayout;
             View.ItemTemplate = IndexTemplate;
@@ -95,7 +106,16 @@ public sealed partial class VideoPartsSection : VideoPartsSectionBase
         }
 
         await Task.Delay(100);
-        View.StartBringItemIntoView(ViewModel.Parts.ToList().IndexOf(ViewModel.SelectedPart), new BringIntoViewOptions { VerticalAlignmentRatio = 0.5 });
+        if (!IsLoaded || !ReferenceEquals(ViewModel, vm) || vm.Parts is not { Count: > 0 } parts || vm.SelectedPart is null)
+        {
+            return;
+        }
+
+        var index = parts.IndexOf(vm.SelectedPart);
+        if (index >= 0)
+        {
+            View.StartBringItemIntoView(index, new BringIntoViewOptions { VerticalAlignmentRatio = 0.5 });
+        }
     }
 }
 

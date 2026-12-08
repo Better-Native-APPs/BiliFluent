@@ -54,7 +54,11 @@ internal static class UserAdapter
         var relation = author.following
             ? UserRelationStatus.Following
             : UserRelationStatus.Unfollow;
-        return new UserCommunityInformation(author.card.mid.ToString(), relation: relation);
+        var fans = author.follower > 0 ? author.follower : (author.card?.fans ?? 0);
+        return new UserCommunityInformation(
+            author.card.mid.ToString(),
+            fansCount: fans > 0 ? fans : null,
+            relation: relation);
     }
 
     public static PublisherProfile ToPublisherProfile(this PgcCelebrity celebrity)

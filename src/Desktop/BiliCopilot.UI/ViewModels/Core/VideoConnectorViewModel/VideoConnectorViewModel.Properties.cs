@@ -54,6 +54,9 @@ public sealed partial class VideoConnectorViewModel
     public partial string? PublishRelativeTime { get; set; }
 
     [ObservableProperty]
+    public partial string? UpMetaText { get; set; }
+
+    [ObservableProperty]
     public partial bool IsFollow { get; set; }
 
     [ObservableProperty]
@@ -121,6 +124,24 @@ public sealed partial class VideoConnectorViewModel
 
     [ObservableProperty]
     public partial List<IPlayerSectionDetailViewModel>? Sections { get; set; }
+
+    [ObservableProperty]
+    public partial VideoPlayerPartSectionDetailViewModel? PartSection { get; set; }
+
+    [ObservableProperty]
+    public partial VideoPlayerSeasonSectionDetailViewModel? SeasonSection { get; set; }
+
+    [ObservableProperty]
+    public partial VideoPlayerPlaylistSectionDetailViewModel? PlaylistSection { get; set; }
+
+    [ObservableProperty]
+    public partial string? PartSectionHeader { get; set; }
+
+    [ObservableProperty]
+    public partial string? SeasonSectionHeader { get; set; }
+
+    [ObservableProperty]
+    public partial string? PlaylistSectionHeader { get; set; }
 
     /// <summary>
     /// 播放视图模型.

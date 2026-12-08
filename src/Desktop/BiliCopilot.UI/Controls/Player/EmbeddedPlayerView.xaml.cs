@@ -343,7 +343,7 @@ public sealed partial class EmbeddedPlayerView : PlayerControlBase
     private static IEnumerable<ContentControl> FindMaterializedHosts(DependencyObject element)
     {
         // Do not read generated deferred-name accessors: that can call FindName and realize x:Load.
-        if (element is ContentControl { Name: "HeaderHost" or "SideHeaderHost" or "SideBodyHost" } host)
+        if (element is ContentControl { Name: "HeaderHost" or "HeaderMoreHost" or "SideHeaderHost" or "SideBodyHost" } host)
         {
             yield return host;
         }
@@ -415,7 +415,7 @@ public sealed partial class EmbeddedPlayerView : PlayerControlBase
         for (DependencyObject? node = button; node is not null; node = VisualTreeHelper.GetParent(node))
         {
             if (node is UIElement element && element.Visibility != Visibility.Visible) return null;
-            if (node is ContentControl { Name: "HeaderHost" } found) host = found;
+            if (node is ContentControl { Name: "HeaderHost" or "HeaderMoreHost" } found) host = found;
             if (ReferenceEquals(node, this)) return host;
         }
         return null;
@@ -466,9 +466,10 @@ public sealed partial class EmbeddedPlayerView : PlayerControlBase
         if (!_loaded || owner is null || !IsCurrentAttachment(owner, epoch) || owner.IsPlaybackClosing || owner.MediaGeneration != generation
             || _mode != PlayerPresentationMode.Normal || owner.Presentation != PlayerPresentationMode.Normal
             || PlayerHeader.Visibility != Visibility.Visible || owner.Connector is not { } connector) return;
-        // HeaderHost is always materialized; refresh only its subtree, not the sidebar.
-        var headerHosts = HeaderHost is { } header && ReferenceEquals(header.Content, connector)
-            ? new[] { header } : Array.Empty<ContentControl>();
+        // HeaderHost and HeaderMoreHost are always materialized; refresh only their subtrees, not the sidebar.
+        var headerHosts = new List<ContentControl>(2);
+        if (HeaderHost is { } header && ReferenceEquals(header.Content, connector)) headerHosts.Add(header);
+        if (HeaderMoreHost is { } moreHeader && ReferenceEquals(moreHeader.Content, connector)) headerHosts.Add(moreHeader);
         foreach (var host in headerHosts)
         {
             foreach (var button in MaterializedTree(host).OfType<Button>().Where(button => button.IsLoaded && button.Flyout is MenuFlyout).ToArray())

@@ -2520,4 +2520,25 @@
   <data name="LightboxCloseTip" xml:space="preserve">
     <value>关闭 (Esc)</value>
   </data>
+  <data name="CopyBvId" xml:space="preserve">
+    <value>复制 BV 号</value>
+  </data>
+  <data name="MoreOptions" xml:space="preserve">
+    <value>更多选项</value>
+  </data>
+  <data name="ExpandDescription" xml:space="preserve">
+    <value>展开</value>
+  </data>
+  <data name="CollapseDescription" xml:space="preserve">
+    <value>收起</value>
+  </data>
+  <data name="HoldLikeToTripleTip" xml:space="preserve">
+    <value>长按点赞可一键三连</value>
+  </data>
+  <data name="TripleCompletedTip" xml:space="preserve">
+    <value>已完成一键三连</value>
+  </data>
+  <data name="FansCountTemplate" xml:space="preserve">
+    <value>{0} 粉丝</value>
+  </data>
 </root>

@@ -357,4 +357,38 @@ public sealed partial class VideoConnectorViewModel
         Clipboard.SetContent(dp);
         this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
+
+    [RelayCommand]
+    private void CopyBvId()
+    {
+        var id = !string.IsNullOrWhiteSpace(BvId) ? BvId.Trim() : $"av{AvId}";
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return;
+        }
+
+        var dp = new DataPackage();
+        dp.SetText(id);
+        Clipboard.SetContent(dp);
+        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+    }
+
+    [RelayCommand]
+    private void Refresh()
+    {
+        if (!IsRequestCurrent(_requestGeneration, _initializationCancellation)
+            || Parent.IsConnecting
+            || Parent.IsPlaybackClosing
+            || _snapshot is null)
+        {
+            return;
+        }
+
+        if (Parent.Player?.Position is > 0)
+        {
+            _snapshot.StartPosition = (int)Parent.Player.Position;
+        }
+
+        Parent.InitializeCommand.Execute(_snapshot);
+    }
 }

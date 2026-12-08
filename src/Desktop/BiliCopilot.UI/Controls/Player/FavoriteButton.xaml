@@ -12,33 +12,89 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
+    <UserControl.Resources>
+        <Storyboard x:Name="TriplePulseStoryboard">
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX">
+                <EasingDoubleKeyFrame KeyTime="0:0:0" Value="1" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="1.28">
+                    <EasingDoubleKeyFrame.EasingFunction>
+                        <CircleEase EasingMode="EaseOut" />
+                    </EasingDoubleKeyFrame.EasingFunction>
+                </EasingDoubleKeyFrame>
+                <EasingDoubleKeyFrame KeyTime="0:0:0.38" Value="1">
+                    <EasingDoubleKeyFrame.EasingFunction>
+                        <BackEase Amplitude="0.45" EasingMode="EaseOut" />
+                    </EasingDoubleKeyFrame.EasingFunction>
+                </EasingDoubleKeyFrame>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY">
+                <EasingDoubleKeyFrame KeyTime="0:0:0" Value="1" />
+                <EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="1.28">
+                    <EasingDoubleKeyFrame.EasingFunction>
+                        <CircleEase EasingMode="EaseOut" />
+                    </EasingDoubleKeyFrame.EasingFunction>
+                </EasingDoubleKeyFrame>
+                <EasingDoubleKeyFrame KeyTime="0:0:0.38" Value="1">
+                    <EasingDoubleKeyFrame.EasingFunction>
+                        <BackEase Amplitude="0.45" EasingMode="EaseOut" />
+                    </EasingDoubleKeyFrame.EasingFunction>
+                </EasingDoubleKeyFrame>
+            </DoubleAnimationUsingKeyFrames>
+        </Storyboard>
+    </UserControl.Resources>
+
     <Grid>
-        <StackPanel Spacing="8">
-            <ToggleButton
-                x:Name="Btn"
-                Width="48"
-                Height="48"
-                Padding="0"
+        <ToggleButton
+            x:Name="Btn"
+            Height="40"
+            Padding="8,0"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Center"
+            VerticalContentAlignment="Center"
+            AutomationProperties.Name="{ext:Locale Name=Favorite}"
+            Checked="OnChecked"
+            Click="OnFavoriteButtonClick"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            IsChecked="{x:Bind IsFavorited, Mode=OneWay}"
+            IsEnabled="True"
+            ToolTipService.ToolTip="{ext:Locale Name=Favorite}"
+            Unchecked="OnUnchecked">
+            <StackPanel
                 HorizontalAlignment="Center"
-                HorizontalContentAlignment="Center"
-                VerticalContentAlignment="Center"
-                Checked="OnChecked"
-                Click="OnFavoriteButtonClick"
-                CornerRadius="24"
-                IsChecked="{x:Bind IsFavorited, Mode=OneWay}"
-                IsEnabled="True"
-                ToolTipService.ToolTip="{ext:Locale Name=Favorite}"
-                Unchecked="OnUnchecked">
-                <ic:SymbolIcon
-                    FontSize="16"
-                    IconVariant="{x:Bind IsFavorited, Mode=OneWay, Converter={StaticResource BoolToIconVariantConverter}}"
-                    Symbol="Star" />
-            </ToggleButton>
-            <TextBlock
-                HorizontalAlignment="Center"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Text="{x:Bind Tip, Mode=OneWay}" />
-        </StackPanel>
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="6">
+                <Grid
+                    Width="26"
+                    Height="26"
+                    RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="IconScale" />
+                    </Grid.RenderTransform>
+                    <ProgressRing
+                        Width="26"
+                        Height="26"
+                        IsActive="{x:Bind IsTripleCharging, Mode=OneWay}"
+                        IsHitTestVisible="False"
+                        IsIndeterminate="False"
+                        Maximum="100"
+                        Minimum="0"
+                        Visibility="{x:Bind IsTripleCharging, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Value="{x:Bind TripleChargeProgress, Mode=OneWay}" />
+                    <ic:SymbolIcon
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="15"
+                        IconVariant="{x:Bind IsFavorited, Mode=OneWay, Converter={StaticResource BoolToIconVariantConverter}}"
+                        Symbol="Star" />
+                </Grid>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind Tip, Mode=OneWay}"
+                    TextLineBounds="Tight" />
+            </StackPanel>
+        </ToggleButton>
         <!--  独立弹出窗口，可显示在原生视频之上；收藏命令只在打开时捕获的连接器仍有效时执行（见 PlayerActionTip）  -->
         <TeachingTip
             x:Name="FavoriteTip"

@@ -25,14 +25,25 @@ public sealed partial class VideoPlaylistSection : VideoPlaylistSectionBase
 
     private async Task CheckSelectedItemAsync()
     {
+        var vm = ViewModel;
+        if (vm?.Items is null)
+        {
+            return;
+        }
+
         await Task.Delay(200);
-        var selectedItem = ViewModel.Items.Find(p => p.IsSelected);
+        if (!IsLoaded || !ReferenceEquals(ViewModel, vm) || vm.Items is null)
+        {
+            return;
+        }
+
+        var selectedItem = vm.Items.Find(p => p.IsSelected);
         if (selectedItem is null)
         {
             return;
         }
 
-        var index = ViewModel.Items.ToList().IndexOf(selectedItem);
+        var index = vm.Items.IndexOf(selectedItem);
         var offset = 98 * index;
         var actualOffset = offset - View.ViewportHeight;
         if (actualOffset > 0)

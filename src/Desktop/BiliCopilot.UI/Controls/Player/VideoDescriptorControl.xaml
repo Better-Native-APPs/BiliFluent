@@ -10,56 +10,59 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <StackPanel Spacing="8">
-        <local:UpSectionControl
-            Margin="-8,0,0,0"
-            HorizontalAlignment="Left"
-            ActiveCommand="{x:Bind ViewModel.OpenUserSpaceCommand, Mode=OneWay}"
-            Avatar="{x:Bind ViewModel.UpAvatar, Mode=OneWay}"
-            IsFollow="{x:Bind ViewModel.IsFollow, Mode=OneWay}"
-            IsFollowButtonShown="{x:Bind ViewModel.IsMyVideo, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
-            Subtitle="{x:Bind ViewModel.PublishRelativeTime, Mode=OneWay}"
-            ToggleFollowCommand="{x:Bind ViewModel.ToggleFollowCommand, Mode=OneWay}"
-            UserName="{x:Bind ViewModel.UpName, Mode=OneWay}"
-            Visibility="{x:Bind ViewModel.IsJointSubmission, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
-        <local:VideoCollaboratorsControl
-            CollaboratorCountText="{x:Bind ViewModel.CollaboratorCountText, Mode=OneWay}"
-            Collaborators="{x:Bind ViewModel.Collaborators, Mode=OneWay}"
-            Subtitle="{x:Bind ViewModel.PublishRelativeTime, Mode=OneWay}"
-            Visibility="{x:Bind ViewModel.IsJointSubmission, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-        <local:VideoStatControl Margin="8,0,0,8" ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
+    <StackPanel Spacing="10">
+        <StackPanel
+            Padding="12,10"
+            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            Spacing="4"
+            Visibility="{x:Bind ViewModel.Description, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+            <TextBlock
+                x:Name="DescriptionTextBlock"
+                FontSize="13"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                IsTextSelectionEnabled="True"
+                IsTextTrimmedChanged="OnDescriptionTextTrimmedChanged"
+                LineHeight="20"
+                MaxLines="3"
+                Text="{x:Bind ViewModel.Description, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap" />
+            <HyperlinkButton
+                x:Name="ExpandDescriptionButton"
+                Padding="0,2"
+                HorizontalAlignment="Left"
+                Click="OnExpandDescriptionClick"
+                FontSize="12"
+                Visibility="Collapsed" />
+        </StackPanel>
+
         <ItemsRepeater
             x:Name="TagRepeater"
             ItemsSource="{x:Bind ViewModel.Tags, Mode=OneWay}"
             TabFocusNavigation="Once"
-            VerticalCacheLength="20">
+            VerticalCacheLength="20"
+            Visibility="{x:Bind ViewModel.Tags, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate x:DataType="app:BiliTag">
                     <!--  The click handler reads the tag from DataContext, which an x:Bind item template does not set by itself.  -->
                     <Button
-                        Padding="6,4"
+                        Padding="10,4"
                         AutomationProperties.Name="{x:Bind Name}"
-                        Background="Transparent"
+                        Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="1"
                         Click="OnTagButtonClick"
                         Content="{x:Bind Name}"
+                        CornerRadius="12"
                         DataContext="{x:Bind}"
-                        FontSize="11" />
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
             <ItemsRepeater.Layout>
-                <community:WrapLayout HorizontalSpacing="8" VerticalSpacing="8" />
+                <community:WrapLayout HorizontalSpacing="6" VerticalSpacing="6" />
             </ItemsRepeater.Layout>
         </ItemsRepeater>
-        <Grid
-            Padding="12,8,12,0"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            CornerRadius="{StaticResource ControlCornerRadius}"
-            Visibility="{x:Bind ViewModel.Description, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
-            <TextBlock
-                IsTextSelectionEnabled="True"
-                LineHeight="28"
-                Text="{x:Bind ViewModel.Description, Mode=OneWay}"
-                TextWrapping="Wrap" />
-        </Grid>
     </StackPanel>
 </local:VideoPlayerControlBase>
