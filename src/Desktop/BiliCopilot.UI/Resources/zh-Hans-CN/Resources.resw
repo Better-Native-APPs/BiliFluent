@@ -2631,4 +2631,16 @@
   <data name="AppAutoUpdateCheckFailed" xml:space="preserve">
     <value>暂时无法检查更新，请稍后重试</value>
   </data>
+  <data name="ErrorTelemetry" xml:space="preserve">
+    <value>匿名错误报告</value>
+  </data>
+  <data name="ErrorTelemetryDescription" xml:space="preserve">
+    <value>默认关闭；开启后仅在发生崩溃或严重异常时发送脱敏后的版本号、系统信息和异常摘要，不包含账号、Cookie、观看记录或本机路径</value>
+  </data>
+  <data name="ErrorTelemetryPreviewButton" xml:space="preserve">
+    <value>查看示例</value>
+  </data>
+  <data name="ErrorTelemetryPreviewTitle" xml:space="preserve">
+    <value>匿名错误报告字段示例</value>
+  </data>
 </root>

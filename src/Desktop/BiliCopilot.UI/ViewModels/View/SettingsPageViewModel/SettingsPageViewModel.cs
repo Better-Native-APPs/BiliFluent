@@ -48,6 +48,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         LogLevel = SettingsToolkit.ReadLocalSetting(SettingNames.MpvLogLevel, MpvLogLevel.Warn);
         AppLogLevel = AppLogLevelController.GetSelectedLevel();
         PerformanceSamplingEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.PerformanceSamplingEnabled, false);
+        IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
         PlaybackStutterDiagnosticsEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, false);
         DisableMpvCurlForDiagnostics = SettingsToolkit.ReadLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, false);
         UseDisplaySyncForDiagnostics = SettingsToolkit.ReadLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, false);
@@ -363,6 +364,12 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         SettingsToolkit.WriteLocalSetting(SettingNames.PerformanceSamplingEnabled, value);
         AppLogLevelController.RefreshFromSettings();
         App.Current.RefreshProcessCpuDiagnostics();
+    }
+
+    partial void OnIsErrorTelemetryEnabledChanged(bool value)
+    {
+        if (!_isInitialized) return;
+        SettingsToolkit.WriteLocalSetting(SettingNames.IsErrorTelemetryEnabled, value);
     }
 
     partial void OnPlaybackStutterDiagnosticsEnabledChanged(bool value)

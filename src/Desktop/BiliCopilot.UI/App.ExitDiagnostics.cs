@@ -41,6 +41,7 @@ public partial class App
             var error = args.ExceptionObject as Exception;
             Log.Error("App | terminating exception type={ExceptionType} hresult={HResult}",
                 args.ExceptionObject.GetType().Name, error?.HResult);
+            Diagnostics.ErrorTelemetryReporter.TryReportException("unhandled-exception", error, "appdomain-terminating");
         }
         catch { /* Fixed, bounded diagnostics only; leave runtime termination unchanged. */ }
     }
@@ -51,6 +52,7 @@ public partial class App
         {
             Log.Warning("App | unobserved task exception type={ExceptionType} hresult={HResult}",
                 args.Exception.GetType().Name, args.Exception.HResult);
+            Diagnostics.ErrorTelemetryReporter.TryReportException("unobserved-task", args.Exception, "task-scheduler");
         }
         catch { /* Observation diagnostics do not change task-exception policy. */ }
     }
