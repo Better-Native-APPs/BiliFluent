@@ -5,78 +5,383 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
+    xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:BiliCopilot.UI.Controls.Settings"
     xmlns:sponsor="using:BiliCopilot.UI.SponsorBlock.Controls"
     mc:Ignorable="d">
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="56" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition />
-        </Grid.RowDefinitions>
-        <TextBlock
-            Margin="16,0"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Center"
-            Style="{StaticResource BodyStrongTextBlockStyle}"
-            Text="{ext:Locale Name=Settings}" />
+    <Grid x:Name="RootGrid">
+        <Grid.Resources>
+            <Style
+                x:Key="SettingsCategoryNavItemStyle"
+                BasedOn="{StaticResource DefaultListViewItemStyle}"
+                TargetType="ListViewItem">
+                <Setter Property="MinHeight" Value="38" />
+                <Setter Property="Margin" Value="0,1" />
+                <Setter Property="Padding" Value="12,0" />
+            </Style>
+        </Grid.Resources>
 
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="LayoutStates">
+                <VisualState x:Name="WideState" />
+                <VisualState x:Name="NarrowState">
+                    <VisualState.Setters>
+                        <Setter Target="NavPaneColumn.Width" Value="0" />
+                        <Setter Target="WideNavPane.Visibility" Value="Collapsed" />
+                        <Setter Target="NarrowHeaderPanel.Visibility" Value="Visible" />
+                        <Setter Target="ContentScrollViewer.Padding" Value="16,12,16,24" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="NavPaneColumn" Width="224" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!--  Narrow mode top bar: compact title, live search, and horizontally scrollable SelectorBar  -->
         <Border
-            Grid.Row="1"
-            Height="1"
-            HorizontalAlignment="Stretch"
-            Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-        <ScrollViewer
-            Grid.Row="2"
-            Padding="16,0"
-            Style="{StaticResource PageScrollViewerStyle}">
-            <StackPanel Margin="0,12" Spacing="4">
-                <StackPanel.ChildrenTransitions>
-                    <RepositionThemeTransition IsStaggeringEnabled="False" />
-                </StackPanel.ChildrenTransitions>
-                <TextBlock
-                    Margin="0,8,0,4"
-                    HorizontalAlignment="Left"
-                    Text="播放器设置" />
-                <settings:PlayerControlSettingControl />
-                <settings:PlayerBehaviorSettingControl />
-                <settings:MpvExtraSettingControl />
-                <settings:ScreenshotSettingControl />
-                <!--
-                    空降助手设置分组：只在宿主通过 BindSponsorSettings 提供已绑定的视图模型后显示，
-                    未接入时整体折叠，不留空白占位，也不在此创建第二个协调器.
-                -->
-                <TextBlock
-                    x:Name="SponsorGroupHeader"
-                    Margin="0,16,0,8"
-                    HorizontalAlignment="Left"
-                    Text="空降助手"
-                    Visibility="Collapsed" />
-                <sponsor:SponsorSettingsSection x:Name="SponsorSettings" x:Load="False" Visibility="Collapsed" />
-                <TextBlock
-                    Margin="0,16,0,8"
-                    HorizontalAlignment="Left"
-                    Text="{ext:Locale Name=Generic}" />
-                <settings:ThemeSettingControl />
-                <settings:LayoutSettingSection />
-                <settings:CacheSettingControl />
-                <settings:InvalidFavoriteRestoreSettingSection />
-                <settings:NavigationSettingControl />
-                <settings:RecommendationFeedSettingSection />
-                <settings:SearchRecommendSettingSection />
-                <!--<settings:CloseBehaviorSettingControl />-->
-                <settings:NotificationSettingControl />
-                <settings:AppLinkSettingControl />
-                <settings:LoggerSettingControl />
-                <TextBlock
-                    Margin="0,16,0,8"
-                    HorizontalAlignment="Left"
-                    Text="{ext:Locale Name=AboutThisApp}" />
-                <settings:AboutSettingControl Margin="0,0,0,16" />
+            x:Name="NarrowHeaderPanel"
+            Grid.Row="0"
+            Grid.ColumnSpan="2"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,0,0,1"
+            Visibility="Collapsed">
+            <StackPanel Padding="16,12,16,0" Spacing="8">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SubtitleTextBlockStyle}"
+                        Text="{ext:Locale Name=Settings}" />
+                    <AutoSuggestBox
+                        x:Name="NarrowSearchBox"
+                        Grid.Column="1"
+                        MaxWidth="320"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsSearchPlaceholder}"
+                        PlaceholderText="{ext:Locale Name=SettingsSearchPlaceholder}"
+                        QueryIcon="Find"
+                        QuerySubmitted="OnSearchBoxQuerySubmitted"
+                        TextChanged="OnSearchBoxTextChanged" />
+                </Grid>
+
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Hidden"
+                    HorizontalScrollMode="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <SelectorBar
+                        x:Name="CategorySelectorBar"
+                        Margin="-12,0,0,0"
+                        AutomationProperties.Name="{ext:Locale Name=Settings}"
+                        SelectionChanged="OnCategorySelectorBarSelectionChanged">
+                        <SelectorBarItem
+                            x:Name="AppearanceCategoryBarItem"
+                            Tag="AppearanceAndNavigation"
+                            Text="{ext:Locale Name=SettingsCategoryAppearanceAndNavigation}">
+                            <SelectorBarItem.Icon>
+                                <ic:SymbolIcon Symbol="Color" />
+                            </SelectorBarItem.Icon>
+                        </SelectorBarItem>
+                        <SelectorBarItem
+                            x:Name="PlaybackCategoryBarItem"
+                            Tag="PlaybackAndQuality"
+                            Text="{ext:Locale Name=SettingsCategoryPlaybackAndQuality}">
+                            <SelectorBarItem.Icon>
+                                <ic:SymbolIcon Symbol="PlayCircle" />
+                            </SelectorBarItem.Icon>
+                        </SelectorBarItem>
+                        <SelectorBarItem
+                            x:Name="SponsorCategoryBarItem"
+                            Tag="SponsorBlock"
+                            Text="{ext:Locale Name=SettingsCategorySponsorBlock}"
+                            Visibility="Collapsed">
+                            <SelectorBarItem.Icon>
+                                <ic:SymbolIcon Symbol="SkipForwardTab" />
+                            </SelectorBarItem.Icon>
+                        </SelectorBarItem>
+                        <SelectorBarItem
+                            x:Name="NotificationsCategoryBarItem"
+                            Tag="NotificationsAndSystem"
+                            Text="{ext:Locale Name=SettingsCategoryNotificationsAndSystem}">
+                            <SelectorBarItem.Icon>
+                                <ic:SymbolIcon Symbol="AlertOn" />
+                            </SelectorBarItem.Icon>
+                        </SelectorBarItem>
+                        <SelectorBarItem
+                            x:Name="CacheCategoryBarItem"
+                            Tag="CacheAndLogging"
+                            Text="{ext:Locale Name=SettingsCategoryCacheAndLogging}">
+                            <SelectorBarItem.Icon>
+                                <ic:SymbolIcon Symbol="Channel" />
+                            </SelectorBarItem.Icon>
+                        </SelectorBarItem>
+                        <SelectorBarItem
+                            x:Name="AboutCategoryBarItem"
+                            Tag="AboutAndUpdates"
+                            Text="{ext:Locale Name=SettingsCategoryAboutAndUpdates}">
+                            <SelectorBarItem.Icon>
+                                <ic:SymbolIcon Symbol="Info" />
+                            </SelectorBarItem.Icon>
+                        </SelectorBarItem>
+                    </SelectorBar>
+                </ScrollViewer>
             </StackPanel>
+        </Border>
+
+        <!--  Wide mode left secondary navigation pane (Windows 11 Settings style)  -->
+        <Border
+            x:Name="WideNavPane"
+            Grid.Row="1"
+            Grid.Column="0"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock
+                    Margin="16,16,16,12"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="{ext:Locale Name=Settings}" />
+
+                <AutoSuggestBox
+                    x:Name="WideSearchBox"
+                    Grid.Row="1"
+                    Margin="12,0,12,8"
+                    AutomationProperties.Name="{ext:Locale Name=SettingsSearchPlaceholder}"
+                    PlaceholderText="{ext:Locale Name=SettingsSearchPlaceholder}"
+                    QueryIcon="Find"
+                    QuerySubmitted="OnSearchBoxQuerySubmitted"
+                    TextChanged="OnSearchBoxTextChanged" />
+
+                <ListView
+                    x:Name="CategoryListView"
+                    Grid.Row="2"
+                    Padding="8,4,8,12"
+                    AutomationProperties.Name="{ext:Locale Name=Settings}"
+                    ItemContainerStyle="{StaticResource SettingsCategoryNavItemStyle}"
+                    SelectionChanged="OnCategoryListSelectionChanged"
+                    SelectionMode="Single">
+                    <ListViewItem x:Name="AppearanceCategoryNavItem" Tag="AppearanceAndNavigation">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ic:SymbolIcon FontSize="16" Symbol="Color" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{ext:Locale Name=SettingsCategoryAppearanceAndNavigation}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem x:Name="PlaybackCategoryNavItem" Tag="PlaybackAndQuality">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ic:SymbolIcon FontSize="16" Symbol="PlayCircle" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{ext:Locale Name=SettingsCategoryPlaybackAndQuality}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem
+                        x:Name="SponsorCategoryNavItem"
+                        Tag="SponsorBlock"
+                        Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ic:SymbolIcon FontSize="16" Symbol="SkipForwardTab" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{ext:Locale Name=SettingsCategorySponsorBlock}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem x:Name="NotificationsCategoryNavItem" Tag="NotificationsAndSystem">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ic:SymbolIcon FontSize="16" Symbol="AlertOn" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{ext:Locale Name=SettingsCategoryNotificationsAndSystem}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem x:Name="CacheCategoryNavItem" Tag="CacheAndLogging">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ic:SymbolIcon FontSize="16" Symbol="Channel" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{ext:Locale Name=SettingsCategoryCacheAndLogging}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ListViewItem>
+                    <ListViewItem x:Name="AboutCategoryNavItem" Tag="AboutAndUpdates">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ic:SymbolIcon FontSize="16" Symbol="Info" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{ext:Locale Name=SettingsCategoryAboutAndUpdates}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </ListViewItem>
+                </ListView>
+            </Grid>
+        </Border>
+
+        <!--  Right settings content area  -->
+        <ScrollViewer
+            x:Name="ContentScrollViewer"
+            Grid.Row="1"
+            Grid.Column="1"
+            Padding="24,16,24,24"
+            Style="{StaticResource PageScrollViewerStyle}">
+            <Grid MaxWidth="960" HorizontalAlignment="Stretch">
+                <StackPanel
+                    x:Name="ContentStack"
+                    Margin="0,0,0,16"
+                    Spacing="4">
+                    <StackPanel.ChildrenTransitions>
+                        <RepositionThemeTransition IsStaggeringEnabled="False" />
+                    </StackPanel.ChildrenTransitions>
+
+                    <StackPanel
+                        Margin="0,4,0,12"
+                        Orientation="Horizontal"
+                        Spacing="10">
+                        <TextBlock
+                            x:Name="ContentHeaderText"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SubtitleTextBlockStyle}" />
+                        <Border
+                            x:Name="SearchResultCountBadge"
+                            Style="{StaticResource TagBorderStyle}"
+                            Visibility="Collapsed">
+                            <TextBlock x:Name="SearchResultCountText" Style="{StaticResource TagTextStyle}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel
+                        x:Name="EmptySearchPanel"
+                        Margin="0,48,0,0"
+                        HorizontalAlignment="Center"
+                        Spacing="8"
+                        Visibility="Collapsed">
+                        <ic:SymbolIcon
+                            HorizontalAlignment="Center"
+                            FontSize="32"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            Symbol="Search" />
+                        <TextBlock
+                            x:Name="EmptySearchTitleText"
+                            HorizontalAlignment="Center"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            TextAlignment="Center" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsSearchEmptyHint}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!--  Category 1: 外观与导航  -->
+                    <TextBlock
+                        x:Name="AppearanceLayoutHeader"
+                        Margin="0,0,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupAppearanceLayout}" />
+                    <settings:ThemeSettingControl x:Name="ThemeSetting" />
+                    <settings:LayoutSettingSection x:Name="LayoutSetting" />
+                    <settings:NavigationSettingControl x:Name="NavigationSetting" />
+                    <TextBlock
+                        x:Name="FeedSearchHeader"
+                        Margin="0,16,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupFeedSearch}" />
+                    <settings:RecommendationFeedSettingSection x:Name="RecommendationFeedSetting" />
+                    <settings:SearchRecommendSettingSection x:Name="SearchRecommendSetting" />
+
+                    <!--  Category 2: 播放与画质  -->
+                    <TextBlock
+                        x:Name="PlaybackBehaviorHeader"
+                        Margin="0,0,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupPlaybackBehavior}"
+                        Visibility="Collapsed" />
+                    <settings:PlayerControlSettingControl x:Name="PlayerControlSetting" Visibility="Collapsed" />
+                    <settings:PlayerBehaviorSettingControl x:Name="PlayerBehaviorSetting" Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="MpvScreenshotHeader"
+                        Margin="0,16,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupMpvScreenshot}"
+                        Visibility="Collapsed" />
+                    <settings:MpvExtraSettingControl x:Name="MpvExtraSetting" Visibility="Collapsed" />
+                    <settings:ScreenshotSettingControl x:Name="ScreenshotSetting" Visibility="Collapsed" />
+
+                    <!--  Category 3: 空降助手（仅在宿主通过 BindSponsorSettings 提供已绑定的视图模型后显示并按需加载）  -->
+                    <sponsor:SponsorSettingsSection
+                        x:Name="SponsorSettings"
+                        x:Load="False"
+                        Visibility="Collapsed" />
+
+                    <!--  Category 4: 通知与系统集成  -->
+                    <TextBlock
+                        x:Name="NotificationsFavoritesHeader"
+                        Margin="0,0,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupNotificationsFavorites}"
+                        Visibility="Collapsed" />
+                    <settings:NotificationSettingControl x:Name="NotificationSetting" Visibility="Collapsed" />
+                    <settings:InvalidFavoriteRestoreSettingSection x:Name="InvalidFavoriteRestoreSetting" Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="SystemIntegrationHeader"
+                        Margin="0,16,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupSystemIntegration}"
+                        Visibility="Collapsed" />
+                    <settings:AppLinkSettingControl x:Name="AppLinkSetting" Visibility="Collapsed" />
+
+                    <!--  Category 5: 缓存与日志  -->
+                    <TextBlock
+                        x:Name="CacheHeader"
+                        Margin="0,0,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupCache}"
+                        Visibility="Collapsed" />
+                    <settings:CacheSettingControl x:Name="CacheSetting" Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="LoggingHeader"
+                        Margin="0,16,0,4"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{ext:Locale Name=SettingsGroupLogging}"
+                        Visibility="Collapsed" />
+                    <settings:LoggerSettingControl x:Name="LoggerSetting" Visibility="Collapsed" />
+
+                    <!--  Category 6: 关于与更新  -->
+                    <settings:AboutSettingControl x:Name="AboutSetting" Visibility="Collapsed" />
+                </StackPanel>
+            </Grid>
         </ScrollViewer>
     </Grid>
 </local:SettingsPageBase>
