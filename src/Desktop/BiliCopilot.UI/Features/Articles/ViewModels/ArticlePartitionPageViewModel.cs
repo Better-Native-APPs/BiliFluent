@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Richasy.BiliKernel.Bili.Article;
 using Richasy.BiliKernel.Models;
+using Richasy.WinUIKernel.Share.Toolkits;
 
 namespace BiliCopilot.UI.ViewModels.View;
 
@@ -18,15 +19,26 @@ namespace BiliCopilot.UI.ViewModels.View;
 /// </summary>
 public sealed partial class ArticlePartitionPageViewModel : LayoutPageViewModelBase
 {
+    private const string LastSelectedPartitionKey = nameof(SettingNames.ArticlePartitionPageLastSelectedPartitionId);
+    private readonly DispatcherQueue _dispatcherQueue;
+    private readonly ISettingsToolkit _settings;
+    private readonly ILogger<ArticlePartitionDetailViewModel> _partitionDetailLogger;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ArticlePartitionPageViewModel"/> class.
     /// </summary>
     public ArticlePartitionPageViewModel(
         IArticleDiscoveryService discoveryService,
-        ILogger<ArticlePartitionPageViewModel> logger)
+        ILogger<ArticlePartitionPageViewModel> logger,
+        DispatcherQueue dispatcherQueue,
+        ISettingsToolkit settings,
+        ILogger<ArticlePartitionDetailViewModel> partitionDetailLogger)
     {
         _service = discoveryService;
         _logger = logger;
+        _dispatcherQueue = dispatcherQueue;
+        _settings = settings;
+        _partitionDetailLogger = partitionDetailLogger;
     }
 
     /// <inheritdoc/>
@@ -54,9 +66,9 @@ public sealed partial class ArticlePartitionPageViewModel : LayoutPageViewModelB
         }
 
         IsPartitionLoading = false;
-        this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, () =>
+        _dispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
-            var lastSelectedPartitionId = SettingsToolkit.ReadLocalSetting(SettingNames.ArticlePartitionPageLastSelectedPartitionId, Partitions.First().Data.Id);
+            var lastSelectedPartitionId = _settings.ReadLocalSetting(LastSelectedPartitionKey, Partitions.First().Data.Id);
             var partition = Partitions.FirstOrDefault(p => p.Data.Id == lastSelectedPartitionId) ?? Partitions.First();
             SelectPartition(partition);
             PartitionInitialized?.Invoke(this, EventArgs.Empty);
@@ -77,7 +89,7 @@ public sealed partial class ArticlePartitionPageViewModel : LayoutPageViewModelB
         }
         else
         {
-            var vm = new ArticlePartitionDetailViewModel(partition, _service);
+            var vm = new ArticlePartitionDetailViewModel(partition, _service, _partitionDetailLogger, _dispatcherQueue);
             _partitionCache.Add(partition.Data, vm);
             SelectedPartition = vm;
             vm.InitializeCommand.Execute(default);
@@ -91,6 +103,6 @@ public sealed partial class ArticlePartitionPageViewModel : LayoutPageViewModelB
             _recentPartitions.RemoveLast();
         }
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.ArticlePartitionPageLastSelectedPartitionId, partition.Data.Id);
+        _settings.WriteLocalSetting(LastSelectedPartitionKey, partition.Data.Id);
     }
 }
