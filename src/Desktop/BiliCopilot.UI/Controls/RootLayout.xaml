@@ -349,6 +349,13 @@
             </Grid>
         </Canvas>
 
+        <!--  Top-level in-window image lightbox overlay (above embedded player layer).  -->
+        <components:ImageLightboxOverlay
+            x:Name="ImageLightbox"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Canvas.ZIndex="10" />
+
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="CommonStates">
                 <VisualState x:Name="WideState" />

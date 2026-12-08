@@ -1,11 +1,11 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
-using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Documents;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Richasy.BiliKernel.Models.Appearance;
 using Richasy.WinUIKernel.Share.Base;
@@ -323,12 +323,23 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
         OverflowButton.Visibility = RichBlock.IsTextTrimmed ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnImageTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    private IReadOnlyList<BiliImage>? ResolvePictures()
+        => Text?.Pictures is { Count: > 0 } pictures ? new List<BiliImage>(pictures) : null;
+
+    private void OnImageTapped(object sender, TappedRoutedEventArgs e)
     {
-        var image = (sender as FrameworkElement).DataContext as BiliImage;
-        if (image is not null)
+        if (sender is FrameworkElement { DataContext: BiliImage image } element)
         {
-            new GalleryWindow(image, [.. Text.Pictures]).Activate();
+            e.Handled = true;
+            ImageLightboxOverlay.OpenImage(element, image, ResolvePictures());
+        }
+    }
+
+    private void OnImageContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (sender is FrameworkElement { DataContext: BiliImage image } element)
+        {
+            ImageLightboxOverlay.ShowImageContextFlyout(element, args, image, ResolvePictures());
         }
     }
 

@@ -2484,4 +2484,31 @@
   <data name="NotificationStatusUnknown" xml:space="preserve">
     <value>未能读取系统后台权限状态，可在系统设置中核对</value>
   </data>
+  <data name="LightboxResetZoom" xml:space="preserve">
+    <value>适合窗口</value>
+  </data>
+  <data name="LightboxRotate" xml:space="preserve">
+    <value>顺时针旋转</value>
+  </data>
+  <data name="LightboxPreviousImage" xml:space="preserve">
+    <value>上一张</value>
+  </data>
+  <data name="LightboxNextImage" xml:space="preserve">
+    <value>下一张</value>
+  </data>
+  <data name="LightboxViewImage" xml:space="preserve">
+    <value>查看原图</value>
+  </data>
+  <data name="LightboxLoadFailed" xml:space="preserve">
+    <value>图片加载失败</value>
+  </data>
+  <data name="LightboxRetry" xml:space="preserve">
+    <value>重试</value>
+  </data>
+  <data name="LightboxSaveFailed" xml:space="preserve">
+    <value>保存图片失败</value>
+  </data>
+  <data name="LightboxCloseTip" xml:space="preserve">
+    <value>关闭 (Esc)</value>
+  </data>
 </root>

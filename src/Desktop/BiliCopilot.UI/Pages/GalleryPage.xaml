@@ -45,11 +45,11 @@
 
         <ScrollView
             x:Name="ImageScrollView"
+            DoubleTapped="OnScrollViewDoubleTapped"
             HorizontalScrollBarVisibility="Auto"
             HorizontalScrollMode="Enabled"
-            MaxZoomFactor="1.5"
-            MinZoomFactor="0.2"
-            SizeChanged="OnGalleryViewportSizeChanged"
+            MaxZoomFactor="8.0"
+            MinZoomFactor="0.25"
             Tapped="OnScrollViewTapped"
             VerticalScrollBarVisibility="Auto"
             VerticalScrollMode="Enabled"
