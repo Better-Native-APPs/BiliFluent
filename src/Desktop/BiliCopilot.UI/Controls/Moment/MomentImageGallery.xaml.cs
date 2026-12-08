@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
-using BiliCopilot.UI.Forms;
+using BiliCopilot.UI.Controls.Components;
+using Microsoft.UI.Xaml.Input;
 using Richasy.BiliKernel.Models.Appearance;
 using Richasy.WinUIKernel.Share.Base;
 
@@ -34,11 +35,28 @@ public sealed partial class MomentImageGallery : LayoutUserControlBase
     protected override void OnControlUnloaded()
         => ImageRepeater.ItemsSource = default;
 
-    private void OnImageTapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    private IReadOnlyList<BiliImage>? ResolveImages()
+        => ItemsSource switch
+        {
+            IReadOnlyList<BiliImage> list => list,
+            IEnumerable<BiliImage> enumerable => new List<BiliImage>(enumerable),
+            _ => null,
+        };
+
+    private void OnImageTapped(object sender, TappedRoutedEventArgs e)
     {
         e.Handled = true;
-        var image = (sender as FrameworkElement).Tag as BiliImage;
-        var itemsSource = ItemsSource as List<BiliImage>;
-        new GalleryWindow(image, itemsSource).Activate();
+        if (sender is FrameworkElement { Tag: BiliImage image } element)
+        {
+            ImageLightboxOverlay.OpenImage(element, image, ResolveImages());
+        }
+    }
+
+    private void OnImageContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (sender is FrameworkElement { Tag: BiliImage image } element)
+        {
+            ImageLightboxOverlay.ShowImageContextFlyout(element, args, image, ResolveImages());
+        }
     }
 }

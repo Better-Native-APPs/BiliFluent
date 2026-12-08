@@ -79,6 +79,7 @@
                         <controls:BasicCoverImage
                             Width="120"
                             Height="120"
+                            ContextRequested="OnImageContextRequested"
                             CornerRadius="{StaticResource ControlCornerRadius}"
                             DataContext="{x:Bind}"
                             DecodeWidth="200"

@@ -12,6 +12,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Richasy.BiliKernel.Models.Appearance;
 using Richasy.WinUIKernel.Share.Base;
 using Richasy.WinUIKernel.Share.Toolkits;
 using Windows.Graphics;
@@ -70,6 +71,23 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
     internal void ApplyPlayerPresentation(PlayerPresentationMode mode) => RootLayout.ApplyPlayerPresentation(mode);
     internal void HideEmbeddedPlayer(PlayerViewModel expectedViewModel) => RootLayout.HideEmbeddedPlayer(expectedViewModel);
     internal void ClearEmbeddedPlayer(PlayerViewModel expectedViewModel) => RootLayout.ClearEmbeddedPlayer(expectedViewModel);
+
+    /// <summary>
+    /// 图片灯箱当前是否处于打开状态.
+    /// </summary>
+    public bool IsImageLightboxOpen => RootLayout.IsImageLightboxOpen;
+
+    /// <summary>
+    /// 在主窗口顶层打开图片灯箱浮层.
+    /// </summary>
+    public void ShowImageLightbox(BiliImage image, IReadOnlyList<BiliImage>? images = null)
+        => RootLayout.ShowImageLightbox(image, images);
+
+    /// <summary>
+    /// 关闭主窗口顶层的图片灯箱浮层.
+    /// </summary>
+    public void CloseImageLightbox()
+        => RootLayout.CloseImageLightbox();
 
     internal void ReportEmbeddedHostFailure(Exception exception)
     {
@@ -332,6 +350,11 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
 
     private void OnWindowKeyUp(InputKeyboardSource sender, KeyEventArgs args)
     {
+        if (RootLayout.IsImageLightboxOpen)
+        {
+            return;
+        }
+
         if (args.VirtualKey == Windows.System.VirtualKey.F && AppToolkit.IsOnlyCtrlPressed())
         {
             RootLayout.TryFocusSearchBox();
@@ -463,6 +486,16 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
         if (point.Properties.IsXButton1Pressed || point.Properties.IsXButton2Pressed)
         {
             e.Handled = true;
+            if (RootLayout.IsImageLightboxOpen)
+            {
+                if (point.Properties.IsXButton1Pressed)
+                {
+                    RootLayout.CloseImageLightbox();
+                }
+
+                return;
+            }
+
             var app = this.Get<AppViewModel>();
             var navigation = RootLayout.ViewModel;
             if (navigation.CanGoBack || navigation.CanGoForward || !navigation.LastNavigationTask.IsCompleted
@@ -521,6 +554,7 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
     private void HandleNavigationKey(UIElement root, KeyRoutedEventArgs args)
     {
         if (args.Handled || _isTerminalClosePermitted) return;
+        if (RootLayout.TryHandleImageLightboxKeyDown(args)) return;
         var key = args.Key;
         var back = key == Windows.System.VirtualKey.Left && AppToolkit.IsOnlyAltPressed()
             || key == Windows.System.VirtualKey.GoBack && AppToolkit.NotModifierKeyPressed();
@@ -564,6 +598,12 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
                 dialog.Hide(); // Complete ShowAsync through its real owner, not by hiding its Popup.
                 return true;
             }
+        }
+
+        if (RootLayout.IsImageLightboxOpen)
+        {
+            RootLayout.CloseImageLightbox();
+            return true;
         }
 
         if (WalkVisualTree(playerRoot).OfType<PlayerOverlay>().FirstOrDefault()?.TryDismissNavigationTransient() == true)

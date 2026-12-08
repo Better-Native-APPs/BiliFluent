@@ -9,7 +9,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Richasy.BiliKernel.Models.Appearance;
 using Richasy.WinUIKernel.Share.Base;
 using Richasy.WinUIKernel.Share.ViewModels;
 
@@ -96,10 +98,22 @@ public sealed partial class RootLayout : RootLayoutBase
     /// </summary>
     internal void RetireRootChrome()
     {
+        ImageLightbox.Close();
         _notificationClosed = true;
         RetireNotificationScope();
         _chromeRegions.Retire();
     }
+
+    public bool IsImageLightboxOpen => ImageLightbox.IsOpen;
+
+    public void ShowImageLightbox(BiliImage image, IReadOnlyList<BiliImage>? images = null)
+        => ImageLightbox.Show(image, images);
+
+    public void CloseImageLightbox()
+        => ImageLightbox.Close();
+
+    internal bool TryHandleImageLightboxKeyDown(KeyRoutedEventArgs args)
+        => ImageLightbox.TryHandleKeyDown(args);
 
     public void TryFocusSearchBox()
         => SearchBox.Focus(FocusState.Programmatic);
@@ -125,7 +139,10 @@ public sealed partial class RootLayout : RootLayoutBase
 
     /// <summary>Forward the main window's existing rendering-occlusion lease factory.</summary>
     internal void SetEmbeddedPlayerRenderingSuspensionFactory(Func<IDisposable> suspendRendering)
-        => EmbeddedPlayerHost.SetRenderingSuspensionFactory(suspendRendering);
+    {
+        EmbeddedPlayerHost.SetRenderingSuspensionFactory(suspendRendering);
+        ImageLightbox.SetRenderingSuspensionFactory(suspendRendering);
+    }
 
     /// <summary>
     /// 应用播放器呈现模式：仅调整播放层内部布局、外壳与唯一标题栏的外观，不接触会话或原生宿主.

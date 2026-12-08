@@ -22,6 +22,7 @@
                             Height="120"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Stretch"
+                            ContextRequested="OnImageContextRequested"
                             CornerRadius="{StaticResource ControlCornerRadius}"
                             DecodeWidth="300"
                             Source="{x:Bind Uri}"
