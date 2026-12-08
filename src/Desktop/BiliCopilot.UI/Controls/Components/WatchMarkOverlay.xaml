@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    CornerRadius="{StaticResource ControlCornerRadius}"
     IsHitTestVisible="False"
     Visibility="Collapsed"
     mc:Ignorable="d">
@@ -20,7 +21,7 @@
     <Grid
         x:Name="Root"
         x:Load="False"
-        CornerRadius="{StaticResource ControlCornerRadius}">
+        CornerRadius="{x:Bind CornerRadius, Mode=OneWay}">
         <Grid.Resources>
             <ResourceDictionary>
                 <ResourceDictionary.ThemeDictionaries>

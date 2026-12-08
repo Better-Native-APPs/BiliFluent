@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,9 @@ public sealed partial class UgcSeasonFavoriteSectionDetailViewModel : ViewModelB
         _logger = this.Get<ILogger<UgcSeasonFavoriteSectionDetailViewModel>>();
         Cover = data.Cover?.Uri;
     }
+
+    internal void RefreshWatchMarks(string? aid = null)
+        => VideoWatchMarkHelper.RefreshWatchMarks(Items, this.Get<WatchRecordIndex>(), aid);
 
     [RelayCommand]
     private async Task TryFirstLoadAsync()
@@ -59,6 +63,7 @@ public sealed partial class UgcSeasonFavoriteSectionDetailViewModel : ViewModelB
         try
         {
             IsLoading = true;
+            var isFirstPage = _pageNumber == 0;
             var (detail, total, nextPn) = await _service.GetUgcSeasonVideosAsync(Data, _pageNumber);
             _preventLoadMore = detail is null || nextPn is null;
             _pageNumber = nextPn ?? 0;
@@ -71,6 +76,7 @@ public sealed partial class UgcSeasonFavoriteSectionDetailViewModel : ViewModelB
                 }
 
                 ListUpdated?.Invoke(this, EventArgs.Empty);
+                _ = this.Get<WatchRecordIndex>().SyncAsync(feedStart: isFirstPage);
             }
         }
         catch (Exception ex)

@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,9 @@ public sealed partial class VideoHistorySectionDetailViewModel : ViewModelBase, 
         _service = service;
         _logger = this.Get<ILogger<VideoHistorySectionDetailViewModel>>();
     }
+
+    internal void RefreshWatchMarks(string? aid = null)
+        => VideoWatchMarkHelper.RefreshWatchMarks(Items, this.Get<WatchRecordIndex>(), aid);
 
     [RelayCommand]
     private async Task TryFirstLoadAsync()

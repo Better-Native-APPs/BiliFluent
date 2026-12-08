@@ -27,7 +27,7 @@
                         Layout="{StaticResource VideoLayout}">
                         <ItemsRepeater.ItemTemplate>
                             <DataTemplate x:DataType="items:VideoItemViewModel">
-                                <components:VideoCardControl Style="{StaticResource SearchVideoCardStyle}" ViewModel="{x:Bind}" controls:VideoCategorySource.ItemRow="{x:Bind}" />
+                                <components:VideoCardControl Style="{StaticResource StandardGridCardStyle}" ViewModel="{x:Bind}" controls:VideoCategorySource.ItemRow="{x:Bind}" />
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>

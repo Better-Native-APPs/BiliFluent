@@ -139,14 +139,51 @@ public sealed partial class VideoItemViewModel
     public partial string TitleToolTip { get; set; } = string.Empty;
 
     /// <summary>
-    /// 封面不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.85 配合阴影蒙版）.
+    /// 封面不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.60 配合阴影蒙版）.
     /// </summary>
     [ObservableProperty]
     public partial double CoverOpacity { get; set; } = 1.0;
 
     /// <summary>
-    /// 标题不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.72）.
+    /// 标题不透明度（普通或加载中卡片为 1.0，展示失效状态时为 0.56）.
     /// </summary>
     [ObservableProperty]
     public partial double TitleOpacity { get; set; } = 1.0;
+
+    /// <summary>
+    /// 卡片作者行展示名称（分区视频在 Author 为空时回退至 Subtitle）.
+    /// </summary>
+    public string? DisplayAuthor => !string.IsNullOrWhiteSpace(Author)
+        ? Author
+        : (Style == VideoCardStyle.Partition ? Subtitle : null);
+
+    /// <summary>
+    /// 作者行是否展示 16px 内嵌头像.
+    /// </summary>
+    public bool HasInlineAvatar => Avatar is not null;
+
+    /// <summary>
+    /// 作者行是否可点击进入 UP 主空间.
+    /// </summary>
+    public bool CanOpenUserSpace => IsUserValid;
+
+    /// <summary>
+    /// 标准网格卡片作者行右侧补充信息（分区标签、热门时间、历史观看时间等）.
+    /// </summary>
+    public string? CardMetaText { get; init; }
+
+    /// <summary>
+    /// 标准网格卡片底部右侧信息（发布相对时间）.
+    /// </summary>
+    public string? CardBottomRightText { get; init; }
+
+    /// <summary>
+    /// 播放器侧栏行卡片副信息（作者名或合集发布时间）.
+    /// </summary>
+    public string? PlayerSecondaryText { get; init; }
+
+    /// <summary>
+    /// 标准网格卡片是否显示作者/元信息行.
+    /// </summary>
+    public bool ShowAuthorRow => !string.IsNullOrWhiteSpace(DisplayAuthor) || !string.IsNullOrWhiteSpace(CardMetaText);
 }

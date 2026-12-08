@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Services.Favorites;
+using BiliCopilot.UI.Services.WatchRecords;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using BiliCopilot.UI.ViewModels.Items;
@@ -65,7 +66,14 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
 
         IsEmpty = Items.Count == 0;
         ProcessLoadedPageMetadata(1, validVideos, invalidTargets, restoreEnabled);
+        if (validVideos.Count > 0)
+        {
+            _ = this.Get<WatchRecordIndex>().SyncAsync(feedStart: true);
+        }
     }
+
+    internal void RefreshWatchMarks(string? aid = null)
+        => VideoWatchMarkHelper.RefreshWatchMarks(Items, this.Get<WatchRecordIndex>(), aid);
 
     internal void CancelPendingRestore()
     {
@@ -175,6 +183,10 @@ public sealed partial class VideoFavoriteSectionDetailViewModel : ViewModelBase<
 
                 ListUpdated?.Invoke(this, EventArgs.Empty);
                 ProcessLoadedPageMetadata(requestedPage, validVideos, invalidTargets, restoreEnabled);
+                if (validVideos.Count > 0)
+                {
+                    _ = this.Get<WatchRecordIndex>().SyncAsync(feedStart: requestedPage <= 1);
+                }
             }
         }
         catch (Exception ex)

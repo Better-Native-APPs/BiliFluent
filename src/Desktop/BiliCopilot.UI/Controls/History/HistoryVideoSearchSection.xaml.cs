@@ -1,5 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Services.WatchRecords;
+
 namespace BiliCopilot.UI.Controls.History;
 
 /// <summary>
@@ -7,6 +9,8 @@ namespace BiliCopilot.UI.Controls.History;
 /// </summary>
 public sealed partial class HistoryVideoSearchSection : HistoryPageControlBase
 {
+    private WatchRecordIndex? _watchRecords;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="HistoryVideoSearchSection"/> class.
     /// </summary>
@@ -19,8 +23,13 @@ public sealed partial class HistoryVideoSearchSection : HistoryPageControlBase
         {
             ViewModel.SearchUpdated -= OnSearchUpdatedAsync;
             ViewModel.SearchUpdated += OnSearchUpdatedAsync;
+            ViewModel.RefreshSearchWatchMarks();
             _ = View.DelayCheckItemsAsync();
         }
+
+        _watchRecords = this.Get<WatchRecordIndex>();
+        _watchRecords.Changed -= OnWatchRecordsChanged;
+        _watchRecords.Changed += OnWatchRecordsChanged;
     }
 
     /// <inheritdoc/>
@@ -30,7 +39,16 @@ public sealed partial class HistoryVideoSearchSection : HistoryPageControlBase
         {
             ViewModel.SearchUpdated -= OnSearchUpdatedAsync;
         }
+
+        if (_watchRecords is not null)
+        {
+            _watchRecords.Changed -= OnWatchRecordsChanged;
+            _watchRecords = null;
+        }
     }
+
+    private void OnWatchRecordsChanged(string? aid)
+        => ViewModel?.RefreshSearchWatchMarks(aid);
 
     private async void OnSearchUpdatedAsync(object? sender, EventArgs e)
     {
