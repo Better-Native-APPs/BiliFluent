@@ -342,10 +342,10 @@
     <Page Update="Controls\Comment\CommentDetailPanel.xaml">
       <SubType>Designer</SubType>
     </Page>
-    <Page Update="Controls\Article\ArticleReaderToolBar.xaml">
+    <Page Update="Features\Articles\Controls\ArticleReaderToolBar.xaml">
       <SubType>Designer</SubType>
     </Page>
-    <Page Update="Pages\Overlay\ArticleReaderPage.xaml">
+    <Page Update="Features\Articles\Pages\ArticleReaderPage.xaml">
       <SubType>Designer</SubType>
     </Page>
     <Page Update="Controls\Moment\MomentImageGallery.xaml">
@@ -540,7 +540,7 @@
     <Page Update="Pages\MessagePage.xaml">
       <SubType>Designer</SubType>
     </Page>
-    <Page Update="Pages\ArticlePartitionPage.xaml">
+    <Page Update="Features\Articles\Pages\ArticlePartitionPage.xaml">
       <SubType>Designer</SubType>
     </Page>
     <Page Update="Pages\CinemaPage.xaml">

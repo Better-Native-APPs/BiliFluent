@@ -18,16 +18,21 @@ namespace BiliCopilot.UI.ViewModels.Components;
 /// </summary>
 public sealed partial class ArticlePartitionDetailViewModel : ViewModelBase<PartitionViewModel>
 {
+    private readonly DispatcherQueue _dispatcherQueue;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ArticlePartitionDetailViewModel"/> class.
     /// </summary>
     public ArticlePartitionDetailViewModel(
         PartitionViewModel data,
-        IArticleDiscoveryService service)
+        IArticleDiscoveryService service,
+        ILogger<ArticlePartitionDetailViewModel> logger,
+        DispatcherQueue dispatcherQueue)
         : base(data)
     {
         _service = service;
-        _logger = this.Get<ILogger<ArticlePartitionDetailViewModel>>();
+        _logger = logger;
+        _dispatcherQueue = dispatcherQueue;
         _isRecommendPartition = data.Data.Id == "_";
         _isHotPartition = data.Data.Id == "-";
     }
@@ -73,7 +78,7 @@ public sealed partial class ArticlePartitionDetailViewModel : ViewModelBase<Part
 
         SelectedSortType = sortType;
 
-        this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        _dispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
             _childPartitionArticleCache.Clear();
             Articles.Clear();
@@ -97,7 +102,7 @@ public sealed partial class ArticlePartitionDetailViewModel : ViewModelBase<Part
             _childPartitionOffsetCache.Remove(CurrentPartition.Data.Id);
         }
 
-        this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        _dispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
             Articles.Clear();
             await LoadArticlesAsync();
@@ -127,7 +132,7 @@ public sealed partial class ArticlePartitionDetailViewModel : ViewModelBase<Part
 
         CurrentPartition = partition;
 
-        this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        _dispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, async () =>
         {
             Articles.Clear();
             if (IsRecommend && _recommendCache?.Count > 0)

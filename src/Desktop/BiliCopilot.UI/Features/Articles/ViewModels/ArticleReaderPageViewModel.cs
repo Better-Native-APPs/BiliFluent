@@ -19,6 +19,8 @@ namespace BiliCopilot.UI.ViewModels.View;
 /// </summary>
 public sealed partial class ArticleReaderPageViewModel : ViewModelBase
 {
+    private readonly NavigationViewModel _navigation;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ArticleReaderPageViewModel"/> class.
     /// </summary>
@@ -26,12 +28,14 @@ public sealed partial class ArticleReaderPageViewModel : ViewModelBase
         ArticleDetailReader detailReader,
         IArticleOperationService operation,
         ILogger<ArticleReaderPageViewModel> logger,
-        CommentMainViewModel comment)
+        CommentMainViewModel comment,
+        NavigationViewModel navigation)
     {
         _detailReader = detailReader;
         _operationService = operation;
         _logger = logger;
         CommentModule = comment;
+        _navigation = navigation;
     }
 
     /// <summary>
@@ -440,7 +444,7 @@ public sealed partial class ArticleReaderPageViewModel : ViewModelBase
             return;
         }
 
-        this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), user);
+        _navigation.NavigateToOver(typeof(UserSpacePage), user);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenInBrowser))]

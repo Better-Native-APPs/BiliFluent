@@ -2,6 +2,7 @@
 
 using BiliCopilot.UI.Extensions;
 using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Features.Articles;
 using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
@@ -55,10 +56,7 @@ internal static class GlobalDependencies
             .AddVideoDiscoveryService()
             .AddLiveDiscoveryService()
             .AddEntertainmentDiscoveryService()
-            .AddArticleDiscoveryService()
-            .AddSingleton<BiliCopilot.UI.Services.Articles.ArticleRawHtmlClient>()
-            .AddSingleton<BiliCopilot.UI.Services.Articles.ArticleDetailReader>()
-            .AddArticleOperationService()
+            .AddArticles()
             .AddMomentDiscoveryService()
             .AddMomentOperationService()
             .AddMessageService()
@@ -84,13 +82,11 @@ internal static class GlobalDependencies
             .AddSingleton<MomentPageViewModel>()
             .AddSingleton<VideoPartitionPageViewModel>()
             .AddSingleton<LivePartitionPageViewModel>()
-            .AddSingleton<ArticlePartitionPageViewModel>()
             .AddSingleton<AnimePageViewModel>()
             .AddSingleton<CinemaPageViewModel>()
             .AddSingleton<FansPageViewModel>()
             .AddSingleton<FollowsPageViewModel>()
             .AddSingleton<SearchPageViewModel>()
-            .AddSingleton<ArticleReaderPageViewModel>()
             .AddSingleton<ViewLaterPageViewModel>()
             .AddSingleton<HistoryPageViewModel>()
             .AddSingleton<FavoritesPageViewModel>()
