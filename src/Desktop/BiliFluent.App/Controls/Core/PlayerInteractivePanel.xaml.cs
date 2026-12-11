@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Platform.Display;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.UI.Dispatching;
@@ -23,6 +24,8 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
     private uint? _pointerId;
     private double _startPosition;
     private double _startVolume;
+    private ScreenBrightnessDrag? _brightnessDrag;
+    private byte _brightnessPercent;
     private readonly PlayerTapAggregationState _taps = new();
     private PlayerTapContext _contactContext;
     private long _inputEpoch;
@@ -168,7 +171,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
                 return; // The double-click owns no second contact after its fullscreen command cancels surface input.
             }
         }
-        _gesture.Begin(point.Position.X, point.Position.Y, _isTouch);
+        _gesture.Begin(point.Position.X, point.Position.Y, _isTouch, ActualWidth);
         _pointerId = e.Pointer.PointerId;
         _startPosition = ViewModel.Player.Position;
         _startVolume = ViewModel.Player.Volume;
@@ -255,6 +258,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
         // Clear ownership before ReleasePointerCapture raises CaptureLost.
         _pointerId = null;
         _isRightButton = false;
+        EndBrightnessDrag(cancel: false);
         _gesture.Reset();
         ReleasePointerCapture(e.Pointer);
         e.Handled = true;
@@ -456,12 +460,49 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
                 ViewModel.PreviewPosition = newPosition.Value;
             }
         }
-        else if (_gesture.Phase == PlayerSurfaceGesture.Vertical)
+        else if (_gesture.Phase == PlayerSurfaceGesture.Volume)
         {
-            // Retain the existing touch volume scale, now over the whole surface.
             var volume = Math.Clamp(_startVolume - (_gesture.DeltaY / 10), 0, PlayerOverlay.GetVolumeCeiling(ViewModel.MaxVolume));
             ApplyVolume(volume);
         }
+        else if (_gesture.Phase == PlayerSurfaceGesture.Brightness)
+        {
+            UpdateBrightnessDrag();
+        }
+    }
+
+    private void UpdateBrightnessDrag()
+    {
+        if (_brightnessDrag is null)
+        {
+            if (ActualHeight <= 0) return;
+            var drag = _brightnessDrag = new ScreenBrightnessDrag(ActualHeight);
+            _ = drag.RunAsync(WmiBrightnessMonitor.TryOpen, percent =>
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (!ReferenceEquals(_brightnessDrag, drag)) return;
+                    if (percent is { } level)
+                    {
+                        _brightnessPercent = level;
+                        BrightnessFill.Height = BrightnessTrack.ActualHeight * level / 100;
+                    }
+
+                    BrightnessIndicator.Visibility = percent.HasValue ? Visibility.Visible : Visibility.Collapsed;
+                }));
+        }
+
+        _brightnessDrag.Update(_gesture.DeltaY);
+    }
+
+    private void OnBrightnessTrackSizeChanged(object sender, SizeChangedEventArgs e)
+        => BrightnessFill.Height = e.NewSize.Height * _brightnessPercent / 100;
+
+    private void EndBrightnessDrag(bool cancel)
+    {
+        if (_brightnessDrag is not { } drag) return;
+        _brightnessDrag = null;
+        drag.End(cancel);
+        BrightnessIndicator.Visibility = Visibility.Collapsed;
     }
 
     private async void CommitPosition(double position)
@@ -626,6 +667,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
         _pointerId = null;
         _isRightButton = false;
         _isTouch = false;
+        EndBrightnessDrag(cancel: true);
         _gesture.Reset();
         ReleasePointerCaptures();
         if (preserveMouseTap && _taps.Pending)

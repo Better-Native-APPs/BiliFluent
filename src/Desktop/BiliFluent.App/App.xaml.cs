@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Forms;
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using H.NotifyIcon;
@@ -176,10 +177,7 @@ public partial class App : Application
         {
             _isPrimaryInstance = true;
             _primaryUiMutex = new Mutex(initiallyOwned: true, name: BiliCopilot.UI.Services.Notifications.VideoMomentBackgroundTask.PrimaryUiMutexName);
-            var rootFolder = Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder;
-            var fullPath = $"{rootFolder.Path}\\Logger";
-            LoggerFolder = fullPath;
-            _ = Directory.CreateDirectory(fullPath);
+            LoggerFolder = AppLogLevelController.GetEffectiveLogDirectory();
 
             instance.Activated += OnInstanceActivated;
             GlobalDependencies.Initialize();

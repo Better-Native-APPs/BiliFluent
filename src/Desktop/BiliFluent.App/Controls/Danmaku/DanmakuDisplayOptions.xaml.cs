@@ -5,6 +5,7 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Core;
 using BiliCopilot.UI.ViewModels.View;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.BiliKernel.Bili.Media;
 using Richasy.WinUIKernel.Share.Toolkits;
@@ -104,11 +105,39 @@ public sealed partial class DanmakuDisplayOptions : DanmakuControlBase
     private void OnBlocklistLoaded(object sender, RoutedEventArgs e)
     {
         DanmakuFilterSettings.Store.Changed += OnBlocklistChanged;
+        DanmakuFilterSettings.BlockLevelChanged += OnBlockLevelChanged;
         RefreshBlocklist();
+        RefreshBlockLevel();
     }
 
     private void OnBlocklistUnloaded(object sender, RoutedEventArgs e)
-        => DanmakuFilterSettings.Store.Changed -= OnBlocklistChanged;
+    {
+        DanmakuFilterSettings.Store.Changed -= OnBlocklistChanged;
+        DanmakuFilterSettings.BlockLevelChanged -= OnBlockLevelChanged;
+    }
+
+    private void OnBlockLevelChanged(object? sender, EventArgs e)
+    {
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(() => OnBlockLevelChanged(sender, e));
+            return;
+        }
+
+        if (IsLoaded) RefreshBlockLevel();
+    }
+
+    private void RefreshBlockLevel()
+    {
+        var level = DanmakuFilterSettings.BlockLevel;
+        BlockLevelSlider.Value = level;
+        BlockLevelLabel.Text = level == 0 ? ResourceToolkit.GetLocalizedString(StringNames.DanmakuSmartBlockOff) : $"Lv.{level}";
+    }
+
+    private void OnBlockLevelSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (IsLoaded) DanmakuFilterSettings.BlockLevel = (int)e.NewValue;
+    }
 
     private void OnBlocklistChanged(object? sender, EventArgs e)
     {

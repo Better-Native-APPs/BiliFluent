@@ -60,6 +60,7 @@
             <community:SettingsCard Description="{ext:Locale Name=PreferQualityDescription}" Header="{ext:Locale Name=PreferQuality}">
                 <ComboBox
                     MinWidth="120"
+                    AutomationProperties.Name="{ext:Locale Name=PreferQuality}"
                     ItemsSource="{x:Bind ViewModel.PreferQualityCollection, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.PreferQuality, Mode=TwoWay}">
                     <ComboBox.ItemTemplate>

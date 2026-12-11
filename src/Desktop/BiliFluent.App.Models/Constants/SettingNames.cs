@@ -167,4 +167,5 @@ public enum SettingNames
     CardMiddleClickAction = 162,
     HiddenPlayerSideSections = 163,
     StartupPage = 164,
+    DanmakuBlockLevel = 161,
 }

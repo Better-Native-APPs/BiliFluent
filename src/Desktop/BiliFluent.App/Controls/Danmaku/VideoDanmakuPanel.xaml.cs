@@ -51,7 +51,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     /// <inheritdoc/>
     protected override void OnControlLoaded()
     {
-        DanmakuFilterSettings.Store.Changed += OnBlocklistChanged;
+        DanmakuFilterSettings.Store.Changed += OnFilterChanged;
+        DanmakuFilterSettings.BlockLevelChanged += OnFilterChanged;
         if (ViewModel is null)
         {
             return;
@@ -93,7 +94,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     /// <inheritdoc/>
     protected override void OnControlUnloaded()
     {
-        DanmakuFilterSettings.Store.Changed -= OnBlocklistChanged;
+        DanmakuFilterSettings.Store.Changed -= OnFilterChanged;
+        DanmakuFilterSettings.BlockLevelChanged -= OnFilterChanged;
         SubscribeViewModel(null);
         SizeChanged -= OnPanelSizeChanged;
         CancelRedraw();
@@ -298,11 +300,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private void OnRedrawDanmaku(object? sender, EventArgs e)
         => Redraw();
 
-    private void OnBlocklistChanged(object? sender, EventArgs e)
+    private void OnFilterChanged(object? sender, EventArgs e)
     {
         if (!DispatcherQueue.HasThreadAccess)
         {
-            DispatcherQueue.TryEnqueue(() => OnBlocklistChanged(sender, e));
+            DispatcherQueue.TryEnqueue(() => OnFilterChanged(sender, e));
             return;
         }
 
@@ -424,9 +426,10 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
             var useMpv = _rendererType == DanmakuRendererType.Mpv;
             var filter = DanmakuFilterSettings.Store.Policy;
+            var blockLevel = DanmakuFilterSettings.BlockLevel;
             var parsed = await Task.Run(() =>
             {
-                var items = BilibiliDanmakuParser.GetDanmakuList(snapshot, true, filter, token);
+                var items = BilibiliDanmakuParser.GetDanmakuList(snapshot, true, filter, blockLevel, token);
                 var assItems = useMpv ? items.Select(ToMpvItem).ToArray() : null;
                 return (Danmakus: items, AssItems: assItems);
             }, token);

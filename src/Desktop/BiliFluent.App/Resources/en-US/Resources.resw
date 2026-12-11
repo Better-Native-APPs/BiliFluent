@@ -1254,4 +1254,52 @@
   <data name="IpLocationLabelTemplate" xml:space="preserve">
     <value>IP location: {0}</value>
   </data>
+  <data name="PreferQuality" xml:space="preserve">
+    <value>Quality preference</value>
+  </data>
+  <data name="PreferredQuality8K" xml:space="preserve">
+    <value>8K UHD</value>
+  </data>
+  <data name="PreferredQualityDolbyVision" xml:space="preserve">
+    <value>Dolby Vision</value>
+  </data>
+  <data name="PreferredQualityHDR" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="PreferredQuality4K" xml:space="preserve">
+    <value>4K UHD</value>
+  </data>
+  <data name="PreferredQuality1080P60" xml:space="preserve">
+    <value>1080p 60 FPS</value>
+  </data>
+  <data name="PreferredQuality1080PPlus" xml:space="preserve">
+    <value>1080p High Bitrate</value>
+  </data>
+  <data name="PreferredQuality1080P" xml:space="preserve">
+    <value>1080p</value>
+  </data>
+  <data name="PreferredQuality720P60" xml:space="preserve">
+    <value>720p 60 FPS</value>
+  </data>
+  <data name="PreferredQuality720P" xml:space="preserve">
+    <value>720p</value>
+  </data>
+  <data name="PreferredQuality480P" xml:space="preserve">
+    <value>480p</value>
+  </data>
+  <data name="PreferredQuality360P" xml:space="preserve">
+    <value>360p</value>
+  </data>
+  <data name="PreferredQuality240P" xml:space="preserve">
+    <value>240p</value>
+  </data>
+  <data name="DanmakuSmartBlockLevel" xml:space="preserve">
+    <value>Smart block level</value>
+  </data>
+  <data name="DanmakuSmartBlockOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="ScreenBrightness" xml:space="preserve">
+    <value>Screen brightness</value>
+  </data>
 </root>

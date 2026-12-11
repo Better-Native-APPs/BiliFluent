@@ -2805,4 +2805,49 @@
   <data name="IpLocationLabelTemplate" xml:space="preserve">
     <value>IP属地：{0}</value>
   </data>
+  <data name="PreferredQuality8K" xml:space="preserve">
+    <value>8K 超高清</value>
+  </data>
+  <data name="PreferredQualityDolbyVision" xml:space="preserve">
+    <value>杜比视界</value>
+  </data>
+  <data name="PreferredQualityHDR" xml:space="preserve">
+    <value>HDR 真彩</value>
+  </data>
+  <data name="PreferredQuality4K" xml:space="preserve">
+    <value>4K 超清</value>
+  </data>
+  <data name="PreferredQuality1080P60" xml:space="preserve">
+    <value>1080P 高帧率</value>
+  </data>
+  <data name="PreferredQuality1080PPlus" xml:space="preserve">
+    <value>1080P 高码率</value>
+  </data>
+  <data name="PreferredQuality1080P" xml:space="preserve">
+    <value>1080P 高清</value>
+  </data>
+  <data name="PreferredQuality720P60" xml:space="preserve">
+    <value>720P 高帧率</value>
+  </data>
+  <data name="PreferredQuality720P" xml:space="preserve">
+    <value>720P 高清</value>
+  </data>
+  <data name="PreferredQuality480P" xml:space="preserve">
+    <value>480P 清晰</value>
+  </data>
+  <data name="PreferredQuality360P" xml:space="preserve">
+    <value>360P 流畅</value>
+  </data>
+  <data name="PreferredQuality240P" xml:space="preserve">
+    <value>240P 极速</value>
+  </data>
+  <data name="DanmakuSmartBlockLevel" xml:space="preserve">
+    <value>智能屏蔽等级</value>
+  </data>
+  <data name="DanmakuSmartBlockOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="ScreenBrightness" xml:space="preserve">
+    <value>屏幕亮度</value>
+  </data>
 </root>

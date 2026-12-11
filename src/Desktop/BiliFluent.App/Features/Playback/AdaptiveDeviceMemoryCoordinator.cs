@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Platform.Settings;
 using BiliCopilot.UI.Resolvers;
+using BiliCopilot.UI.Services;
 using Microsoft.Extensions.Logging;
 
 namespace BiliCopilot.UI.Features.Playback;
@@ -10,10 +11,24 @@ namespace BiliCopilot.UI.Features.Playback;
 /// <summary>
 /// Coordinates shared adaptive device memory across player instances.
 /// </summary>
-public sealed class AdaptiveDeviceMemoryCoordinator(IAppSettingsService settings, ILogger<AdaptiveDeviceMemoryCoordinator> logger)
+public sealed class AdaptiveDeviceMemoryCoordinator
 {
     private readonly object _sync = new();
+    private readonly IAppSettingsService _settings;
+    private readonly ILogger<AdaptiveDeviceMemoryCoordinator> _logger;
+    private readonly Func<string> _memoryPath;
     private AdaptiveDeviceMemory? _memory;
+
+    public AdaptiveDeviceMemoryCoordinator(IAppSettingsService settings, ILogger<AdaptiveDeviceMemoryCoordinator> logger)
+        : this(settings, logger, GetMemoryPath)
+    {
+    }
+
+    internal AdaptiveDeviceMemoryCoordinator(IAppSettingsService settings, ILogger<AdaptiveDeviceMemoryCoordinator> logger, Func<string> memoryPath)
+        => (_settings, _logger, _memoryPath) = (settings, logger, memoryPath);
+
+    internal static string GetMemoryPath()
+        => Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.Path, "AdaptiveDeviceCap", "memory.json");
 
     internal void ResetActualDecoder(ref (string Codec, bool Hardware)? actualDecoder)
     {
@@ -35,7 +50,7 @@ public sealed class AdaptiveDeviceMemoryCoordinator(IAppSettingsService settings
         lock (_sync)
         {
             var memory = ReadMemory();
-            var software = settings.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto) == PreferDecodeType.Software;
+            var software = _settings.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto) == PreferDecodeType.Software;
             var decoder = actualDecoder;
             double Read(string codec)
             {
@@ -68,17 +83,66 @@ public sealed class AdaptiveDeviceMemoryCoordinator(IAppSettingsService settings
 
     private AdaptiveDeviceMemory ReadMemory()
     {
-        _memory ??= AdaptiveDeviceMemory.Parse(settings.ReadLocalSetting(SettingNames.AdaptiveDeviceCapMemory, ""));
-        var changed = _memory.SyncSettings((int)settings.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto),
-            (int)settings.ReadMpvBuiltInProfile(), LogMemory);
+        var migrate = false;
+        _memory ??= LoadMemory(out migrate);
+        var changed = _memory.SyncSettings((int)_settings.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto),
+            (int)_settings.ReadMpvBuiltInProfile(), LogMemory);
         changed |= _memory.Expire(DateTimeOffset.UtcNow, LogMemory);
-        if (changed) SaveMemory();
+        if (changed || migrate) SaveMemory();
         return _memory;
     }
 
+    private AdaptiveDeviceMemory LoadMemory(out bool migrate)
+    {
+        migrate = false;
+        try
+        {
+            var json = File.ReadAllText(_memoryPath());
+            RemoveLegacyMemory();
+            return AdaptiveDeviceMemory.Parse(json);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            var legacy = _settings.ReadLocalSetting(SettingNames.AdaptiveDeviceCapMemory, "");
+            migrate = !string.IsNullOrEmpty(legacy);
+            return AdaptiveDeviceMemory.Parse(legacy);
+        }
+        catch (Exception ex) when (ManagedTemporaryCache.IsAccessFailure(ex))
+        {
+            return AdaptiveDeviceMemory.Parse(_settings.ReadLocalSetting(SettingNames.AdaptiveDeviceCapMemory, ""));
+        }
+    }
+
     private void SaveMemory()
-        => settings.WriteLocalSetting(SettingNames.AdaptiveDeviceCapMemory, _memory!.Serialize());
+    {
+        try
+        {
+            var path = _memoryPath();
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var temporaryPath = path + ".tmp";
+            File.WriteAllText(temporaryPath, _memory!.Serialize());
+            File.Move(temporaryPath, path, overwrite: true);
+            RemoveLegacyMemory();
+        }
+        catch (Exception ex) when (ManagedTemporaryCache.IsAccessFailure(ex))
+        {
+            // Keep the in-process evidence and leave the legacy value intact if migration could not complete.
+        }
+    }
+
+    private void RemoveLegacyMemory()
+    {
+        try
+        {
+            if (_settings.IsSettingKeyExist(SettingNames.AdaptiveDeviceCapMemory))
+                _settings.DeleteLocalSetting(SettingNames.AdaptiveDeviceCapMemory);
+        }
+        catch (Exception ex) when (ManagedTemporaryCache.IsAccessFailure(ex))
+        {
+            // The cache is already durable. A future load will retry removing the legacy value.
+        }
+    }
 
     private void LogMemory(AdaptiveDeviceMemoryEvent item)
-        => AdaptiveQualityDiagnostics.LogDeviceMemory(logger, item);
+        => AdaptiveQualityDiagnostics.LogDeviceMemory(_logger, item);
 }

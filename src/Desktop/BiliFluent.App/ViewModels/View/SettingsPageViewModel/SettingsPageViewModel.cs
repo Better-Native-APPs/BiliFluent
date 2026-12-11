@@ -76,7 +76,11 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         PlayerDisplayModeCollection = Enum.GetValues<PlayerDisplayMode>().ToList();
         PreferCodecCollection = Enum.GetValues<PreferCodecType>().ToList();
         // "High" plays what "Auto" plays, so the list offers it only as "Auto".
-        PreferQualityCollection = [PreferQualityType.Auto, PreferQualityType.UHD, PreferQualityType.HD];
+        PreferQualityCollection = [
+            PreferQualityType.Auto, PreferQualityType.UHD8K, PreferQualityType.DolbyVision, PreferQualityType.HDR,
+            PreferQualityType.UHD, PreferQualityType.HD1080P60, PreferQualityType.HD1080PPlus, PreferQualityType.HD,
+            PreferQualityType.HD720P60, PreferQualityType.HD720P, PreferQualityType.SD480P, PreferQualityType.SD360P, PreferQualityType.SD240P,
+        ];
         PreferDecodeCollection = Enum.GetValues<PreferDecodeType>().ToList();
         MTCBehaviorCollection = Enum.GetValues<MTCBehavior>().ToList();
         DefaultPlayerDisplayMode = SettingsToolkit.ReadLocalSetting(SettingNames.DefaultPlayerDisplayMode, PlayerDisplayMode.Default);

@@ -136,7 +136,8 @@ internal sealed class DanmakuClient
             p.Progress / 1000.0,
             (uint)p.Color,
             p.Fontsize,
-            p.MidHash)).ToList();
+            p.MidHash,
+            p.Weight)).ToList();
     }
 
     public async Task<IReadOnlyList<DanmakuInformation>> GetSegmentDanmakusWithGrpcAsync(string aid, string cid, int segmentIndex, CancellationToken cancellationToken)
@@ -184,7 +185,8 @@ internal sealed class DanmakuClient
             p.Progress / 1000.0,
             (uint)p.Color,
             p.Fontsize,
-            p.MidHash)).ToList();
+            p.MidHash,
+            p.Weight)).ToList();
     }
 
     public async Task LikeDanmakuAsync(string danmakuId, string cid, bool isLike, CancellationToken cancellationToken = default)

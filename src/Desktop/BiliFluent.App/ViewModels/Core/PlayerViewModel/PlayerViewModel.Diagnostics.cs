@@ -1,6 +1,7 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
 using Microsoft.Extensions.Logging;
@@ -188,7 +189,7 @@ public sealed partial class PlayerViewModel
         {
 #if DEBUG
             _stallWatch = new PlaybackStallWatch(Path.Combine(
-                Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder.Path, "Logger", "stall-dumps"), diagnosticsLogger);
+                AppLogLevelController.GetEffectiveLogDirectory(), "stall-dumps"), diagnosticsLogger);
             _stallPlayer = player;
 #endif
             _describeNetwork = describeNetwork;
