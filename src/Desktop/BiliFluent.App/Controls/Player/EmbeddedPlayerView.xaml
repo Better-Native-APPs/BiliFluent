@@ -59,6 +59,18 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="4">
+                    <!--  剧情树入口（互动视频）：位于空降助手左侧，由代码交给当前播放浮层在视频顶部展开  -->
+                    <Button
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=InteractiveStoryTree}"
+                        Click="OnStoryTreeEntryClick"
+                        Loaded="OnStoryTreeEntryLoaded"
+                        Style="{StaticResource IconButtonStyle}"
+                        ToolTipService.ToolTip="{ext:Locale Name=InteractiveStoryTree}"
+                        Unloaded="OnStoryTreeEntryUnloaded"
+                        Visibility="Collapsed">
+                        <ic:SymbolIcon FontSize="14" Symbol="BranchFork" />
+                    </Button>
                     <!--  ① 空降助手入口：可见性与打开由代码交给当前播放浮层（面板在视频顶部向下展开）  -->
                     <Button
                         VerticalAlignment="Center"

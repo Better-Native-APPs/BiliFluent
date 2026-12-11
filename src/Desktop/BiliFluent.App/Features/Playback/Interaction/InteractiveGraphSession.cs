@@ -1,12 +1,27 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Richasy.BiliKernel.Models.Media;
 
 namespace BiliCopilot.UI.Features.Playback.Interaction;
 
 internal sealed record StoryNodeEntry(long EdgeId, long Cid, string? Title, string? ChosenOptionText,
     int QuestionIndex, IReadOnlyDictionary<string, double> VarsSnapshot);
+
+internal sealed record InteractiveVisibleVariable(string Id, string Name, double Value)
+{
+    internal string FormattedValue => FormatValue(Value);
+
+    internal static string FormatValue(double value)
+    {
+        if (!double.IsFinite(value)) return "0";
+        var rounded = Math.Round(value);
+        if (Math.Abs(value - rounded) < 1e-9 && rounded is >= -1e15 and <= 1e15)
+            return ((long)rounded).ToString(CultureInfo.InvariantCulture);
+        return value.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+}
 
 internal sealed record InteractiveTransition(InteractiveEdgeInfo Edge, long Cid, InteractiveChoice? Choice = null, int? HistoryIndex = null);
 
@@ -19,6 +34,8 @@ internal sealed class InteractiveGraphSession(string videoId, long graphVersion,
 {
     private readonly List<StoryNodeEntry> _route = [];
     private readonly Dictionary<string, double> _vars = new(StringComparer.Ordinal);
+    private readonly List<(string Key, string Name)> _visibleDefinitions = [];
+    private IReadOnlyList<InteractiveVisibleVariable> _visibleVariables = [];
     private int _questionIndex;
     private bool _pauseIssued;
 
@@ -26,8 +43,10 @@ internal sealed class InteractiveGraphSession(string videoId, long graphVersion,
     internal long GraphVersion { get; } = graphVersion;
     internal string? Buvid { get; private set; } = buvid;
     internal InteractiveEdgeInfo? Edge { get; private set; }
+    internal InteractiveSkin? CurrentSkin { get; private set; }
     internal InteractivePrompt? Prompt { get; private set; }
     internal IReadOnlyList<StoryNodeEntry> LocalRouteHistory => _route.AsReadOnly();
+    internal IReadOnlyList<InteractiveVisibleVariable> VisibleVariables => _visibleVariables;
 
     internal void Enter(InteractiveTransition transition)
     {
@@ -54,7 +73,7 @@ internal sealed class InteractiveGraphSession(string videoId, long graphVersion,
             foreach (var variable in edge.HiddenVars ?? [])
             {
                 if (string.IsNullOrWhiteSpace(variable.IdV2) || !double.IsFinite(variable.Value)) continue;
-                var name = variable.IdV2.StartsWith('$') ? variable.IdV2 : "$" + variable.IdV2;
+                var name = NormalizeVariableId(variable.IdV2);
                 if (variable.Type == 2) _vars[name] = variable.Value;
                 else _vars.TryAdd(name, variable.Value);
             }
@@ -66,9 +85,44 @@ internal sealed class InteractiveGraphSession(string videoId, long graphVersion,
 
         if (!string.IsNullOrWhiteSpace(edge.Buvid)) Buvid = edge.Buvid;
         Edge = edge;
+        if (edge.Skin is not null) CurrentSkin = edge.Skin;
+        RefreshVisibleVariables(edge);
         Prompt = null;
         _pauseIssued = false;
     }
+
+    private void RefreshVisibleVariables(InteractiveEdgeInfo edge)
+    {
+        if (edge.HiddenVars is { Count: > 0 } supplied)
+        {
+            _visibleDefinitions.Clear();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var variable in supplied)
+            {
+                if (variable.IsShow != 1 || string.IsNullOrWhiteSpace(variable.IdV2) || string.IsNullOrWhiteSpace(variable.Name)) continue;
+                var key = NormalizeVariableId(variable.IdV2);
+                if (seen.Add(key)) _visibleDefinitions.Add((key, variable.Name.Trim()));
+            }
+        }
+
+        if (_visibleDefinitions.Count == 0)
+        {
+            _visibleVariables = [];
+            return;
+        }
+
+        var list = new List<InteractiveVisibleVariable>(_visibleDefinitions.Count);
+        foreach (var (key, name) in _visibleDefinitions)
+        {
+            var value = _vars.TryGetValue(key, out var current) && double.IsFinite(current) ? current : 0d;
+            list.Add(new(key, name, value));
+        }
+
+        _visibleVariables = list.AsReadOnly();
+    }
+
+    private static string NormalizeVariableId(string id)
+        => id.StartsWith('$') ? id : "$" + id;
 
     internal InteractiveStep Advance(double position, double duration, bool atEnd, long clockMilliseconds)
     {
