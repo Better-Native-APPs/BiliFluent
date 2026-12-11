@@ -11,9 +11,7 @@ using Richasy.BiliKernel.Bili.User;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.WinUIKernel.Share.Base;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage.Streams;
 using Windows.System;
-using WinUIEx;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
@@ -196,25 +194,8 @@ public sealed partial class PgcConnectorViewModel
 
     [RelayCommand]
     private void ShareEpisodeUrl()
-    {
-        var handle = this.Get<AppViewModel>().ActivatedWindow.GetWindowHandle();
-        var transferManager = DataTransferManagerInterop.GetForWindow(handle);
-        transferManager.DataRequested += OnTransferDataRequested;
-        DataTransferManagerInterop.ShowShareUIForWindow(handle);
-
-        void OnTransferDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
-        {
-            var url = GetEpisodeUrl();
-            var dp = new DataPackage();
-            dp.SetText(url);
-            dp.SetWebLink(new Uri(url));
-            dp.Properties.Title = EpisodeTitle;
-            dp.Properties.Description = Description;
-            dp.Properties.Thumbnail = RandomAccessStreamReference.CreateFromUri(_view.Information.Identifier.Cover.Uri);
-            args.Request.Data = dp;
-            sender.DataRequested -= OnTransferDataRequested;
-        }
-    }
+        => PlayerShareToolkit.Show(Parent.Window, this.Get<AppViewModel>(), this.Get<ILogger<PgcConnectorViewModel>>(),
+            GetEpisodeUrl, EpisodeTitle, Description, _view?.Information?.Identifier.Cover?.Uri);
 
     [RelayCommand]
     private async Task OpenInBrowserAsync()
