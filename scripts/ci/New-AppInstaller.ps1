@@ -6,7 +6,6 @@ param(
     [string]$Repository = 'Better-Native-APPs/BiliFluent',
     [string]$Name = 'BiliFluent',
     [string]$Publisher = 'CN=BiliFluent',
-    [string]$Architecture = 'x64',
     [int]$HoursBetweenUpdateChecks = 4
 )
 # Generates a Windows MSIX App Installer manifest (2021 schema) pointing to GitHub Releases.
@@ -25,7 +24,7 @@ if (-not $Tag) {
 }
 
 $repo = $Repository.Trim().Trim('/')
-$msixName = "${Name}_${Version}_${Architecture}.msix"
+$msixName = "${Name}_${Version}.msixbundle"
 $appInstallerUri = "https://github.com/$repo/releases/latest/download/Update.appinstaller"
 $packageUri = "https://github.com/$repo/releases/download/$Tag/$msixName"
 
@@ -35,11 +34,10 @@ $xml = @"
     xmlns="http://schemas.microsoft.com/appx/appinstaller/2021"
     Version="$Version"
     Uri="$appInstallerUri">
-  <MainPackage
+  <MainBundle
       Name="$Name"
       Publisher="$Publisher"
       Version="$Version"
-      ProcessorArchitecture="$Architecture"
       Uri="$packageUri" />
   <UpdateSettings>
     <OnLaunch
@@ -57,4 +55,4 @@ if ($parent) {
 
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [IO.File]::WriteAllText($OutputPath, $xml.Replace("`r`n", "`n").Replace("`n", "`r`n") + "`r`n", $utf8NoBom)
-Write-Host "Generated AppInstaller manifest: $OutputPath (version=$Version, tag=$Tag, uri=$appInstallerUri)"
+Write-Host "Generated AppInstaller manifest: $([IO.Path]::GetFileName($OutputPath)) (version=$Version, tag=$Tag, uri=$appInstallerUri)"

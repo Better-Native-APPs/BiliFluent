@@ -1,14 +1,12 @@
 ﻿{
-    "schemaVersion":  1,
+    "schemaVersion":  2,
     "package":  {
-                    "relativePath":  "payload/BiliFluent___VERSION___x64.msix",
+                    "relativePath":  "payload/BiliFluent___VERSION__.msixbundle",
                     "sha256":  "__PENDING_PACKAGE_SHA256__",
                     "name":  "BiliFluent",
                     "publisher":  "CN=BiliFluent",
                     "version":  "__VERSION__",
-                    "architecture":  "x64",
                     "packageFamilyName":  "BiliFluent_7rrwb2e69v8er",
-                    "packageFullName":  "BiliFluent___VERSION___x64__7rrwb2e69v8er",
                     "applicationId":  "App",
                     "minOsVersion":  "10.0.19041.0"
                 },
@@ -26,12 +24,21 @@
                     },
     "dependencies":  [
                          {
-                             "relativePath": "payload/__WINDOWS_APP_RUNTIME_NAME__.msix",
+                             "relativePath": "payload/__WINDOWS_APP_RUNTIME_NAME___x64.msix",
                              "sha256": "a0b8a226c0c993843f5bb6936037d4970e6e5b8e31c0e6f98497d8dd421a4709",
                              "name": "__WINDOWS_APP_RUNTIME_NAME__",
                              "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
                              "version": "__WINDOWS_APP_RUNTIME_VERSION__",
                              "architecture": "x64",
+                             "declaredMinVersion": "__WINDOWS_APP_RUNTIME_VERSION__"
+                         },
+                         {
+                             "relativePath": "payload/__WINDOWS_APP_RUNTIME_NAME___arm64.msix",
+                             "sha256": "d5ad8b645fe7dd96d5737908165733d2df1884081e6389885894c81ce9a682e4",
+                             "name": "__WINDOWS_APP_RUNTIME_NAME__",
+                             "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+                             "version": "__WINDOWS_APP_RUNTIME_VERSION__",
+                             "architecture": "arm64",
                              "declaredMinVersion": "__WINDOWS_APP_RUNTIME_VERSION__"
                          }
                      ],

@@ -7,6 +7,7 @@ Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $SourceRoot = (Resolve-Path -LiteralPath $SourceRoot).ProviderPath
+$WorkRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($WorkRoot)
 Import-Module (Join-Path $SourceRoot 'ReleaseMetadata.psm1') -Force
 $repo = [IO.Path]::GetFullPath((Join-Path $SourceRoot '../..'))
 $version = Get-ReleasePackageVersion
@@ -75,6 +76,12 @@ foreach ($selectedVersion in @($version, $overrideVersion)) {
     $output = Join-Path $WorkRoot ('local-test-' + $selectedVersion)
     [void][IO.Directory]::CreateDirectory($source)
     [xml]$manifest = Get-Content (Join-Path $repo 'src/Desktop/BiliFluent.App/Package.appxmanifest') -Raw -Encoding UTF8
+    # Exercise the isolated LocalTest version contract with its toast-only input shape.
+    # Test-UpgradeContract guards both COM activators in the real release manifest.
+    $com = 'http://schemas.microsoft.com/appx/manifest/com/windows10'
+    foreach ($server in $manifest.GetElementsByTagName('ExeServer', $com)) {
+        if ($server.GetAttribute('Arguments') -ceq '-RegisterForBGTaskServer') { [void]$server.ParentNode.RemoveChild($server); break }
+    }
     $nodes = Get-LTManifestNodes $manifest
     $nodes.Identity.SetAttribute('Version', $selectedVersion)
     $nodes.Identity.SetAttribute('ProcessorArchitecture', 'x64')
@@ -107,36 +114,54 @@ foreach ($selectedVersion in @($version, $overrideVersion)) {
 
 $release = Join-Path $fixture 'scripts/local-release'
 Import-Module (Join-Path $release 'ReleaseMetadata.psm1') -Force
-$pin = (Get-ReleaseArtifactsTemplate).dependencies[0]
+$pins = (Get-ReleaseArtifactsTemplate).dependencies
 $releaseOutput = Join-Path $WorkRoot 'release'
 $dependencies = Join-Path $releaseOutput 'dependencies'
 [void][IO.Directory]::CreateDirectory($dependencies)
-$runtimePath = Join-Path $dependencies ([IO.Path]::GetFileName($pin.relativePath))
 $foundation = 'http://schemas.microsoft.com/appx/manifest/foundation/windows10'
-New-Zip $runtimePath @{ 'AppxManifest.xml' = "<Package xmlns='$foundation'><Identity Name='$($pin.name)' Publisher='$($pin.publisher)' Version='$runtimeVersion' ProcessorArchitecture='x64'/><Properties><Framework>true</Framework></Properties></Package>" }
 $templatePath = Join-Path $release 'release-artifacts.json'
 $template = Get-Content $templatePath -Raw -Encoding UTF8 | ConvertFrom-Json
-$template.dependencies[0].sha256 = Get-Sha $runtimePath
+foreach ($pin in $pins) {
+    $architecture = $pin.architecture
+    $runtimeSource = Join-Path $WorkRoot "runtime-$architecture"
+    [void][IO.Directory]::CreateDirectory($runtimeSource)
+    $runtimePath = Join-Path $runtimeSource "$($pin.name).msix"
+    New-Zip $runtimePath @{ 'AppxManifest.xml' = "<Package xmlns='$foundation'><Identity Name='$($pin.name)' Publisher='$($pin.publisher)' Version='$runtimeVersion' ProcessorArchitecture='$architecture'/><Properties><Framework>true</Framework></Properties></Package>" }
+    $record = $template.dependencies | Where-Object architecture -CEQ $architecture
+    $record.sha256 = Get-Sha $runtimePath
+}
 Save-Json $templatePath $template
 $certificate = [pscustomobject]@{ Subject = 'CN=BiliFluent'; RawData = $utf8.GetBytes('INERT CERTIFICATE'); Thumbprint = ('0' * 40); NotBefore = [DateTime]::UtcNow.AddDays(-1); NotAfter = [DateTime]::UtcNow.AddDays(1) }
 function Get-Item { if ($args[0] -like 'Cert:/*') { return $certificate }; Microsoft.PowerShell.Management\Get-Item @args }
 function Get-AuthenticodeSignature { [pscustomobject]@{ Status = 'Valid' } }
 foreach ($selectedVersion in @($version, $overrideVersion)) {
-    $appPath = Join-Path $releaseOutput "BiliFluent_${selectedVersion}_x64.msix"
-    New-Zip $appPath @{ 'AppxManifest.xml' = "<Package xmlns='$foundation'><Identity Name='BiliFluent' Publisher='CN=BiliFluent' Version='$selectedVersion' ProcessorArchitecture='x64'/><Dependencies><PackageDependency Name='$($pin.name)' Publisher='$($pin.publisher)' MinVersion='$runtimeVersion'/></Dependencies></Package>" }
+    foreach ($pin in $pins) {
+        $architecture = $pin.architecture
+        $appPath = Join-Path $releaseOutput "BiliFluent_${selectedVersion}_$architecture.msix"
+        New-Zip $appPath @{ 'AppxManifest.xml' = "<Package xmlns='$foundation'><Identity Name='BiliFluent' Publisher='CN=BiliFluent' Version='$selectedVersion' ProcessorArchitecture='$architecture'/><Dependencies><PackageDependency Name='$($pin.name)' Publisher='$($pin.publisher)' MinVersion='$runtimeVersion'/></Dependencies></Package>" }
+        $null = & (Join-Path $release 'Copy-ReleaseDependencies.ps1') -PackagePath $appPath -Architecture $architecture `
+            -SourceDirectory (Join-Path $WorkRoot "runtime-$architecture") -DestinationDirectory $dependencies
+    }
+    $bundle = Join-Path $releaseOutput "BiliFluent_$selectedVersion.msixbundle"
+    New-Zip $bundle @{ 'AppxMetadata/AppxBundleManifest.xml' = 'INERT BUNDLE'; 'AppxSignature.p7x' = 'INERT SIGNATURE' }
     $arguments = @{ OutputDirectory = $releaseOutput }
     if ($selectedVersion -cne $version) { $arguments.Version = $selectedVersion }
     & (Join-Path $release 'Make-Delivery.ps1') @arguments *> $null
     $delivery = Join-Path $releaseOutput "BiliFluent-$selectedVersion"
     $result = Get-Content (Join-Path $delivery 'release-artifacts.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    Assert-That ($result.package.version -ceq $selectedVersion -and $result.dependencies[0].version -ceq $runtimeVersion) 'delivery version sources'
+    Assert-That ($result.package.version -ceq $selectedVersion -and $result.dependencies.Count -eq 2 -and
+        $result.package.sha256 -ceq (Get-Sha $bundle)) 'delivery stamps both frameworks and the bundle hash'
     Assert-ReleaseTemplateComplete ([IO.File]::ReadAllText((Join-Path $delivery 'release-artifacts.json')))
-    Assert-That ((Test-Path -LiteralPath "$delivery.zip") -and (Get-Sha (Join-Path $delivery $pin.relativePath)) -ceq $template.dependencies[0].sha256) 'ZIP and pinned framework copy'
+    Assert-That (Test-Path -LiteralPath "$delivery.zip") 'ZIP is created'
+    foreach ($pin in $result.dependencies) {
+        Assert-That ($pin.version -ceq $runtimeVersion -and (Get-Sha (Join-Path $delivery $pin.relativePath)) -ceq $pin.sha256) 'pinned framework copy'
+    }
     Pass ('Make-Delivery/Copy-ReleaseDependencies ' + $(if ($selectedVersion -ceq $version) { 'manifest default' } else { 'explicit override' }))
 }
 [IO.File]::AppendAllText($runtimePath, 'TAMPERED')
 try {
-    $null = & (Join-Path $release 'Copy-ReleaseDependencies.ps1') -PackagePath $appPath -SourceDirectory $dependencies -DestinationDirectory (Join-Path $WorkRoot 'tampered-copy')
+    $null = & (Join-Path $release 'Copy-ReleaseDependencies.ps1') -PackagePath $appPath -Architecture $architecture `
+        -SourceDirectory (Join-Path $WorkRoot "runtime-$architecture") -DestinationDirectory (Join-Path $WorkRoot 'tampered-copy')
     throw 'Expected framework hash rejection.'
 } catch { Assert-That ($_.Exception.Message -match 'Framework SHA-256 differs from the release pin') 'framework hash remains enforced' }
 Pass 'Copy-ReleaseDependencies rejects a mismatched SHA-256'
@@ -151,8 +176,13 @@ $asset.archiveSha256 = Get-Sha $archiveFixture
 $fileFixture = Join-Path $WorkRoot $asset.fileName
 [IO.File]::WriteAllText($fileFixture, 'INERT MPV', $utf8)
 $asset.fileSha256 = Get-Sha $fileFixture
+$armAsset = $native.downloads[1]
+$armAsset.archiveSha256 = $asset.archiveSha256
+$armAsset.fileSha256 = $asset.fileSha256
 Save-Json $nativePath $native
-$target = Join-Path (Join-Path $fixture 'src/Desktop/BiliFluent.App/Assets') $asset.targetPath
+$assets = Join-Path $fixture 'src/Desktop/BiliFluent.App/Assets'
+$target = Join-Path $assets $asset.targetPath
+$armTarget = Join-Path $assets $armAsset.targetPath
 $extractor = Join-Path $WorkRoot 'Extract-Fixture.ps1'
 [IO.File]::WriteAllText($extractor, 'param($Mode, $Archive, $Output) Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($Archive, $Output.Substring(2)); $global:LASTEXITCODE = 0', $utf8)
 $global:FixtureNativeDownloads = 0
@@ -162,18 +192,18 @@ $oldRunnerTemp = $env:RUNNER_TEMP
 $env:RUNNER_TEMP = Join-Path $WorkRoot 'native-work'
 try {
     $provision = Join-Path $fixture 'scripts/ci/Provision-NativeAssets.ps1'
+    & $provision -SevenZipPath $extractor -Architectures x64 *> $null
+    Assert-That ((Get-Sha $target) -ceq $asset.fileSha256 -and -not (Test-Path -LiteralPath $armTarget) -and $global:FixtureNativeDownloads -eq 1) 'single-architecture provisioning'
     & $provision -SevenZipPath $extractor *> $null
-    Assert-That ((Get-Sha $target) -ceq $asset.fileSha256 -and $global:FixtureNativeDownloads -eq 1) 'metadata-driven provisioning'
-    & $provision -SevenZipPath $extractor *> $null
-    Assert-That ($global:FixtureNativeDownloads -eq 1) 'matching asset avoids network access'
-    Pass 'Provision-NativeAssets downloads metadata and reuses a matching target'
+    Assert-That ((Get-Sha $armTarget) -ceq $armAsset.fileSha256 -and $global:FixtureNativeDownloads -eq 2) 'default provisions ARM64 and reuses verified x64'
+    Pass 'Provision-NativeAssets supports x64-only and provisions both architectures by default'
     [IO.File]::Delete($target)
     $asset.archiveSha256 = '0' * 64; Save-Json $nativePath $native
-    try { & $provision -SevenZipPath $extractor *> $null; throw 'Expected archive hash rejection.' }
+    try { & $provision -SevenZipPath $extractor -Architectures x64 *> $null; throw 'Expected archive hash rejection.' }
     catch { Assert-That ($_.Exception.Message -match 'Archive SHA-256 mismatch') 'archive hash remains enforced' }
     Pass 'Provision-NativeAssets rejects an archive SHA-256 mismatch'
     $asset.archiveSha256 = Get-Sha $archiveFixture; $asset.fileSha256 = '0' * 64; Save-Json $nativePath $native
-    try { & $provision -SevenZipPath $extractor *> $null; throw 'Expected extracted-file hash rejection.' }
+    try { & $provision -SevenZipPath $extractor -Architectures x64 *> $null; throw 'Expected extracted-file hash rejection.' }
     catch { Assert-That ($_.Exception.Message -match 'Extracted .* SHA-256 mismatch') 'extracted file hash remains enforced' }
     Pass 'Provision-NativeAssets rejects an extracted-file SHA-256 mismatch'
 } finally { $env:RUNNER_TEMP = $oldRunnerTemp }

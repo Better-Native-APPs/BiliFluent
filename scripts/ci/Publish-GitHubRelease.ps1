@@ -7,7 +7,7 @@ param(
     [string]$ManifestSha256,
     [switch]$Prerelease
 )
-# CI: creates or updates the GitHub release for $Tag with the delivery ZIP + public .cer.
+# CI: publishes the delivery ZIP, certificate, signed bundle and App Installer.
 # Requires the gh CLI with GH_TOKEN (contents: write) and GITHUB_REPOSITORY / GITHUB_SHA.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -17,6 +17,11 @@ $getChangelogNotes = Join-Path $PSScriptRoot 'Get-ChangelogNotes.ps1'
 $repo = $env:GITHUB_REPOSITORY
 if (-not $repo) { throw 'GITHUB_REPOSITORY is not set.' }
 foreach ($asset in $Assets) { if (-not (Test-Path -LiteralPath $asset)) { throw "Release asset not found: $asset" } }
+$expected = @("BiliFluent-$Version.zip", 'BiliFluent.cer', "BiliFluent_$Version.msixbundle", 'Update.appinstaller')
+$names = @($Assets | ForEach-Object { Split-Path $_ -Leaf })
+if ($names.Count -ne $expected.Count -or @($expected | Where-Object { $_ -cnotin $names }).Count) {
+    throw 'Release assets must be the versioned ZIP and MSIXBundle, BiliFluent.cer, and Update.appinstaller.'
+}
 
 function Invoke-Gh([string[]]$GhArgs) {
     & gh @GhArgs
@@ -55,8 +60,8 @@ $installGuide = @"
 
 ### Windows 原生自动更新（自 2.2612.2.0 起支持）
 - **Windows 11 用户**：安装本版本后，包内已嵌入 Windows 原生 **App Installer（`Update.appinstaller`）** 更新通道。后续新正式版发布时，Windows 会在应用启动时及系统后台静默检查更新、验证签名并自动完成差分升级，无需每次重新下载 ZIP 解压。
-- **Windows 10 用户 / 已信任证书的老用户**：也可直接下载本页附件中的 **``Update.appinstaller``** 并双击安装，即可接入同样的 Windows 原生自动更新渠道。
-- 签名证书 ``BiliFluent.cer`` 与直链安装包 ``BiliFluent_${Version}_x64.msix`` 均附在本页。
+- **已信任证书的 Windows 11 用户**：也可直接下载本页附件中的 **``Update.appinstaller``** 并双击安装。Windows 会选择与设备匹配的 x64 或 ARM64 应用包。
+- Windows 10 用户，以及尚未安装 Windows App Runtime 的用户，建议使用上面的离线 ZIP。也可在满足依赖后使用随附的签名证书 ``BiliFluent.cer`` 和直装包 ``BiliFluent_${Version}.msixbundle``。
 
 > 若提示“已是最新版本”，说明相同版本号（$Version）已安装。
 "@

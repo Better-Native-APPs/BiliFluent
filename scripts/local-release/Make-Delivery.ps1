@@ -5,9 +5,9 @@ param(
     [string]$OutputDirectory
 )
 
-# Packs a built MSIX into the self-contained local-release delivery folder + ZIP.
-# Run after scripts/Build-Release.ps1. The tracked release-artifacts.json is used as a template only.
-# The delivery root contains the user-facing one-click installer (<"An Zhuang" BiliFluent>.cmd -> Install-BiliFluent.ps1),
+# Packs a signed MSIXBundle into the self-contained local-release delivery folder + ZIP.
+# The tracked release-artifacts.json is used as a template only.
+# The delivery root contains the user-facing one-click installer (CMD launcher -> Install-BiliFluent.ps1),
 # which runs Install.ps1 -Install with the manifest SHA-256 embedded below.
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ReleaseMetadata.psm1') -Force
@@ -15,20 +15,29 @@ $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root 'artifacts/release' }
 if (-not $Version) { $Version = Get-ReleasePackageVersion }
 if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Invalid package version: $Version" }
+$OutputDirectory = (Resolve-Path -LiteralPath $OutputDirectory).ProviderPath
 
 $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 function Get-Sha([string]$p) { (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() }
 
-$dl = Join-Path $OutputDirectory "BiliFluent-$Version"
-if (Test-Path $dl) { Remove-Item $dl -Recurse -Force }
-$payload = Join-Path $dl 'payload'
-New-Item -ItemType Directory -Force -Path $payload | Out-Null
-$msixName = "BiliFluent_${Version}_x64.msix"
+$msixName = "BiliFluent_${Version}.msixbundle"
 $msixSource = Join-Path $OutputDirectory $msixName
-if (-not (Test-Path -LiteralPath $msixSource)) { throw "MSIX not found: $msixSource (run scripts/Build-Release.ps1 first)" }
-Copy-Item -LiteralPath $msixSource (Join-Path $payload $msixName)
+if (-not (Test-Path -LiteralPath $msixSource -PathType Leaf)) { throw "MSIXBundle not found: $msixName" }
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$bundle = [IO.Compression.ZipFile]::OpenRead($msixSource)
+try {
+    if (@($bundle.Entries | Where-Object FullName -CEQ 'AppxSignature.p7x').Count -ne 1 -or
+        @($bundle.Entries | Where-Object FullName -CEQ 'AppxMetadata/AppxBundleManifest.xml').Count -ne 1) {
+        throw 'Delivery requires a signed MSIXBundle.'
+    }
+} finally { $bundle.Dispose() }
 $cert = Get-Item "Cert:/CurrentUser/My/$CertificateThumbprint"
 if ($cert.Subject -cne 'CN=BiliFluent') { throw 'Delivery certificate must have subject CN=BiliFluent.' }
+$dl = Join-Path $OutputDirectory "BiliFluent-$Version"
+if (Test-Path -LiteralPath $dl) { Remove-Item -LiteralPath $dl -Recurse -Force }
+$payload = Join-Path $dl 'payload'
+New-Item -ItemType Directory -Force -Path $payload | Out-Null
+Copy-Item -LiteralPath $msixSource (Join-Path $payload $msixName)
 $cerPath = Join-Path $payload 'BiliFluent.cer'
 [IO.File]::WriteAllBytes($cerPath, $cert.RawData)
 foreach ($s in 'Install.ps1', 'Trust-Certificate.ps1') {
@@ -37,12 +46,14 @@ foreach ($s in 'Install.ps1', 'Trust-Certificate.ps1') {
 }
 
 $m = Get-ReleaseArtifactsTemplate $Version
-$m.dependencies = @(& (Join-Path $PSScriptRoot 'Copy-ReleaseDependencies.ps1') -PackagePath $msixSource `
-    -SourceDirectory (Join-Path $OutputDirectory 'dependencies') -DestinationDirectory $payload)
-$m.package.relativePath = "payload/$msixName"
+foreach ($pin in $m.dependencies) {
+    $source = Join-Path $OutputDirectory ('dependencies/' + [IO.Path]::GetFileName($pin.relativePath))
+    $destination = Join-Path $dl $pin.relativePath
+    Copy-Item -LiteralPath $source -Destination $destination
+    if ((Get-Sha $destination) -cne $pin.sha256) { throw "Framework SHA-256 differs from the release pin: $($pin.relativePath)" }
+}
 $m.package.sha256 = Get-Sha (Join-Path $payload $msixName)
 $m.package.version = $Version
-$m.package.packageFullName = "BiliFluent_${Version}_x64__7rrwb2e69v8er"
 $cerHash = Get-Sha $cerPath
 $m.certificate.sha256 = $cerHash
 $m.certificate.derSha256 = $cerHash
@@ -65,9 +76,8 @@ $cmdName = [string]::Concat([char]0x5B89, [char]0x88C5, ' BiliFluent.cmd')  # Ch
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot $cmdName) -Destination (Join-Path $dl $cmdName)
 
 $zip = "$dl.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
+if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 # Build the ZIP directly: Windows PowerShell 5.1 Compress-Archive writes '\' entry separators, which other unzip tools mishandle.
-Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $zipStream = [IO.File]::Open($zip, [IO.FileMode]::CreateNew)
 try {
     $archive = New-Object System.IO.Compression.ZipArchive($zipStream, [System.IO.Compression.ZipArchiveMode]::Create, $false, [Text.Encoding]::UTF8)

@@ -16,7 +16,6 @@ $script:ReleaseFixed = @{
     Name                 = 'BiliFluent'
     Publisher            = 'CN=BiliFluent'
     Version              = '__VERSION__'
-    Architecture         = 'x64'
     CodeSigningEku       = '1.3.6.1.5.5.7.3.3'
     ManifestFileName     = 'release-artifacts.json'
     InstallScriptName    = 'Install.ps1'
@@ -149,21 +148,20 @@ function Assert-ManifestData($Data) {
     if ($pending.Count -gt 0) { Stop-Release ('清单仍含出包后待填写的占位字段: ' + ($pending -join ', ')) }
     $unsafe = @($leaves | Where-Object { $_.Value -is [string] -and ($_.Value.Contains('://') -or $_.Value.IndexOfAny([char[]]'*?%') -ge 0) } | ForEach-Object { $_.Path })
     if ($unsafe.Count -gt 0) { Stop-Release ('清单不得包含 URL、通配符或环境变量: ' + ($unsafe -join ', ')) }
-    if ($Data.schemaVersion -isnot [int] -or $Data.schemaVersion -ne 1) { Stop-Release 'schemaVersion 必须为整数 1' }
+    if ($Data.schemaVersion -isnot [int] -or $Data.schemaVersion -ne 2) { Stop-Release 'schemaVersion 必须为整数 2' }
 
     $hex = '^[0-9a-f]{64}$'
     $version = '^(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){3}$'
     $publisherId = Get-PublisherId $fixed.Publisher
 
     $p = $Data.package
-    Assert-ExactKeys $p @('relativePath', 'sha256', 'name', 'publisher', 'version', 'architecture', 'packageFamilyName', 'packageFullName', 'applicationId', 'minOsVersion') 'package'
+    Assert-ExactKeys $p @('relativePath', 'sha256', 'name', 'publisher', 'version', 'packageFamilyName', 'applicationId', 'minOsVersion') 'package'
     Assert-Text $p.sha256 $hex 'package.sha256'
     Assert-Equal $p.name $fixed.Name 'package.name'
     Assert-Equal $p.publisher $fixed.Publisher 'package.publisher'
     Assert-Equal $p.version $fixed.Version 'package.version'
-    Assert-Equal $p.architecture $fixed.Architecture 'package.architecture'
     Assert-Equal $p.packageFamilyName ('{0}_{1}' -f $fixed.Name, $publisherId) 'package.packageFamilyName'
-    Assert-Equal $p.packageFullName ('{0}_{1}_{2}__{3}' -f $fixed.Name, $fixed.Version, $fixed.Architecture, $publisherId) 'package.packageFullName'
+    Assert-Equal $p.relativePath ('payload/{0}_{1}.msixbundle' -f $fixed.Name, $fixed.Version) 'package.relativePath'
     Assert-Text $p.applicationId '^[A-Za-z][A-Za-z0-9]{0,63}(\.[A-Za-z0-9]{1,63}){0,8}$' 'package.applicationId'
     Assert-Text $p.minOsVersion $version 'package.minOsVersion'
 
@@ -192,11 +190,12 @@ function Assert-ManifestData($Data) {
         Assert-Text $d.name '^[A-Za-z0-9][A-Za-z0-9.-]{1,48}[A-Za-z0-9]$' ($where + '.name')
         Assert-Text $d.publisher '^CN=[^\r\n]{1,8000}$' ($where + '.publisher')
         Assert-Text $d.version $version ($where + '.version')
-        Assert-Text $d.architecture '^(x64|neutral)$' ($where + '.architecture')
+        Assert-Text $d.architecture '^(x64|arm64)$' ($where + '.architecture')
         Assert-Text $d.declaredMinVersion $version ($where + '.declaredMinVersion')
         if ([version]$d.version -lt [version]$d.declaredMinVersion) { Stop-Release ($where + '.version 低于 declaredMinVersion') }
-        if ($names -ccontains $d.name) { Stop-Release ($where + '.name 重复') }
-        $names += $d.name
+        $key = "$($d.name)/$($d.architecture)"
+        if ($names -ccontains $key) { Stop-Release ($where + '.name 与架构重复') }
+        $names += $key
         $paths += $d.relativePath
     }
     Assert-PayloadRelativePath $p.relativePath 'package'
@@ -349,8 +348,61 @@ function Get-AppxManifestFacts([System.IO.Stream]$Stream, [string]$Kind) {
     }
 }
 
-function Assert-PackageIdentity($Facts, $Pins, [string]$CertificateSubject) {
-    if ($Facts.Name -cne $Pins.name -or $Facts.Publisher -cne $Pins.publisher -or $Facts.Version -cne $Pins.version -or $Facts.ProcessorArchitecture -cne $Pins.architecture) {
+function ConvertTo-ReleaseArchitecture([string]$Architecture) {
+    switch ($Architecture) {
+        AMD64 { return 'x64' }
+        ARM64 { return 'arm64' }
+        default { Stop-Release ('需要 x64 或 ARM64 Windows；当前 ' + $Architecture) }
+    }
+}
+
+function Get-BundleAppxFacts([System.IO.Stream]$Stream, $Pins, [string]$Architecture) {
+    Add-Type -AssemblyName System.IO.Compression
+    $Stream.Position = 0
+    $zip = New-Object System.IO.Compression.ZipArchive($Stream, [System.IO.Compression.ZipArchiveMode]::Read, $true)
+    try {
+        $entries = @($zip.Entries | Where-Object FullName -CEQ 'AppxMetadata/AppxBundleManifest.xml')
+        if ($entries.Count -ne 1) { Stop-Release 'AppxBundleManifest.xml 缺失或重复' }
+        $bytes = Read-ZipEntryBytes $entries[0] 4194304 'AppxBundleManifest.xml'
+        $settings = New-Object System.Xml.XmlReaderSettings
+        $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+        $settings.XmlResolver = $null
+        $memory = New-Object System.IO.MemoryStream(, $bytes)
+        $reader = [System.Xml.XmlReader]::Create($memory, $settings)
+        $doc = New-Object System.Xml.XmlDocument
+        $doc.XmlResolver = $null
+        try { $doc.Load($reader) } finally { $reader.Dispose(); $memory.Dispose() }
+        $ns = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
+        $ns.AddNamespace('b', 'http://schemas.microsoft.com/appx/2013/bundle')
+        $identity = @($doc.SelectNodes('/b:Bundle/b:Identity', $ns))
+        if ($identity.Count -ne 1 -or $identity[0].GetAttribute('Name') -cne $Pins.name -or
+            $identity[0].GetAttribute('Publisher') -cne $Pins.publisher -or $identity[0].GetAttribute('Version') -cne $Pins.version) {
+            Stop-Release 'MSIXBundle 包身份与清单不一致'
+        }
+        $packages = @($doc.SelectNodes('/b:Bundle/b:Packages/b:Package', $ns))
+        if ($packages.Count -ne 2) { Stop-Release 'MSIXBundle 必须包含 x64 与 ARM64 两个应用包' }
+        foreach ($arch in 'x64', 'arm64') {
+            $name = '{0}_{1}_{2}.msix' -f $Pins.name, $Pins.version, $arch
+            $matches = @($packages | Where-Object { $_.GetAttribute('Architecture') -ceq $arch -and
+                $_.GetAttribute('Type') -ceq 'application' -and $_.GetAttribute('Version') -ceq $Pins.version -and $_.GetAttribute('FileName') -ceq $name })
+            $slice = @($zip.Entries | Where-Object FullName -CEQ $name)
+            if ($matches.Count -ne 1 -or $slice.Count -ne 1) { Stop-Release ('MSIXBundle 缺少或重复的架构包: ' + $arch) }
+            if ($arch -ceq $Architecture) {
+                # ZipArchive needs a seekable stream for the nested MSIX.
+                $memory = New-Object System.IO.MemoryStream
+                $source = $slice[0].Open()
+                try {
+                    $source.CopyTo($memory)
+                    $facts = Get-AppxManifestFacts $memory ('MSIX ' + $arch)
+                } finally { $source.Dispose(); $memory.Dispose() }
+            }
+        }
+        return $facts
+    } finally { $zip.Dispose(); $Stream.Position = 0 }
+}
+
+function Assert-PackageIdentity($Facts, $Pins, [string]$CertificateSubject, [string]$Architecture) {
+    if ($Facts.Name -cne $Pins.name -or $Facts.Publisher -cne $Pins.publisher -or $Facts.Version -cne $Pins.version -or $Facts.ProcessorArchitecture -cne $Architecture) {
         Stop-Release ('MSIX 包身份与清单不一致: {0} / {1} / {2} / {3}' -f $Facts.Name, $Facts.Publisher, $Facts.Version, $Facts.ProcessorArchitecture)
     }
     if ($Facts.Publisher -cne $CertificateSubject) { Stop-Release 'MSIX Publisher 与证书 Subject 不一致' }
@@ -483,14 +535,14 @@ function Get-ExistingPackageState($Context) {
         if ($item.Publisher -cne $pins.publisher -or $item.PackageFamilyName -cne $pins.packageFamilyName) {
             Stop-Release ('已存在同名但 Publisher/PFN 不同的包，禁止覆盖: ' + $item.PackageFullName)
         }
-        if ($item.SignatureKind -cne 'Developer' -or $item.Architecture -cne 'X64' -or $item.IsFramework) {
+        if ($item.SignatureKind -cne 'Developer' -or $item.Architecture -ine $Context.Architecture -or $item.IsFramework) {
             Stop-Release ('已存在来源未知或类型不符的同名包 (SignatureKind={0}, Architecture={1})，禁止覆盖' -f $item.SignatureKind, $item.Architecture)
         }
         $installed = [version]$item.Version
         if ($installed -gt $target) { Stop-Release ('已安装较高版本 {0}，不降级' -f $item.Version) }
         $installedSignature = Read-InstalledSignatureBytes $item
         if ($installed -eq $target) {
-            if ($item.PackageFullName -cne $pins.packageFullName) { Stop-Release '同版本已安装包 FullName 与清单不一致' }
+            if ($item.PackageFullName -cne $Context.PackageFullName) { Stop-Release '同版本已安装包 FullName 与清单不一致' }
             if (-not (Test-BytesEqual $installedSignature $Context.PackageSignatureBytes)) { Stop-Release '同版本已安装包的签名与最终 MSIX 不同，来源未知，禁止覆盖' }
             $state = 'AlreadyPresent'
         } else {
@@ -502,7 +554,7 @@ function Get-ExistingPackageState($Context) {
 }
 
 function Resolve-Dependencies($Context, [string]$Root) {
-    $pinned = @($Context.Data.dependencies)
+    $pinned = @($Context.Data.dependencies | Where-Object architecture -CEQ $Context.Architecture)
     $declared = @($Context.Appx.Dependencies)
     foreach ($pin in $pinned) {
         if (@($declared | Where-Object { $_.Name -ceq $pin.name }).Count -ne 1) { Stop-Release ('清单列出了 MSIX 未声明的本地依赖: ' + $pin.name) }
@@ -514,7 +566,7 @@ function Resolve-Dependencies($Context, [string]$Root) {
         $minimum = [version]$dependency.MinVersion
         $installed = @(Get-UserPackagesByName $dependency.Name | Where-Object {
                 $_.Name -ceq $dependency.Name -and $_.Publisher -ceq $dependency.Publisher -and $_.IsFramework -and
-                ($_.Architecture -ceq 'X64' -or $_.Architecture -ceq 'Neutral') -and $_.Status -ceq 'Ok' -and [version]$_.Version -ge $minimum
+                ($_.Architecture -ieq $Context.Architecture -or $_.Architecture -ceq 'Neutral') -and $_.Status -ceq 'Ok' -and [version]$_.Version -ge $minimum
             })
         if ($installed.Count -gt 0) {
             $report += [pscustomobject]@{ name = $dependency.Name; minVersion = $dependency.MinVersion; state = 'Satisfied'; installed = @($installed | ForEach-Object { $_.PackageFullName }) }
@@ -563,13 +615,15 @@ function Invoke-Preflight([string]$Root, [string]$ExpectedManifestSha256, [strin
         Root = $Root; Data = $null; ManifestSha256 = $null; ExternalDigestVerified = [bool]$ExpectedManifestSha256
         Streams = New-Object System.Collections.Generic.List[System.IDisposable]
         CerBytes = $null; Certificate = $null; PackagePath = $null; PackageSignatureBytes = $null; Appx = $null
+        Architecture = $null; PackageFullName = $null
         SignerStatusKind = $null; Os = $null; DependencyPaths = @(); DependencyReport = @(); ExistingState = $null; TrustAlreadyPresent = $false
     }
     try {
         $os = Get-OsFacts
         $ctx.Os = $os
         if ($os.PSEdition -cne 'Desktop' -or $os.PSVersion.Major -ne 5) { Stop-Release '请使用系统自带 Windows PowerShell 5.1 (powershell.exe)' }
-        if (-not $os.Is64BitProcess -or $os.Architecture -cne 'AMD64') { Stop-Release ('需要 x64 Windows 与 64 位 PowerShell；当前 ' + $os.Architecture) }
+        if (-not $os.Is64BitProcess) { Stop-Release '需要 64 位 PowerShell' }
+        $ctx.Architecture = ConvertTo-ReleaseArchitecture $os.Architecture
 
         $manifest = Read-ReleaseManifest $Root $ExpectedManifestSha256
         $ctx.Data = $manifest.Data
@@ -594,10 +648,11 @@ function Invoke-Preflight([string]$Root, [string]$ExpectedManifestSha256, [strin
         $ctx.PackagePath = Resolve-PayloadPath $Root $data.package.relativePath 'MSIX'
         $packageStream = Open-PinnedFile $ctx.PackagePath $data.package.sha256 'MSIX'
         $ctx.Streams.Add($packageStream)
-        $ctx.Appx = Get-AppxManifestFacts $packageStream 'MSIX'
-        $ctx.PackageSignatureBytes = $ctx.Appx.SignatureBytes
-        Assert-PackageIdentity $ctx.Appx $data.package $ctx.Certificate.Subject
         $ctx.SignerStatusKind = Assert-SignerBinding (Get-NativeSignature $ctx.PackagePath) $ctx.CerBytes
+        $ctx.Appx = Get-BundleAppxFacts $packageStream $data.package $ctx.Architecture
+        $ctx.PackageSignatureBytes = $ctx.Appx.SignatureBytes
+        Assert-PackageIdentity $ctx.Appx $data.package $ctx.Certificate.Subject $ctx.Architecture
+        $ctx.PackageFullName = '{0}_{1}_{2}__{3}' -f $data.package.name, $data.package.version, $ctx.Architecture, (Get-PublisherId $data.package.publisher)
 
         if ($os.Version -lt [version]$data.package.minOsVersion) { Stop-Release ('系统版本 {0} 低于包要求 {1}' -f $os.Version, $data.package.minOsVersion) }
         $policy = Get-SideloadPolicy
@@ -616,7 +671,7 @@ function Get-PreflightSummary($Context) {
         status                         = 'Passed'
         manifestSha256                 = $Context.ManifestSha256
         externalManifestDigestVerified = $Context.ExternalDigestVerified
-        packageFullName                = $p.packageFullName
+        packageFullName                = $Context.PackageFullName
         packageFamilyName              = $p.packageFamilyName
         version                        = $p.version
         packageSha256                  = $p.sha256
@@ -710,8 +765,8 @@ function Assert-PostInstallIdentity($Context) {
     $items = @(Get-UserPackagesByName $pins.name | Where-Object { $_.Name -ceq $pins.name })
     if ($items.Count -ne 1) { Stop-Release ('部署后当前用户下应恰好有 1 个 {0}，实际 {1}' -f $pins.name, $items.Count) }
     $item = $items[0]
-    if ($item.PackageFullName -cne $pins.packageFullName -or $item.PackageFamilyName -cne $pins.packageFamilyName -or $item.Publisher -cne $pins.publisher -or
-        $item.Version -cne $pins.version -or $item.Architecture -cne 'X64' -or $item.Status -cne 'Ok' -or $item.SignatureKind -cne 'Developer' -or $item.IsFramework) {
+    if ($item.PackageFullName -cne $Context.PackageFullName -or $item.PackageFamilyName -cne $pins.packageFamilyName -or $item.Publisher -cne $pins.publisher -or
+        $item.Version -cne $pins.version -or $item.Architecture -ine $Context.Architecture -or $item.Status -cne 'Ok' -or $item.SignatureKind -cne 'Developer' -or $item.IsFramework) {
         Stop-Release ('部署后实际包身份/状态不符: {0} {1} {2}' -f $item.PackageFullName, $item.Status, $item.SignatureKind)
     }
     $installedSignature = Read-InstalledSignatureBytes $item
@@ -759,7 +814,7 @@ function Invoke-ReleaseInstaller([string]$DeliveryRoot, [bool]$InstallRequested,
         $ctx = Invoke-Preflight $root $ExpectedManifestSha256 $InstallScriptPath
         $result.phases.Preflight = Get-PreflightSummary $ctx
         if ($ctx.ExistingState -ceq 'AlreadyPresent') {
-            $result.phases.AlreadyPresent = [ordered]@{ status = 'Yes'; packageFullName = $ctx.Data.package.packageFullName; note = '同版本、同签名包已为当前用户安装；不是新安装' }
+            $result.phases.AlreadyPresent = [ordered]@{ status = 'Yes'; packageFullName = $ctx.PackageFullName; note = '同版本、同签名包已为当前用户安装；不是新安装' }
             $result.outcome = 'AlreadyPresent'
             return $result
         }
@@ -787,7 +842,7 @@ function Invoke-ReleaseInstaller([string]$DeliveryRoot, [bool]$InstallRequested,
         $ctx = $fresh
         if (-not $ctx.TrustAlreadyPresent) { Stop-Release '部署前复查未发现完全相同的信任证书' }
         if ($ctx.ExistingState -ceq 'AlreadyPresent') {
-            $result.phases.AlreadyPresent = [ordered]@{ status = 'Yes'; packageFullName = $ctx.Data.package.packageFullName }
+            $result.phases.AlreadyPresent = [ordered]@{ status = 'Yes'; packageFullName = $ctx.PackageFullName }
             $result.outcome = 'AlreadyPresent'
             return $result
         }
