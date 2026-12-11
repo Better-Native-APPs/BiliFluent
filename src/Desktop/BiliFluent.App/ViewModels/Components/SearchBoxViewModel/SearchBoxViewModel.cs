@@ -31,36 +31,62 @@ public sealed partial class SearchBoxViewModel : ViewModelBase
     /// </summary>
     public void SetExtraRegion(string regionId, string regionName)
     {
+        if (_extraRegionId != regionId)
+        {
+            TryCancelSuggest();
+            Suggestion.Clear();
+        }
+
         _extraRegionId = regionId;
         _extraRegionName = regionName;
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ReloadSuggestionsAsync()
     {
         TryCancelSuggest();
-
-        if (string.IsNullOrEmpty(Keyword.Trim()))
+        using var cancellation = new CancellationTokenSource();
+        _cancellationTokenSource = cancellation;
+        var keyword = Keyword;
+        try
         {
-            if (string.IsNullOrEmpty(_extraRegionId))
+            await Task.Delay(180, cancellation.Token);
+            if (keyword != Keyword)
             {
-                var isRecommendEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.ShowSearchRecommend, true);
-                if (!isRecommendEnabled)
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(_extraRegionId))
+            {
+                Suggestion.Clear();
+                Suggestion.Add(new("global", ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.WholePartitions)) { Keyword = keyword, SearchContent = keyword });
+                Suggestion.Add(new(_extraRegionId, _extraRegionName) { Keyword = keyword, SearchContent = keyword });
+            }
+            else if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var suggests = await _searchService.GetSearchSuggestsAsync(keyword, cancellation.Token);
+                if (cancellation.IsCancellationRequested || keyword != Keyword)
                 {
-                    _recommendItems.Clear();
-                    Suggestion.Clear();
                     return;
                 }
 
+                Suggestion.Clear();
+                foreach (var item in suggests ?? [])
+                {
+                    Suggestion.Add(new(item));
+                }
+            }
+            else if (SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.ShowSearchRecommend, true))
+            {
                 if (_recommendItems.Count == 0)
                 {
                     var recommends = await _searchService.GetSearchRecommendsAsync();
-                    _recommendItems.AddRange(recommends);
-                }
+                    if (cancellation.IsCancellationRequested || keyword != Keyword)
+                    {
+                        return;
+                    }
 
-                if (Suggestion.Count == _recommendItems.Count)
-                {
-                    return;
+                    _recommendItems.AddRange(recommends);
                 }
 
                 Suggestion.Clear();
@@ -71,45 +97,22 @@ public sealed partial class SearchBoxViewModel : ViewModelBase
             }
             else
             {
+                _recommendItems.Clear();
                 Suggestion.Clear();
-                Suggestion.Add(new("global", ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.WholePartitions)));
-                Suggestion.Add(new(_extraRegionId, _extraRegionName));
             }
         }
-        else
+        catch (Exception ex)
         {
-            if (string.IsNullOrEmpty(_extraRegionId))
+            if (!cancellation.IsCancellationRequested)
             {
-                var cancellation = new CancellationTokenSource();
-                _cancellationTokenSource = cancellation;
-                try
-                {
-                    Suggestion.Clear();
-                    var suggests = await _searchService.GetSearchSuggestsAsync(Keyword, cancellation.Token);
-                    if (suggests is not null && !cancellation.IsCancellationRequested)
-                    {
-                        foreach (var item in suggests)
-                        {
-                            Suggestion.Add(new(item));
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Typing on or submitting the search cancels this request; that is not a failure.
-                    if (!cancellation.IsCancellationRequested)
-                    {
-                        _logger.LogError(ex, "尝试加载搜索建议时出错.");
-                    }
-                }
+                _logger.LogError(ex, "尝试加载搜索建议时出错.");
             }
-            else
+        }
+        finally
+        {
+            if (ReferenceEquals(_cancellationTokenSource, cancellation))
             {
-                foreach (var item in Suggestion)
-                {
-                    item.SearchContent = Keyword;
-                    item.Keyword = Keyword;
-                }
+                _cancellationTokenSource = null;
             }
         }
     }
@@ -142,12 +145,7 @@ public sealed partial class SearchBoxViewModel : ViewModelBase
     [RelayCommand]
     private void TryCancelSuggest()
     {
-        if (_cancellationTokenSource is not null)
-        {
-            _cancellationTokenSource.Cancel();
-            _cancellationTokenSource.Dispose();
-            _cancellationTokenSource = null;
-        }
+        _cancellationTokenSource?.Cancel();
     }
 
     [RelayCommand]
@@ -159,13 +157,7 @@ public sealed partial class SearchBoxViewModel : ViewModelBase
             return;
         }
 
-        if (string.IsNullOrEmpty(vm.RegionId) || vm.RegionId == "global")
-        {
-            this.Get<NavigationViewModel>().Search(keyword);
-        }
-        else
-        {
-            this.Get<NavigationViewModel>().SearchInRegion(keyword);
-        }
+        TryCancelSuggest();
+        this.Get<NavigationViewModel>().SubmitSearch(keyword, inRegion: !string.IsNullOrEmpty(vm.RegionId) && vm.RegionId != "global");
     }
 }

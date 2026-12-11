@@ -17,7 +17,7 @@ internal static class UserAdapter
             return default;
         }
 
-        var profile = UserAdapterBase.CreateUserProfile(Convert.ToInt64(item.Param), user.Title, user.Cover, 96);
+        var profile = UserAdapterBase.CreateUserProfile(Convert.ToInt64(item.Param), SearchResultText.Decode(user.Title), user.Cover, 96);
         var relation = user.Relation.Status switch
         {
             <= 1 => UserRelationStatus.Unfollow,

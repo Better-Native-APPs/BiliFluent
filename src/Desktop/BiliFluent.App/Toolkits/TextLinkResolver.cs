@@ -30,6 +30,9 @@ internal enum TextLinkDestinationKind
     /// <summary>An article, in the app's reader.</summary>
     Article,
 
+    /// <summary>A position in the video playing on the surface that contains the link.</summary>
+    Timestamp,
+
     /// <summary>A web page, in the default browser.</summary>
     Browser,
 
@@ -153,6 +156,39 @@ internal static partial class TextLinkResolver
         }
 
         return uri.Scheme == "bilibili" ? ResolveNative(uri) : ResolveWeb(uri);
+    }
+
+    /// <summary>Resolves a standalone Bilibili address or identifier entered in the app search box.</summary>
+    internal static TextLinkDestination? ResolveSearchInput(string input)
+    {
+        var value = input.Trim();
+        if (value.Length == 0 || value.Any(char.IsWhiteSpace))
+        {
+            return null;
+        }
+
+        if (Prefixed(value, "ep") is { } episode) return new(TextLinkDestinationKind.Episode, episode);
+        if (Prefixed(value, "ss") is { } season) return new(TextLinkDestinationKind.Season, season);
+        if (VideoId(value, allowNumber: false) is { } video) return new(TextLinkDestinationKind.Video, video);
+        if (Prefixed(value, "cv") is { } article) return new(TextLinkDestinationKind.Article, article);
+
+        var address = !value.Contains("://", StringComparison.Ordinal) && !value.StartsWith("//", StringComparison.Ordinal)
+            ? "https://" + value
+            : value;
+        if (address.StartsWith("bilibili://", StringComparison.OrdinalIgnoreCase))
+        {
+            return ResolveAppLink(address).Destination;
+        }
+
+        if (ParseUri(address) is not { } uri)
+        {
+            return null;
+        }
+
+        var host = uri.IdnHost;
+        return IsShortLink(uri) || Is(host, "bilibili.com") || host.EndsWith(".bilibili.com", StringComparison.OrdinalIgnoreCase)
+            ? ResolveWeb(uri)
+            : null;
     }
 
     /// <summary>Validates an untrusted activation without handing unknown native addresses back to the system.</summary>
@@ -396,7 +432,8 @@ internal static partial class TextLinkResolver
             return aid;
         }
 
-        if (value.Length == 12 && value.StartsWith("BV1", StringComparison.Ordinal) && value.Skip(3).All(BvAlphabet.Contains))
+        // Only the prefix is case-insensitive; changing payload case produces a different video ID.
+        if (value.Length == 12 && value.StartsWith("BV1", StringComparison.OrdinalIgnoreCase) && value.Skip(3).All(BvAlphabet.Contains))
         {
             return NumberId(IdToolkit.Bv2Av(value).ToString(CultureInfo.InvariantCulture));
         }

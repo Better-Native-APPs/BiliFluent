@@ -55,6 +55,24 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
         => _ = QueueNavigation(() => { NavigateToOverCore(pageType, parameter); RecordCurrentPage(); }, allowBackgroundLiveClose: true);
     public void Search(string keyword) => _ = QueueNavigation(() => { SearchCore(keyword); RecordCurrentPage(); });
     public void SearchInRegion(string keyword) => _ = QueueNavigation(() => SearchInRegionCore(keyword));
+
+    internal void SubmitSearch(string keyword, bool inRegion)
+    {
+        if (TextLinkResolver.ResolveSearchInput(keyword) is { } destination)
+        {
+            var sequence = _navigationSequence;
+            _ = TextLinkNavigator.OpenAsync(destination, isStillShown: () => _navigationSequence == sequence, waitForPlayback: false);
+        }
+        else if (inRegion)
+        {
+            SearchInRegion(keyword);
+        }
+        else
+        {
+            Search(keyword);
+        }
+    }
+
     public void Back() => _ = GoBackAsync();
     public void Forward() => _ = GoForwardAsync();
 

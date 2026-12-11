@@ -25,7 +25,7 @@ internal static class VideoAdapter
         var cid = av.Share.Video.Cid;
 
         // 这里的标题可能包含关键字标记，需要去除.
-        var title = av.Title.Replace("<em class=\"keyword\">", string.Empty).Replace("</em>", string.Empty);
+        var title = SearchResultText.Decode(av.Title);
         var identifier = new MediaIdentifier(aid, title, av.Cover.ToVideoCover());
         var user = UserAdapterBase.CreateUserProfile(av.Mid, av.Author, default, 0d);
         var communityInfo = new VideoCommunityInformation(aid, av.Play, av.Danmaku);
@@ -42,7 +42,7 @@ internal static class VideoAdapter
     {
         var aid = video.aid.ToString();
         var bvid = video.bvid;
-        var title = video.title.Replace("<em class=\"keyword\">", string.Empty).Replace("</em>", string.Empty);
+        var title = SearchResultText.Decode(video.title);
         var cover = video.pic?.StartsWith("//") == true ? $"https:{video.pic}" : video.pic;
         var identifier = new MediaIdentifier(aid, title, cover.ToVideoCover());
         var user = UserAdapterBase.CreateUserProfile(video.mid, video.author, video.upic, 64d);
