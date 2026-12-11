@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$PackagePath,
     [Parameter(Mandatory = $true)][string]$SourceDirectory,
-    [Parameter(Mandatory = $true)][string]$DestinationDirectory
+    [Parameter(Mandatory = $true)][string]$DestinationDirectory,
+    [Parameter(Mandatory = $true)][ValidateSet('x64', 'arm64')][string]$Architecture
 )
 
 # Only copy the exact, hash-pinned frameworks declared by the built app. No downloads.
@@ -30,10 +31,12 @@ function Get-ReleaseAppxManifest([string]$Path) {
 }
 
 $template = Get-ReleaseArtifactsTemplate
-$pins = @($template.dependencies)
+$pins = @($template.dependencies | Where-Object architecture -CEQ $Architecture)
 $app = Get-ReleaseAppxManifest $PackagePath
 $ns = New-Object System.Xml.XmlNamespaceManager($app.NameTable)
 $ns.AddNamespace('f', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
+$appIdentity = $app.SelectSingleNode('/f:Package/f:Identity', $ns)
+if ($null -eq $appIdentity -or $appIdentity.GetAttribute('ProcessorArchitecture') -cne $Architecture) { throw 'App package architecture differs from the requested framework architecture.' }
 $declared = @($app.SelectNodes('/f:Package/f:Dependencies/f:PackageDependency', $ns))
 if ($declared.Count -ne $pins.Count -or @($pins.name | Select-Object -Unique).Count -ne $pins.Count) {
     throw 'Every declared framework must have exactly one pinned release dependency.'
@@ -50,7 +53,7 @@ foreach ($pin in $pins) {
         throw "Pinned dependency differs from the built MSIX declaration: $($pin.name)"
     }
     $fileName = $pin.relativePath.Substring('payload/'.Length)
-    $source = Join-Path $SourceDirectory $fileName
+    $source = Join-Path $SourceDirectory "$($pin.name).msix"
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing pinned framework MSIX: $fileName" }
     $sha = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($sha -cne $pin.sha256) { throw "Framework SHA-256 differs from the release pin: $fileName" }
@@ -59,7 +62,7 @@ foreach ($pin in $pins) {
     $isFramework = $framework.SelectSingleNode('/f:Package/f:Properties/f:Framework', $ns)
     if ($null -eq $identity -or $identity.GetAttribute('Name') -cne $pin.name -or $identity.GetAttribute('Publisher') -cne $pin.publisher -or
         $identity.GetAttribute('Version') -cne $pin.version -or $identity.GetAttribute('ProcessorArchitecture') -cne $pin.architecture -or
-        $pin.architecture -cne 'x64' -or $null -eq $isFramework -or $isFramework.InnerText.Trim() -cne 'true') {
+        $null -eq $isFramework -or $isFramework.InnerText.Trim() -cne 'true') {
         throw "Framework identity differs from the release pin: $fileName"
     }
     if (@($framework.SelectNodes('/f:Package/f:Dependencies/f:PackageDependency', $ns)).Count -ne 0) {

@@ -1,6 +1,7 @@
 {
   "files": {
-    "libmpv/x64/libmpv-2.dll": "v0.42.0-11-g8bc468896"
+    "libmpv/x64/libmpv-2.dll": "v0.42.0-11-g8bc468896",
+    "libmpv/arm64/libmpv-2.dll": "v0.42.0-11-g8bc468896"
   },
   "downloads": [
     {
@@ -11,6 +12,15 @@
       "fileName": "libmpv-2.dll",
       "fileSha256": "4598835ced121fd7acbe0f4bdadfee19bf3de28b1b96867e5aa829e0bbedb637",
       "targetPath": "libmpv/x64/libmpv-2.dll"
+    },
+    {
+      "repository": "shinchiro/mpv-winbuild-cmake",
+      "releaseTag": "20261109",
+      "archiveName": "mpv-dev-aarch64-20261109-git-8bc468896e.7z",
+      "archiveSha256": "05fd237cdd01caecf8d075eb6a3b90ee64ed6974a0d2d2971ed456e5e002cd1b",
+      "fileName": "libmpv-2.dll",
+      "fileSha256": "d6c6804eaf31575c03e5bd3de4654dd37564491257d794825cb3882d314f6b48",
+      "targetPath": "libmpv/arm64/libmpv-2.dll"
     }
   ]
 }

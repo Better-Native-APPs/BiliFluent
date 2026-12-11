@@ -58,7 +58,7 @@ function Invoke-Wizard {
         return 1
     }
     if (-not [Environment]::Is64BitOperatingSystem -or -not [Environment]::Is64BitProcess) {
-        Write-Fail 'BiliFluent 仅支持 64 位 (x64) Windows，并需在 64 位 PowerShell 中运行。'
+        Write-Fail 'BiliFluent 仅支持 x64 或 ARM64 Windows，并需在 64 位 PowerShell 中运行。'
         return 1
     }
     $installScript = Join-Path $root 'Install.ps1'
@@ -72,7 +72,7 @@ function Invoke-Wizard {
     $data = (Get-Content -LiteralPath $manifest -Raw -Encoding UTF8) | ConvertFrom-Json
     $cerPath = Join-Path $root ([string]$data.certificate.relativePath)
     if (-not (Test-Path -LiteralPath $cerPath)) { Write-Fail '缺少证书文件 payload\BiliFluent.cer，请重新下载并完整解压。'; return 1 }
-    Write-Ok ('Windows PowerShell {0}，x64。待安装版本：{1}' -f $PSVersionTable.PSVersion, $data.package.version)
+    Write-Ok ('Windows PowerShell {0}。待安装版本：{1}' -f $PSVersionTable.PSVersion, $data.package.version)
 
     if ($EmbeddedManifestSha256 -cmatch '^[0-9a-f]{64}$') {
         $manifestSha = $EmbeddedManifestSha256

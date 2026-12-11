@@ -68,12 +68,12 @@ $script:NativePackageDeployment = ${function:Invoke-PackageDeployment}
 $untrustedRootMessage = (New-Object System.ComponentModel.Win32Exception ([int]-2146762487)).Message
 $publisherId = Get-PublisherId 'CN=BiliFluent'
 $fullName = "BiliFluent_${baselineVersion}_x64__" + $publisherId
-$msixRelativePath = "payload\BiliFluent_${baselineVersion}_x64.msix"
+$msixRelativePath = "payload/BiliFluent_${baselineVersion}.msixbundle"
 $familyName = 'BiliFluent_' + $publisherId
 $fixtureThumbprint = '0123456789ABCDEF0123456789ABCDEF01234567'
 $msixSignature = [Text.Encoding]::ASCII.GetBytes('PKCX-INERT-FIXTURE-NOT-A-SIGNATURE')
 $runtimeName = 'Microsoft.WindowsAppRuntime.' + ([version]$runtimeVersion).Major
-$runtimeFileName = "$runtimeName.msix"
+$runtimeFileName = "${runtimeName}_x64.msix"
 $runtimePublisher = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US'
 function Reset-Mock {
     $script:M = @{
@@ -96,7 +96,7 @@ function Get-CertificateFacts([byte[]]$Bytes) {
     return [pscustomobject]$facts
 }
 function Get-NativeSignature([string]$Path) {
-    if ([IO.Path]::GetFileName($Path) -ceq $runtimeFileName) {
+    if ([IO.Path]::GetFileName($Path) -clike "${runtimeName}_*.msix") {
         return [pscustomobject]@{ Status = $script:M.DependencySignatureStatus; StatusMessage = 'INERT'; SignerRawData = $null }
     }
     return [pscustomobject]@{ Status = 'UnknownError'; StatusMessage = $untrustedRootMessage; SignerRawData = $script:M.CerBytes }
@@ -123,7 +123,8 @@ function Invoke-PackageDeployment([string]$PackagePath, [string[]]$DependencyPat
     $script:M.DeployArgs = @{ Path = $PackagePath; Dependencies = @($DependencyPaths) }
     if ($script:M.DeployThrow) { throw (New-Object System.Exception $script:M.DeployThrow) }
     foreach ($old in @($script:M.Packages | Where-Object { $_.Name -ceq 'BiliFluent' })) { $script:M.Packages.Remove($old) }
-    $record = New-PackageRecord 'BiliFluent' 'CN=BiliFluent' $baselineVersion $familyName $fullName 'Developer' $false 'X64'
+    $arch = ConvertTo-ReleaseArchitecture $script:M.Os.Architecture
+    $record = New-PackageRecord 'BiliFluent' 'CN=BiliFluent' $baselineVersion $familyName "BiliFluent_${baselineVersion}_${arch}__$publisherId" 'Developer' $false $arch
     [void]$script:M.Packages.Add($record)
 }
 # 核心流程共用的惰性夹具
@@ -148,6 +149,30 @@ function Write-InertZip([string]$Path, [string]$Xml, [byte[]]$Signature) {
         }
     } finally { $zip.Dispose(); $fs.Dispose() }
 }
+function Write-InertBundle([string]$Path, [hashtable]$Id, [switch]$WithDependency, [switch]$WrongArmIdentity) {
+    $fs = [IO.File]::Create($Path)
+    $zip = New-Object IO.Compression.ZipArchive($fs, [IO.Compression.ZipArchiveMode]::Create, $false)
+    try {
+        $entries = foreach ($arch in 'x64', 'arm64') {
+            $name = "BiliFluent_${baselineVersion}_$arch.msix"
+            $slice = Join-Path (Split-Path -Parent $Path) $name
+            $Id.Arch = if ($WrongArmIdentity -and $arch -ceq 'arm64') { 'x64' } else { $arch }
+            Write-InertZip $slice (Get-AppxXml $Id -WithDependency:$WithDependency) $msixSignature
+            $stream = $zip.CreateEntry($name).Open()
+            try {
+                $bytes = [IO.File]::ReadAllBytes($slice)
+                $stream.Write($bytes, 0, $bytes.Length)
+            } finally { $stream.Dispose(); [IO.File]::Delete($slice) }
+            "<Package Type='application' Version='$baselineVersion' Architecture='$arch' FileName='$name' />"
+        }
+        $xml = "<Bundle xmlns='http://schemas.microsoft.com/appx/2013/bundle'><Identity Name='BiliFluent' Publisher='CN=BiliFluent' Version='$baselineVersion' /><Packages>$($entries -join '')</Packages></Bundle>"
+        $stream = $zip.CreateEntry('AppxMetadata/AppxBundleManifest.xml').Open()
+        try {
+            $bytes = [Text.Encoding]::UTF8.GetBytes($xml)
+            $stream.Write($bytes, 0, $bytes.Length)
+        } finally { $stream.Dispose() }
+    } finally { $zip.Dispose(); $fs.Dispose() }
+}
 function Get-FileSha([string]$Path) { return Get-Sha256Hex ([IO.File]::ReadAllBytes($Path)) }
 $script:FixtureIndex = 0
 function New-Fixture([hashtable]$Options) {
@@ -161,29 +186,32 @@ function New-Fixture([hashtable]$Options) {
     $id = @{ Name = 'BiliFluent'; Publisher = 'CN=BiliFluent'; Version = $baselineVersion; Arch = 'x64'; AppId = 'App'; MinOs = '10.0.19041.0' }
     $msixPath = Join-Path $dir $msixRelativePath
     $withDependency = $Options.ContainsKey('Dependency') -and $Options.Dependency
-    Write-InertZip $msixPath (Get-AppxXml $id -WithDependency:$withDependency) $msixSignature
+    Write-InertBundle $msixPath $id -WithDependency:$withDependency -WrongArmIdentity:($Options.ContainsKey('WrongArmIdentity'))
     $cerPath = Join-Path $dir 'payload\BiliFluent.cer'
     $cerBytes = [Text.Encoding]::ASCII.GetBytes('INERT-CER-FIXTURE: not DER, not a certificate, never trust or import ' + ('0' * 64))
     [IO.File]::WriteAllBytes($cerPath, $cerBytes)
     $script:M.CerBytes = $cerBytes
     $manifest = [ordered]@{
-        schemaVersion = 1
-        package       = [ordered]@{ relativePath = $msixRelativePath; sha256 = (Get-FileSha $msixPath); name = 'BiliFluent'; publisher = 'CN=BiliFluent'; version = $baselineVersion; architecture = 'x64'
-            packageFamilyName = $familyName; packageFullName = $fullName; applicationId = 'App'; minOsVersion = '10.0.19041.0' }
+        schemaVersion = 2
+        package       = [ordered]@{ relativePath = $msixRelativePath; sha256 = (Get-FileSha $msixPath); name = 'BiliFluent'; publisher = 'CN=BiliFluent'; version = $baselineVersion
+            packageFamilyName = $familyName; applicationId = 'App'; minOsVersion = '10.0.19041.0' }
         certificate   = [ordered]@{ relativePath = 'payload\BiliFluent.cer'; sha256 = (Get-FileSha $cerPath); derSha256 = (Get-FileSha $cerPath); thumbprint = $fixtureThumbprint; subject = 'CN=BiliFluent'
             notBeforeUtc = '2026-01-01T00:00:00Z'; notAfterUtc = '2027-12-31T00:00:00Z'; codeSigningEku = '1.3.6.1.5.5.7.3.3'; digitalSignature = $true; isCertificateAuthority = $false }
         dependencies  = @()
         scripts       = [ordered]@{ installSha256 = (Get-FileSha (Join-Path $dir 'Install.ps1')); trustSha256 = (Get-FileSha (Join-Path $dir 'Trust-Certificate.ps1')) }
     }
     if ($withDependency -and -not $Options.ContainsKey('OmitDependencyPin')) {
-        $runtimePath = Join-Path $dir "payload\$runtimeFileName"
-        $runtimeId = @{ Name = $runtimeName; Publisher = $runtimePublisher; Version = $runtimeVersion; Arch = 'x64'; AppId = ''; MinOs = '10.0.17763.0' }
-        if ($Options.ContainsKey('DependencyIdentity')) {
-            foreach ($key in $Options.DependencyIdentity.Keys) { $runtimeId[$key] = $Options.DependencyIdentity[$key] }
-        }
-        Write-InertZip $runtimePath (Get-AppxXml $runtimeId -Framework) $msixSignature
-        $manifest.dependencies = @([ordered]@{ relativePath = "payload/$runtimeFileName"; sha256 = (Get-FileSha $runtimePath)
-            name = $runtimeName; publisher = $runtimePublisher; version = $runtimeVersion; architecture = 'x64'; declaredMinVersion = $runtimeVersion })
+        $manifest.dependencies = @(foreach ($arch in 'x64', 'arm64') {
+            $relative = "payload/${runtimeName}_$arch.msix"
+            $runtimePath = Join-Path $dir $relative
+            $runtimeId = @{ Name = $runtimeName; Publisher = $runtimePublisher; Version = $runtimeVersion; Arch = $arch; AppId = ''; MinOs = '10.0.17763.0' }
+            if ($Options.ContainsKey('DependencyIdentity')) {
+                foreach ($key in $Options.DependencyIdentity.Keys) { $runtimeId[$key] = $Options.DependencyIdentity[$key] }
+            }
+            Write-InertZip $runtimePath (Get-AppxXml $runtimeId -Framework) $msixSignature
+            [ordered]@{ relativePath = $relative; sha256 = (Get-FileSha $runtimePath)
+                name = $runtimeName; publisher = $runtimePublisher; version = $runtimeVersion; architecture = $arch; declaredMinVersion = $runtimeVersion }
+        })
     }
     $json = ConvertTo-Json -InputObject $manifest -Depth 6
     [IO.File]::WriteAllText((Join-Path $dir 'release-artifacts.json'), $json, (New-Object Text.UTF8Encoding($false)))
@@ -267,6 +295,21 @@ Invoke-Case 'missing runtime is resolved from the pinned offline payload and pas
     Assert-That ($r.phases.Preflight.dependencies[0].state -ceq 'WillAddPinnedLocal') 'dependency plan'
     Assert-That ($script:M.DeployArgs.Dependencies.Count -eq 1 -and [IO.Path]::GetFileName($script:M.DeployArgs.Dependencies[0]) -ceq $runtimeFileName) 'pinned dependency passed to deployment'
 }
+Invoke-Case 'ARM64 chooses ARM64 bundle slice and framework even with x64 runtime installed' {
+    Reset-Mock; $script:M.Os.Architecture = 'ARM64'; $dir = New-Fixture @{ Dependency = $true }
+    [void]$script:M.Packages.Add((New-PackageRecord $runtimeName $runtimePublisher $runtimeVersion 'INERT' 'INERT' 'Store' $true 'X64'))
+    $r = Invoke-Fixture $dir $true ''
+    Assert-That ($r.outcome -ceq 'Installed') ('outcome=' + $r.outcome + ' ' + $r.failure)
+    Assert-That ($r.phases.PostInstallIdentity.packageFullName -ceq "BiliFluent_${baselineVersion}_arm64__$publisherId") 'ARM64 application registered'
+    Assert-That ($script:M.DeployArgs.Path.EndsWith('.msixbundle') -and $script:M.DeployArgs.Dependencies.Count -eq 1 -and
+        [IO.Path]::GetFileName($script:M.DeployArgs.Dependencies[0]) -ceq "${runtimeName}_arm64.msix") 'only ARM64 framework supplied alongside bundle'
+}
+Invoke-Case 'ARM64 rejects a mislabeled x64 package inside the bundle before trust or deployment' {
+    Reset-Mock; $script:M.Os.Architecture = 'ARM64'; $dir = New-Fixture @{ WrongArmIdentity = $true }
+    $r = Invoke-Fixture $dir $true ''
+    Assert-That ($r.outcome -ceq 'Blocked' -and $r.failure -match '包身份与清单不一致') $r.failure
+    Assert-NoChanges $r
+}
 foreach ($installedVersion in @($runtimeVersion, $higherRuntimeVersion)) {
     Invoke-Case ('runtime ' + $installedVersion + ' already installed is skipped without downgrade') {
         Reset-Mock; $dir = New-Fixture @{ Dependency = $true }
@@ -321,16 +364,19 @@ Invoke-Case 'native deployment uses local DependencyPath so Windows deploys fram
         $script:M.NativeDeployArgs = @{ Path = $Path; Dependencies = @($DependencyPath); ErrorAction = $ErrorAction }
     }
     try {
-        & $script:NativePackageDeployment 'INERT-APP.msix' @('INERT-RUNTIME.msix')
-        Assert-That ($script:M.NativeDeployArgs.Path -ceq 'INERT-APP.msix' -and $script:M.NativeDeployArgs.Dependencies.Count -eq 1 -and $script:M.NativeDeployArgs.Dependencies[0] -ceq 'INERT-RUNTIME.msix') 'local framework must be supplied to Add-AppxPackage'
+        & $script:NativePackageDeployment 'INERT-APP.msixbundle' @('INERT-RUNTIME.msix')
+        Assert-That ($script:M.NativeDeployArgs.Path -ceq 'INERT-APP.msixbundle' -and $script:M.NativeDeployArgs.Dependencies.Count -eq 1 -and $script:M.NativeDeployArgs.Dependencies[0] -ceq 'INERT-RUNTIME.msix') 'local framework must be supplied to Add-AppxPackage'
         Assert-That ($script:M.NativeDeployArgs.ErrorAction -ceq 'Stop') 'deployment errors must stop installation'
     } finally { Remove-Item Function:\Add-AppxPackage }
 }
 Invoke-Case 'release template derives application and runtime identities from repository manifests' {
     $template = Get-ReleaseArtifactsTemplate
-    Assert-That ($template.package.version -ceq $baselineVersion -and $template.package.packageFullName -ceq $fullName) 'application version'
-    Assert-That ($template.dependencies[0].version -ceq $runtimeVersion -and $template.dependencies[0].declaredMinVersion -ceq $runtimeVersion) 'runtime version'
-    Assert-That ($template.dependencies[0].name -ceq $runtimeName -and $template.dependencies[0].relativePath -ceq "payload/$runtimeFileName") 'runtime identity'
+    Assert-That ($template.package.version -ceq $baselineVersion -and $template.package.relativePath -ceq $msixRelativePath) 'application version'
+    Assert-That ($template.dependencies.Count -eq 2) 'both offline frameworks'
+    foreach ($pin in $template.dependencies) {
+        Assert-That ($pin.version -ceq $runtimeVersion -and $pin.declaredMinVersion -ceq $runtimeVersion) 'runtime version'
+        Assert-That ($pin.name -ceq $runtimeName -and $pin.relativePath -ceq "payload/${runtimeName}_$($pin.architecture).msix") 'runtime identity'
+    }
 }
 Invoke-Case 'explicit application version override stamps scripts and artifact names consistently' {
     $version = Get-AdjacentVersion ([version]$baselineVersion) 1
@@ -340,7 +386,7 @@ Invoke-Case 'explicit application version override stamps scripts and artifact n
     $text = [IO.File]::ReadAllText($path)
     Assert-That (-not $text.Contains('__VERSION__') -and $text -cmatch ("Version\s*=\s*'" + [regex]::Escape($version) + "'")) 'script stamp'
     $template = Get-ReleaseArtifactsTemplate $version
-    Assert-That ($template.package.version -ceq $version -and $template.package.relativePath -ceq "payload/BiliFluent_${version}_x64.msix") 'artifact stamp'
+    Assert-That ($template.package.version -ceq $version -and $template.package.relativePath -ceq "payload/BiliFluent_$version.msixbundle") 'artifact stamp'
 }
 Invoke-Case 'extra version placeholders prevent delivery script stamping' {
     $path = Join-Path $WorkRoot 'Install-unresolved.ps1'

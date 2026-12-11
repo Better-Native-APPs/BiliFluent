@@ -16,7 +16,7 @@ $goodArtifact = [pscustomobject]@{ id = 2001; name = "compiled-msix-$sha-1001-1"
     workflow_run = @{ id = 1001; repository_id = 42; head_repository_id = 42; head_sha = $sha } }
 $work = Join-Path $WorkRoot ('compile-artifact-check-' + [guid]::NewGuid().ToString('N'))
 $payload = Join-Path $work 'payload'
-$packageName = "BiliFluent_${version}_x64.msix"
+$packageName = "BiliFluent_${version}_arm64.msix"
 $metadataPath = Join-Path $payload 'compiled-artifacts.json'
 $script:count = 0
 
@@ -34,30 +34,38 @@ function Select-Artifact([object]$Run, [object[]]$Artifacts) {
     return Select-CiCompileArtifact -Run $Run -Artifacts $Artifacts -RepositoryId 42 -WorkflowId 9 -SourceSha $sha
 }
 function Write-Metadata([object]$Metadata) { $Metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $metadataPath -Encoding UTF8 }
-function New-Fixture([object]$PackageIdentity = $identity, [switch]$Signed) {
+function Get-CiFrameworkPins([string]$Version) {
+    $script:frameworkPins
+}
+function New-Fixture([object]$ArmIdentity = (Get-CiSliceIdentity $identity 'arm64'), [switch]$Signed) {
     if (Test-Path -LiteralPath $payload) { Remove-Item -LiteralPath $payload -Recurse -Force }
     [void][IO.Directory]::CreateDirectory((Join-Path $payload 'dependencies'))
     $xml = [xml]'<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"><Identity /></Package>'
-    $fixtureIdentity = $xml.DocumentElement.FirstChild
-    foreach ($key in @('Name', 'Publisher', 'Version')) { $fixtureIdentity.SetAttribute($key, $PackageIdentity.$key) }
-    $fixtureIdentity.SetAttribute('ProcessorArchitecture', $PackageIdentity.Architecture)
-    $zip = [IO.Compression.ZipFile]::Open((Join-Path $payload $packageName), [IO.Compression.ZipArchiveMode]::Create)
-    try {
-        $entry = $zip.CreateEntry('AppxManifest.xml')
-        $writer = [IO.StreamWriter]::new($entry.Open(), [Text.UTF8Encoding]::new($false))
-        try { $writer.Write($xml.OuterXml) } finally { $writer.Dispose() }
-        if ($Signed) {
-            $entry = $zip.CreateEntry('AppxSignature.p7x')
-            $stream = $entry.Open()
-            try { $stream.WriteByte(1) } finally { $stream.Dispose() }
-        }
-    } finally { $zip.Dispose() }
-    [IO.File]::WriteAllText((Join-Path $payload 'dependencies/framework.msix'), 'INERT FRAMEWORK FIXTURE')
-    $files = @(foreach ($relative in @($packageName, 'dependencies/framework.msix')) {
-        $path = Join-Path $payload $relative
-        [pscustomobject]@{ relativePath = $relative; size = (Get-Item -LiteralPath $path).Length; sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+    $script:frameworkPins = @(foreach ($arch in 'x64', 'arm64') {
+        $packageIdentity = if ($arch -ceq 'arm64') { $ArmIdentity } else { Get-CiSliceIdentity $identity $arch }
+        $fixtureIdentity = $xml.DocumentElement.FirstChild
+        foreach ($key in @('Name', 'Publisher', 'Version')) { $fixtureIdentity.SetAttribute($key, $packageIdentity.$key) }
+        $fixtureIdentity.SetAttribute('ProcessorArchitecture', $packageIdentity.Architecture)
+        $zip = [IO.Compression.ZipFile]::Open((Join-Path $payload "BiliFluent_${version}_$arch.msix"), [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            $entry = $zip.CreateEntry('AppxManifest.xml')
+            $writer = [IO.StreamWriter]::new($entry.Open(), [Text.UTF8Encoding]::new($false))
+            try { $writer.Write($xml.OuterXml) } finally { $writer.Dispose() }
+            if ($Signed -and $arch -ceq 'arm64') {
+                $entry = $zip.CreateEntry('AppxSignature.p7x')
+                $stream = $entry.Open()
+                try { $stream.WriteByte(1) } finally { $stream.Dispose() }
+            }
+        } finally { $zip.Dispose() }
+        $framework = Join-Path $payload "dependencies/framework_$arch.msix"
+        [IO.File]::WriteAllText($framework, "INERT $arch FRAMEWORK FIXTURE")
+        [pscustomobject]@{ relativePath = "payload/framework_$arch.msix"; sha256 = (Get-FileHash -LiteralPath $framework -Algorithm SHA256).Hash.ToLowerInvariant() }
     })
-    Write-Metadata ([pscustomobject]@{ schemaVersion = 1; sourceSha = $sha; sourceRepository = $repository; version = $version; package = $packageName; files = $files })
+    $files = @(foreach ($file in Get-ChildItem -LiteralPath $payload -Recurse -File) {
+        $relative = $file.FullName.Substring($payload.Length + 1).Replace('\', '/')
+        [pscustomobject]@{ relativePath = $relative; size = $file.Length; sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+    })
+    Write-Metadata ([pscustomobject]@{ schemaVersion = 2; sourceSha = $sha; sourceRepository = $repository; version = $version; files = $files })
 }
 function Test-Payload {
     $null = Assert-CiCompileArtifact -Directory $payload -SourceSha $sha -Repository $repository -Identity $identity
@@ -141,8 +149,17 @@ try {
         Test-Case "payload rejected: wrong $field" { Test-Payload } 'provenance or version differs'
     }
     New-Fixture
-    [IO.File]::AppendAllText((Join-Path $payload 'dependencies/framework.msix'), 'TAMPERED')
+    [IO.File]::AppendAllText((Join-Path $payload 'dependencies/framework_arm64.msix'), 'TAMPERED')
     Test-Case 'framework file hash mismatch rejected' { Test-Payload } 'SHA-256 mismatch'
+    New-Fixture
+    $path = Join-Path $payload 'dependencies/framework_arm64.msix'
+    [IO.File]::AppendAllText($path, 'TAMPERED')
+    $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+    $record = $metadata.files | Where-Object relativePath -CEQ 'dependencies/framework_arm64.msix'
+    $record.sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+    $record.size = (Get-Item -LiteralPath $path).Length
+    Write-Metadata $metadata
+    Test-Case 'ARM64 framework substitution rejected even with updated inventory' { Test-Payload } 'differs from the release pin'
     New-Fixture
     Remove-Item -LiteralPath (Join-Path $payload $packageName)
     Test-Case 'missing package rejected' { Test-Payload } 'Missing file'
@@ -155,10 +172,10 @@ try {
     Write-Metadata $metadata
     Test-Case 'unsafe inventory path rejected' { Test-Payload } 'unsafe relative path'
     foreach ($field in @('Name', 'Publisher', 'Version', 'Architecture')) {
-        $wrongIdentity = Copy-Data $identity
+        $wrongIdentity = Get-CiSliceIdentity $identity 'arm64'
         $wrongIdentity.$field = 'WRONG'
         New-Fixture $wrongIdentity
-        Test-Case "MSIX identity rejected: wrong $field" { Test-Payload } "Compiled MSIX $field differs"
+        Test-Case "ARM64 MSIX identity rejected: wrong $field" { Test-Payload } "Compiled MSIX $field differs"
     }
     New-Fixture -Signed
     Test-Case 'previously signed MSIX cannot be reused' { Test-Payload } 'unsigned MSIX'

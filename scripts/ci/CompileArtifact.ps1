@@ -56,14 +56,23 @@ function Get-CiSourceIdentity([string]$ManifestPath, [string]$Version) {
     $identity = $manifest.Package.Identity
     $null = ConvertTo-PackageVersion $Version
     if ([string]$identity.Version -cne $Version) { throw 'Resolved release version differs from Package.appxmanifest Identity Version.' }
-    return [pscustomobject]@{ Name = [string]$identity.Name; Publisher = [string]$identity.Publisher; Version = $Version; Architecture = 'x64' }
+    return [pscustomobject]@{ Name = [string]$identity.Name; Publisher = [string]$identity.Publisher; Version = $Version }
+}
+
+function Get-CiSliceIdentity([object]$Identity, [string]$Architecture) {
+    return [pscustomobject]@{ Name = $Identity.Name; Publisher = $Identity.Publisher; Version = $Identity.Version; Architecture = $Architecture }
+}
+
+function Get-CiFrameworkPins([string]$Version) {
+    Import-Module (Join-Path $PSScriptRoot '../local-release/ReleaseMetadata.psm1')
+    (Get-ReleaseArtifactsTemplate $Version).dependencies
 }
 
 function Get-CiPackageIdentity([string]$PackagePath, [switch]$Unsigned) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($PackagePath)
     try {
-        if ($Unsigned -and @($zip.Entries | Where-Object { $_.FullName -ceq 'AppxSignature.p7x' }).Count -gt 0) { throw 'Reusable compile artifacts must contain an unsigned MSIX, not a previously signed package.' }
+        if ($Unsigned -and @($zip.Entries | Where-Object { $_.FullName -ieq 'AppxSignature.p7x' }).Count -gt 0) { throw 'Reusable compile artifacts must contain an unsigned MSIX, not a previously signed package.' }
         $entries = @($zip.Entries | Where-Object { $_.FullName -ceq 'AppxManifest.xml' })
         if ($entries.Count -ne 1) { throw 'Expected exactly one AppxManifest.xml in the compiled MSIX.' }
         $settings = [System.Xml.XmlReaderSettings]::new()
@@ -99,17 +108,24 @@ function Assert-CiCompileArtifact {
     $metadataPath = Join-Path $Directory 'compiled-artifacts.json'
     if (-not (Test-Path -LiteralPath $metadataPath -PathType Leaf)) { throw 'compiled-artifacts.json is missing; this is not a reusable compile artifact.' }
     $metadata = Get-Content -LiteralPath $metadataPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($metadata.schemaVersion -ne 1 -or $metadata.sourceSha -cne $SourceSha -or $metadata.sourceRepository -cne $Repository -or
+    if ($metadata.schemaVersion -ne 2 -or $metadata.sourceSha -cne $SourceSha -or $metadata.sourceRepository -cne $Repository -or
         $metadata.version -cne $Identity.Version) { throw 'Compile artifact provenance or version differs from the current source commit.' }
-    $packageName = "BiliFluent_$($Identity.Version)_x64.msix"
-    if ($metadata.package -cne $packageName) { throw 'Compile artifact package name differs from the manifest version.' }
+    $architectures = @('x64', 'arm64')
+    $packages = @($architectures | ForEach-Object { "BiliFluent_$($Identity.Version)_$_.msix" })
+    $frameworks = @{}
+    foreach ($pin in (Get-CiFrameworkPins $Identity.Version)) {
+        $frameworks['dependencies/' + [IO.Path]::GetFileName($pin.relativePath)] = $pin.sha256
+    }
+    $expected = $packages + @($frameworks.Keys)
     $files = @($metadata.files)
-    if ($files.Count -eq 0 -or @($files.relativePath | Select-Object -Unique).Count -ne $files.Count -or
-        @($files | Where-Object { $_.relativePath -ceq $packageName }).Count -ne 1) { throw 'Compile artifact file inventory is empty, duplicated, or missing the MSIX.' }
+    if ($files.Count -ne $expected.Count -or @($files.relativePath | Select-Object -Unique).Count -ne $files.Count) {
+        throw 'Compile artifact inventory must contain both unsigned MSIX slices and all pinned frameworks exactly once.'
+    }
     foreach ($file in $files) {
         $relative = [string]$file.relativePath
-        if ($relative.Contains('..') -or ($relative -cne $packageName -and $relative -cnotmatch '^dependencies/[A-Za-z0-9][A-Za-z0-9._-]*\.(?:msix|appx)$')) {
-            throw 'Compile artifact contains an unexpected or unsafe relative path.'
+        if ($relative -cnotin $expected) { throw 'Compile artifact contains an unexpected or unsafe relative path.' }
+        if ($frameworks.ContainsKey($relative) -and $file.sha256 -cne $frameworks[$relative]) {
+            throw "Compile artifact framework SHA-256 differs from the release pin: $relative"
         }
         $path = Join-Path $Directory $relative
         Assert-CiFileHash -Path $path -Sha256 $file.sha256 -Label $relative
@@ -118,7 +134,9 @@ function Assert-CiCompileArtifact {
     $metadataFullName = (Get-Item -LiteralPath $metadataPath).FullName
     $actualFiles = @(Get-ChildItem -LiteralPath $Directory -Recurse -File | Where-Object { $_.FullName -cne $metadataFullName })
     if ($actualFiles.Count -ne $files.Count) { throw 'Compile artifact contains unlisted files.' }
-    Assert-CiPackageIdentity -PackagePath (Join-Path $Directory $packageName) -Expected $Identity -Unsigned
+    for ($i = 0; $i -lt $packages.Length; $i++) {
+        Assert-CiPackageIdentity -PackagePath (Join-Path $Directory $packages[$i]) -Expected (Get-CiSliceIdentity $Identity $architectures[$i]) -Unsigned
+    }
     return $metadata
 }
 

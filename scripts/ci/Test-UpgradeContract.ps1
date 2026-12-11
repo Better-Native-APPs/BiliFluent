@@ -72,7 +72,17 @@ if ($null -eq $uri) {
     throw "${installerPath}: missing AppInstaller/@Uri."
 }
 Assert-Value "$installerPath AppInstaller/@Uri" $uri.Value 'https://github.com/Better-Native-APPs/BiliFluent/releases/latest/download/Update.appinstaller'
-Write-Output 'PASS: MSIX identity, application, bilibili protocol, COM activators, and AutoUpdate'
+$version = $identity.GetAttribute('Version')
+$tag = if ([version]::Parse($version).Revision -gt 0) { "v$version-pre" } else { "v$version" }
+$bundle = $installer.SelectNodes('/ai:AppInstaller/ai:MainBundle', $installerNamespaces)
+if ($bundle.Count -ne 1 -or $null -ne $installer.SelectSingleNode('/ai:AppInstaller/ai:MainPackage', $installerNamespaces) -or
+    $bundle[0].HasAttribute('ProcessorArchitecture')) { throw "${installerPath}: expected a single MainBundle without ProcessorArchitecture." }
+Assert-Value "$installerPath AppInstaller/@Version" $installer.DocumentElement.GetAttribute('Version') $version
+Assert-Value "$installerPath MainBundle/@Name" $bundle[0].GetAttribute('Name') 'BiliFluent'
+Assert-Value "$installerPath MainBundle/@Publisher" $bundle[0].GetAttribute('Publisher') 'CN=BiliFluent'
+Assert-Value "$installerPath MainBundle/@Version" $bundle[0].GetAttribute('Version') $version
+Assert-Value "$installerPath MainBundle/@Uri" $bundle[0].GetAttribute('Uri') "https://github.com/Better-Native-APPs/BiliFluent/releases/download/$tag/BiliFluent_$version.msixbundle"
+Write-Output 'PASS: MSIX identity, application, bilibili protocol, COM activators, and MainBundle AutoUpdate'
 
 # Freeze names and evaluated values, including retired keys and gaps in the numbering.
 $snapshot = @'

@@ -1,33 +1,34 @@
 [CmdletBinding()]
 param(
-    [string]$SevenZipPath
+    [string]$SevenZipPath,
+    [ValidateSet('x64', 'arm64')][string[]]$Architectures = @('x64', 'arm64')
 )
-# CI: provisions the untracked x64 native assets required by scripts/Build-Release.ps1 (see scripts/native-assets.json).
+# Provisions the untracked native assets required by scripts/Build-Release.ps1.
 # Download metadata is pinned in scripts/native-assets.json; both the archive and the extracted file are SHA-256 verified.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $assets = Join-Path $root 'src/Desktop/BiliFluent.App/Assets'
 $native = Get-Content (Join-Path $root 'scripts/native-assets.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$work = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) 'bilifluent-native'
-
-if (-not $SevenZipPath) {
-    $cmd = Get-Command 7z -ErrorAction SilentlyContinue
-    if ($cmd) { $SevenZipPath = $cmd.Source } else { $SevenZipPath = Join-Path $env:ProgramFiles '7-Zip/7z.exe' }
-}
-if (-not (Test-Path -LiteralPath $SevenZipPath)) { throw "7-Zip not found: $SevenZipPath" }
+$work = Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) ('bilifluent-native-' + [guid]::NewGuid().ToString('N'))
 
 function Get-Sha([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 
-if (Test-Path $work) { Remove-Item $work -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $work | Out-Null
+try {
 foreach ($pin in $native.downloads) {
+    if ($pin.targetPath.Split('/')[1] -notin $Architectures) { continue }
     $url = "https://github.com/$($pin.repository)/releases/download/$($pin.releaseTag)/$($pin.archiveName)"
     $destination = Join-Path $assets $pin.targetPath
     if ((Test-Path -LiteralPath $destination) -and (Get-Sha $destination) -ceq $pin.FileSha256) {
         Write-Host "Already provisioned: $($pin.targetPath)"
         continue
     }
+    if (-not $SevenZipPath) {
+        $cmd = Get-Command 7z -ErrorAction SilentlyContinue
+        if ($cmd) { $SevenZipPath = $cmd.Source } else { $SevenZipPath = Join-Path $env:ProgramFiles '7-Zip/7z.exe' }
+    }
+    if (-not (Test-Path -LiteralPath $SevenZipPath)) { throw "7-Zip not found: $SevenZipPath" }
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
     $archive = Join-Path $work $pin.archiveName
     Write-Host "Downloading $url"
     for ($attempt = 1; ; $attempt++) {
@@ -52,7 +53,10 @@ foreach ($pin in $native.downloads) {
 
 # Same check Build-Release.ps1 performs, so failures surface here with a clear message.
 foreach ($file in $native.files.PSObject.Properties) {
+    if ($file.Name.Split('/')[1] -notin $Architectures) { continue }
     if (-not (Test-Path (Join-Path $assets $file.Name))) { throw "Native asset still missing: $($file.Name)" }
 }
-Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+} finally {
+    if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+}
 Write-Host 'Native assets ready.'

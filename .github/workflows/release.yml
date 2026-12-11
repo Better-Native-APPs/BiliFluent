@@ -132,6 +132,7 @@ jobs:
         with:
           path: |
             src/Desktop/BiliFluent.App/Assets/libmpv/x64/libmpv-2.dll
+            src/Desktop/BiliFluent.App/Assets/libmpv/arm64/libmpv-2.dll
           key: native-${{ hashFiles('scripts/ci/Provision-NativeAssets.ps1', 'scripts/native-assets.json') }}
 
       - name: Provision native assets (libmpv)
@@ -143,7 +144,18 @@ jobs:
         shell: powershell
         run: ./scripts/local-release/tests/Test-Installer.ps1 -SourceRoot scripts/local-release -WorkRoot artifacts/installer-tests
 
-      - name: Compile unsigned MSIX and stage pinned offline frameworks
+      - name: Test release metadata and reusable artifacts
+        if: steps.mode.outputs.compile == 'true'
+        run: |
+          ./scripts/ci/Test-ReleaseInfo.ps1
+          ./scripts/ci/Test-CompileArtifact.ps1
+
+      - name: Test portable package metadata
+        if: steps.mode.outputs.compile == 'true'
+        shell: powershell
+        run: ./scripts/local-release/tests/Test-VersionSources.ps1 -WorkRoot artifacts/version-tests
+
+      - name: Compile unsigned x64 and ARM64 MSIXBundle and stage pinned offline frameworks
         if: steps.mode.outputs.compile == 'true'
         run: ./scripts/Build-Release.ps1
 
@@ -174,7 +186,7 @@ jobs:
           SIGNING_CERT_THUMBPRINT: ${{ secrets.SIGNING_CERT_THUMBPRINT }}
         run: ./scripts/ci/Import-SigningCertificate.ps1
 
-      - name: Sign and verify release MSIX (fresh or reused)
+      - name: Sign and verify release slices and MSIXBundle (fresh or reused)
         if: steps.info.outputs.publish == 'true'
         run: >-
           ./scripts/ci/Complete-ReleasePackage.ps1
@@ -191,15 +203,15 @@ jobs:
           $dir = $zip[0].FullName -replace '\.zip$', ''
           $cer = Join-Path $dir 'payload/BiliFluent.cer'
           if (-not (Test-Path -LiteralPath $cer)) { throw "Certificate not found in delivery: $cer" }
-          $msix = Join-Path (Resolve-Path 'artifacts/release').ProviderPath "BiliFluent_${{ steps.info.outputs.version }}_x64.msix"
-          if (-not (Test-Path -LiteralPath $msix)) { throw "Signed MSIX not found: $msix" }
+          $bundle = Join-Path (Resolve-Path 'artifacts/release').ProviderPath "BiliFluent_${{ steps.info.outputs.version }}.msixbundle"
+          if (-not (Test-Path -LiteralPath $bundle)) { throw "Signed MSIXBundle not found: $bundle" }
           $appInstaller = Join-Path (Resolve-Path 'artifacts/release').ProviderPath 'Update.appinstaller'
           ./scripts/ci/New-AppInstaller.ps1 -Version '${{ steps.info.outputs.version }}' -Tag '${{ steps.info.outputs.tag }}' -Repository '${{ github.repository }}' -OutputPath $appInstaller
           $sha = (Get-FileHash -LiteralPath (Join-Path $dir 'release-artifacts.json') -Algorithm SHA256).Hash.ToLowerInvariant()
           "zip=$($zip[0].FullName)" >> $env:GITHUB_OUTPUT
           "zipname=$($zip[0].BaseName)" >> $env:GITHUB_OUTPUT
           "cer=$cer" >> $env:GITHUB_OUTPUT
-          "msix=$msix" >> $env:GITHUB_OUTPUT
+          "bundle=$bundle" >> $env:GITHUB_OUTPUT
           "appinstaller=$appInstaller" >> $env:GITHUB_OUTPUT
           "manifest_sha256=$sha" >> $env:GITHUB_OUTPUT
           Write-Host "Delivery ZIP: $($zip[0].FullName) (manifest SHA-256 $sha)"
@@ -222,7 +234,7 @@ jobs:
             Tag            = '${{ steps.info.outputs.tag }}'
             Title          = '${{ steps.info.outputs.title }}'
             Version        = '${{ steps.info.outputs.version }}'
-            Assets         = @('${{ steps.delivery.outputs.zip }}', '${{ steps.delivery.outputs.cer }}', '${{ steps.delivery.outputs.msix }}', '${{ steps.delivery.outputs.appinstaller }}')
+            Assets         = @('${{ steps.delivery.outputs.zip }}', '${{ steps.delivery.outputs.cer }}', '${{ steps.delivery.outputs.bundle }}', '${{ steps.delivery.outputs.appinstaller }}')
             ManifestSha256 = '${{ steps.delivery.outputs.manifest_sha256 }}'
             Prerelease     = ('${{ steps.info.outputs.prerelease }}' -eq 'true')
           }
@@ -233,9 +245,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: build-logs-${{ github.run_number }}
-          path: |
-            artifacts/release/*.log
-            artifacts/release/*.binlog
-            artifacts/release/*.command.json
+          path: artifacts/release/*.log
           if-no-files-found: ignore
           retention-days: 14

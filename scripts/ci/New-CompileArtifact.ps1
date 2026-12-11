@@ -15,18 +15,17 @@ $identity = Get-CiSourceIdentity -ManifestPath (Join-Path $root 'src/Desktop/Bil
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $root 'artifacts/compiled' }
 if (Test-Path -LiteralPath $OutputDirectory) { throw 'Compile artifact directory already exists. Use a clean output directory.' }
 $releaseDirectory = Join-Path $root 'artifacts/release'
-$packageName = "BiliFluent_${Version}_x64.msix"
-$packagePath = Join-Path $releaseDirectory $packageName
-Assert-CiPackageIdentity -PackagePath $packagePath -Expected $identity -Unsigned
 New-Item -ItemType Directory -Path $OutputDirectory | Out-Null
-Copy-Item -LiteralPath $packagePath -Destination (Join-Path $OutputDirectory $packageName)
-$frameworks = Join-Path $releaseDirectory 'dependencies'
-if (Test-Path -LiteralPath $frameworks) { Copy-Item -LiteralPath $frameworks -Destination (Join-Path $OutputDirectory 'dependencies') -Recurse }
+foreach ($architecture in 'x64', 'arm64') {
+    $packageName = "BiliFluent_${Version}_$architecture.msix"
+    Copy-Item -LiteralPath (Join-Path $releaseDirectory $packageName) -Destination (Join-Path $OutputDirectory $packageName)
+}
+Copy-Item -LiteralPath (Join-Path $releaseDirectory 'dependencies') -Destination (Join-Path $OutputDirectory 'dependencies') -Recurse
 $prefix = (Get-Item -LiteralPath $OutputDirectory).FullName.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
 $files = @(Get-ChildItem -LiteralPath $OutputDirectory -Recurse -File | Sort-Object FullName | ForEach-Object {
     [ordered]@{ relativePath = $_.FullName.Substring($prefix.Length).Replace('\', '/'); size = $_.Length; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
 })
-[ordered]@{ schemaVersion = 1; sourceSha = $SourceSha; sourceRepository = $SourceRepository; version = $Version; package = $packageName; files = $files } |
+[ordered]@{ schemaVersion = 2; sourceSha = $SourceSha; sourceRepository = $SourceRepository; version = $Version; files = $files } |
     ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $OutputDirectory 'compiled-artifacts.json') -Encoding UTF8
 $null = Assert-CiCompileArtifact -Directory $OutputDirectory -SourceSha $SourceSha -Repository $SourceRepository -Identity $identity
 Set-CiOutput 'artifact_name' "compiled-msix-$SourceSha-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT)"
