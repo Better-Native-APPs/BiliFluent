@@ -78,8 +78,7 @@ public sealed partial class VideoDanmakuPanel
 
     private void DetachHover()
     {
-        DismissHover();
-        StopHoverTracking();
+        ResetHoverTracking();
         if (_hoverOverlay is null) return;
         _hoverOverlay.RemoveHandler(PointerMovedEvent, _hoverMovedHandler!);
         _hoverOverlay.RemoveHandler(PointerPressedEvent, _hoverPressedHandler!);
@@ -118,10 +117,7 @@ public sealed partial class VideoDanmakuPanel
     {
         // A press belongs to the player (pause, full screen, drag, context menu), so step aside.
         // The bar only returns after the pointer moves again, e.g. to pick a danmaku once paused.
-        DismissHover();
-        _hoverPointValid = false;
-        _hoverMovedAt = 0;
-        StopHoverTracking();
+        ResetHoverTracking();
     }
 
     private void OnHoverPointerExited(object sender, PointerRoutedEventArgs e)
@@ -142,13 +138,7 @@ public sealed partial class VideoDanmakuPanel
     private void OnHoverFlyoutClosed(object? sender, object e)
     {
         // Also reached when the system closes the flyout, for example on a press outside.
-        if (!HoverFlyout.IsOpen)
-        {
-            DismissHover();
-            _hoverPointValid = false;
-            _hoverMovedAt = 0;
-            StopHoverTracking();
-        }
+        if (!HoverFlyout.IsOpen) ResetHoverTracking();
     }
 
     private void StartHoverTracking()
@@ -168,6 +158,14 @@ public sealed partial class VideoDanmakuPanel
     {
         _hoverTimer?.Stop();
         _hoverCandidateId = null;
+    }
+
+    private void ResetHoverTracking()
+    {
+        _hoverPointValid = false;
+        _hoverMovedAt = 0;
+        StopHoverTracking();
+        DismissHover();
     }
 
     private void OnHoverTimerTick(DispatcherQueueTimer sender, object args)

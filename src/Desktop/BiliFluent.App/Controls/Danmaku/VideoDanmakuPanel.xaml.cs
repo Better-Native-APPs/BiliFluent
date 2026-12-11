@@ -49,7 +49,9 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private XamlRoot? _observedRoot;
     private int _displayRefreshRate;
     private bool _isWin2DSoftwareAdapter;
-    private bool _compositionNeedsSeek;
+    private bool _rendererNeedsSeek;
+    private bool _positionObservedDuringSeek;
+    private DanmakuPlaybackState _playbackState = new();
     private int _playbackHostVersion;
 
     public VideoDanmakuPanel() => InitializeComponent();
@@ -83,7 +85,6 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             CloseWin2DRenderer();
             _compositionRenderer?.Close();
             _compositionRenderer = null;
-            _compositionNeedsSeek = false;
             if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
             _mpvRenderer = null;
         }
@@ -130,7 +131,6 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _mpvRenderer = null;
         _hasDanmakuList = false;
         _rendererMetrics = default;
-        _compositionNeedsSeek = false;
         _isRendererRunning = false;
         RootGrid.Children.Clear();
     }
@@ -435,9 +435,10 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void ResetSpeed()
     {
-        var finalSpeed = ViewModel.DanmakuSpeed * 5 * ViewModel.ExtraSpeed;
-        _danmakuMaster?.SetRollingSpeed(finalSpeed);
-        _compositionRenderer?.SetRollingSpeed(ViewModel.DanmakuSpeed, ViewModel.ExtraSpeed);
+        if (ViewModel is not { } viewModel) return;
+        var rate = DanmakuPlaybackState.NormalizeRate(_observedPlayer?.PlaybackRate ?? viewModel.ExtraSpeed);
+        _danmakuMaster?.SetRollingSpeed(viewModel.DanmakuSpeed * 5 * rate);
+        _compositionRenderer?.SetRollingSpeed(viewModel.DanmakuSpeed, rate);
     }
 
     private void Redraw(bool immediately = false)
@@ -561,7 +562,12 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             _playerViewModel.PropertyChanged += OnPlayerViewModelPropertyChanged;
             _playerViewModel.MpvDanmakuHostReady += OnMpvDanmakuHostReady;
         }
-        if (_observedPlayer is not null) _observedPlayer.PropertyChanged += OnObservedPlayerPropertyChanged;
+        if (_observedPlayer is not null)
+        {
+            _observedPlayer.PropertyChanged += OnObservedPlayerPropertyChanged;
+            _observedPlayer.Client.PauseChanged += OnObservedNativePauseChanged;
+        }
+        ResetSpeed();
         _appWindow = _playerViewModel?.Window?.GetWindow();
         if (_appWindow is null && XamlRoot?.ContentIslandEnvironment is { } environment)
             _appWindow = AppWindow.GetFromWindowId(environment.AppWindowId);
@@ -582,7 +588,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     {
         Interlocked.Increment(ref _playbackHostVersion);
         DetachHover();
-        if (_observedPlayer is not null) _observedPlayer.PropertyChanged -= OnObservedPlayerPropertyChanged;
+        if (_observedPlayer is not null)
+        {
+            _observedPlayer.PropertyChanged -= OnObservedPlayerPropertyChanged;
+            _observedPlayer.Client.PauseChanged -= OnObservedNativePauseChanged;
+        }
         if (_playerViewModel is not null)
         {
             _playerViewModel.PropertyChanged -= OnPlayerViewModelPropertyChanged;
@@ -594,32 +604,71 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _appWindow = null;
         _observedRoot = null;
         _playerViewModel = null;
+        _playbackState = new();
+        _rendererNeedsSeek = false;
+        _positionObservedDuringSeek = false;
+    }
+
+    private void OnObservedNativePauseChanged(object? sender, bool paused)
+    {
+        var version = Volatile.Read(ref _playbackHostVersion);
+        // The native event precedes the async snapshots used to derive PlaybackState.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded || version != _playbackHostVersion || !ReferenceEquals(sender, _observedPlayer?.Client)) return;
+            _playbackState.ObserveNativePause(paused);
+            ResetHoverTracking();
+            UpdateRendererPlaybackState();
+        });
     }
 
     private void OnObservedPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(MpvPlayer.Position) or nameof(MpvPlayer.PlaybackState)
-            or nameof(MpvPlayer.IsPlaybackInitialized))) return;
+        var property = e.PropertyName;
+        if (property is not (nameof(MpvPlayer.Position) or nameof(MpvPlayer.PlaybackState)
+            or nameof(MpvPlayer.IsPlaybackInitialized) or nameof(MpvPlayer.PlaybackRate))) return;
         // Capture the seek signal before dispatch; the player may already be
         // Playing when this UI callback executes. Never mutate engine/panel state here.
-        var seeking = e.PropertyName == nameof(MpvPlayer.PlaybackState)
+        var seeking = property == nameof(MpvPlayer.PlaybackState)
             && sender is MpvPlayer { PlaybackState: MpvPlayerState.Seeking };
         var version = Volatile.Read(ref _playbackHostVersion);
         void Synchronize()
         {
-            if (!IsLoaded || version != _playbackHostVersion || !ReferenceEquals(sender, _observedPlayer)) return;
-            if (seeking) _compositionNeedsSeek = true;
-            if (e.PropertyName == nameof(MpvPlayer.Position))
+            if (!IsLoaded || version != _playbackHostVersion || _observedPlayer is not { } player
+                || !ReferenceEquals(sender, player)) return;
+            if (property is nameof(MpvPlayer.PlaybackRate) or nameof(MpvPlayer.IsPlaybackInitialized)) ResetSpeed();
+            if (property == nameof(MpvPlayer.PlaybackRate)) return;
+
+            var state = player.PlaybackState;
+            if (property == nameof(MpvPlayer.Position))
             {
-                if (_observedPlayer is { PlaybackState: not MpvPlayerState.Seeking })
+                if (!player.IsPlaybackInitialized) return;
+                var position = CurrentPositionMs();
+                if (state == MpvPlayerState.Seeking)
                 {
-                    if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
-                    else if (_isRendererRunning) _compositionRenderer?.UpdateTime(CurrentPositionMs());
+                    _rendererNeedsSeek = true;
+                    _positionObservedDuringSeek = true;
+                    return;
                 }
+                if (_rendererNeedsSeek) SeekRenderersAfterPlaybackJump();
+                if (_mpvRenderer is not null) return;
+                _playbackState.ObservePosition(position, state);
+                if (!_isRendererRunning && _hasDanmakuList && _playbackState.ShouldRun(state))
+                    UpdateRendererPlaybackState(force: true);
+                else if (_isRendererRunning)
+                    _compositionRenderer?.UpdateTime(position);
                 return;
             }
-            if (_observedPlayer?.IsPlaybackInitialized == true && _playerViewModel?.IsConnecting == false)
-                _mpvRenderer?.NotifyReady(refreshGeometry: e.PropertyName == nameof(MpvPlayer.IsPlaybackInitialized));
+
+            _playbackState.ResetPosition();
+            ResetHoverTracking();
+            if (seeking) _rendererNeedsSeek = true;
+            if (state is MpvPlayerState.Idle or MpvPlayerState.End)
+                _rendererNeedsSeek = _positionObservedDuringSeek = false;
+            else if (_rendererNeedsSeek && state != MpvPlayerState.Seeking && _positionObservedDuringSeek)
+                SeekRenderersAfterPlaybackJump();
+            if (player.IsPlaybackInitialized && _playerViewModel?.IsConnecting == false)
+                _mpvRenderer?.NotifyReady(refreshGeometry: property == nameof(MpvPlayer.IsPlaybackInitialized));
             UpdateRendererPlaybackState();
         }
         if (DispatcherQueue.HasThreadAccess) Synchronize();
@@ -638,6 +687,12 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                 if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
                 _mpvRenderer = null;
                 AttachPlaybackHost();
+            }
+            if (e.PropertyName == nameof(PlayerViewModel.MediaGeneration))
+            {
+                _playbackState.ResetPosition();
+                _rendererNeedsSeek = _positionObservedDuringSeek = false;
+                ResetHoverTracking();
             }
 
             if (_rendererType == DanmakuRendererType.Mpv && _mpvRenderer is null)
@@ -751,38 +806,46 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
         _danmakuMaster?.SetVisible(canShow);
         _compositionRenderer?.SetVisible(canShow);
-        var isPlaying = _observedPlayer is not null ? _observedPlayer.PlaybackState == MpvPlayerState.Playing : ViewModel?.IsPaused == false;
+        if (!canShow && (_hoverId is not null || _hoverPointValid)) ResetHoverTracking();
+        // IsPlaying can represent the UI's resume intent while mpv is still paused
+        // for audio recovery. Only authoritative state or a moving clock can start us.
+        var isPlaying = _observedPlayer is { } player
+            ? player.IsPlaybackInitialized && _playerViewModel?.IsConnecting != true
+                && !_rendererNeedsSeek && _playbackState.ShouldRun(player.PlaybackState)
+            : ViewModel?.IsPaused == false;
         var shouldRun = canShow && _hasDanmakuList && isPlaying;
-        if (!force && shouldRun == _isRendererRunning && !_compositionNeedsSeek) return;
+        if (shouldRun == _isRendererRunning && (!force || !shouldRun)) return;
         if (!shouldRun)
         {
             PauseRendering();
             return;
         }
 
-        _isRendererRunning = true;
         var position = CurrentPositionMs();
-        if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
+        if (!_isRendererRunning) ResetHoverTracking();
         _danmakuMaster?.Resume();
         _danmakuMaster?.UpdateTime(position);
         _compositionRenderer?.UpdateTime(position);
         _compositionRenderer?.Resume();
+        _isRendererRunning = true;
     }
 
     private void PauseRendering()
     {
+        var wasRunning = _isRendererRunning;
         _isRendererRunning = false;
         _danmakuMaster?.Pause();
         _compositionRenderer?.Pause();
+        if (wasRunning || !_hasDanmakuList) ResetHoverTracking();
     }
 
-    private void SeekCompositionAfterPlaybackJump()
+    private void SeekRenderersAfterPlaybackJump()
     {
-        DismissHover();
+        ResetHoverTracking();
         var position = CurrentPositionMs();
         _compositionRenderer?.Seek(position);
         _danmakuMaster?.Seek(position);
-        _compositionNeedsSeek = false;
+        _rendererNeedsSeek = _positionObservedDuringSeek = false;
     }
 
     private bool MarshalToUi(Action action)
