@@ -6,7 +6,9 @@ using Richasy.Danmaku.Models;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
+using System.Numerics;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Windows.UI;
 
 namespace BiliCopilot.UI.Controls.Danmaku;
@@ -14,7 +16,7 @@ namespace BiliCopilot.UI.Controls.Danmaku;
 /// <summary>
 /// BiliBili 弹幕解析器.
 /// </summary>
-public static class BilibiliDanmakuParser
+public static partial class BilibiliDanmakuParser
 {
     /// <summary>
     /// 从 protobuf 弹幕列表中获取弹幕.
@@ -135,7 +137,6 @@ public static class BilibiliDanmakuParser
 
             danmakuItem.StartMs = (uint)startMs;
 
-            var mode = danmakuElem.Mode;
             danmakuItem.Mode = danmakuElem.Mode switch
             {
                 1 => DanmakuMode.Rolling,
@@ -174,7 +175,7 @@ public static class BilibiliDanmakuParser
 
             if (danmakuItem.Mode == DanmakuMode.Advanced)
             {
-                var content = danmakuElem.Content;
+                var content = danmakuElem.Content.Trim();
                 if (!content.StartsWith("[") || !content.EndsWith("]"))
                 {
                     return null;
@@ -186,12 +187,12 @@ public static class BilibiliDanmakuParser
                 try
                 {
                     using var document = JsonDocument.Parse(content);
-                    var jArray = document.RootElement.EnumerateArray();
-                    valueArray = new string[jArray.Count()];
-                    for (var i = 0; i < valueArray.Length; i++)
+                    valueArray = new string[Math.Min(15, document.RootElement.GetArrayLength())];
+                    var i = 0;
+                    foreach (var value in document.RootElement.EnumerateArray())
                     {
-                        var value = jArray.ElementAt(i);
-                        valueArray[i] = value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
+                        if (i == valueArray.Length) break;
+                        valueArray[i++] = value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
                     }
 
                     if (valueArray.Length < 5)
@@ -211,10 +212,11 @@ public static class BilibiliDanmakuParser
                     danmakuItem.EndY = danmakuItem.StartY;
 
                     var opacitySplit = valueArray[2].Split('-');
-                    danmakuItem.StartAlpha = (byte)(Math.Max(float.Parse(opacitySplit[0], CultureInfo.InvariantCulture), 0) * byte.MaxValue);
-                    danmakuItem.EndAlpha = opacitySplit.Length > 1 ? (byte)(Math.Max(float.Parse(opacitySplit[1], CultureInfo.InvariantCulture), 0) * byte.MaxValue) : danmakuItem.StartAlpha;
+                    danmakuItem.StartAlpha = ParseAlpha(opacitySplit[0]);
+                    danmakuItem.EndAlpha = opacitySplit.Length > 1 ? ParseAlpha(opacitySplit[1]) : danmakuItem.StartAlpha;
 
-                    danmakuItem.DurationMs = (ulong)(float.Parse(valueArray[3], CultureInfo.InvariantCulture) * 1000);
+                    danmakuItem.DurationMs = ParseDuration(valueArray[3], 1000);
+                    if (danmakuItem.DurationMs == 0) return null;
                     danmakuItem.TranslationDurationMs = danmakuItem.DurationMs;
                     danmakuItem.TranslationDelayMs = 0;
                     danmakuItem.AlphaDurationMs = danmakuItem.DurationMs;
@@ -237,20 +239,28 @@ public static class BilibiliDanmakuParser
                         danmakuItem.EndY = string.IsNullOrWhiteSpace(valueArray[8]) ? 0f : float.Parse(valueArray[8], CultureInfo.InvariantCulture);
                         if (!string.IsNullOrWhiteSpace(valueArray[9]))
                         {
-                            danmakuItem.TranslationDurationMs = (ulong)float.Parse(valueArray[9], CultureInfo.InvariantCulture);
+                            danmakuItem.TranslationDurationMs = ParseDuration(valueArray[9]);
                         }
 
                         if (!string.IsNullOrWhiteSpace(valueArray[10]))
                         {
                             var translationDelayValue = valueArray[10];
                             danmakuItem.TranslationDelayMs = translationDelayValue == "０"
-                                ? 0 : (ulong)float.Parse(translationDelayValue, CultureInfo.InvariantCulture);
+                                ? 0 : ParseDuration(translationDelayValue);
                         }
                     }
 
                     danmakuItem.HasOutline = valueArray.Length <= 11
                         || (valueArray[11] != "0" && !string.Equals(valueArray[11], "false", StringComparison.OrdinalIgnoreCase));
-                    danmakuItem.FontFamilyName = "Consolas"; // Default monospaced font
+                    var font = valueArray.Length > 12 ? valueArray[12].Trim().Trim('"', '\'').Trim() : string.Empty;
+                    danmakuItem.FontFamilyName = string.IsNullOrEmpty(font) || font == "null" ? "SimHei" : font;
+                    danmakuItem.IsLinear = valueArray.Length <= 13 || valueArray[13].Trim() is "" or "0"
+                        || string.Equals(valueArray[13].Trim(), "false", StringComparison.OrdinalIgnoreCase)
+                        || valueArray[13].Trim() == "null";
+                    if (valueArray.Length > 14)
+                    {
+                        danmakuItem.MotionPath = ParseMotionPath(valueArray[14]);
+                    }
                     danmakuItem.KeepDefinedFontSize = true;
                 }
                 catch (Exception ex)
@@ -268,6 +278,73 @@ public static class BilibiliDanmakuParser
             return null;
         }
     }
+
+    // Tokenize only the supported SVG polyline subset. Unknown commands or incomplete
+    // coordinates discard the optional path, not the danmaku.
+    [GeneratedRegex(@"\G[\s,]*(?:([MmLlHhVv])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?))", RegexOptions.CultureInvariant)]
+    private static partial Regex PathToken();
+
+    private static IReadOnlyList<Vector2>? ParseMotionPath(string path)
+    {
+        var points = new List<Vector2>();
+        var current = Vector2.Zero;
+        var command = '\0';
+        float? x = null;
+        var pos = 0;
+        while (pos < path.Length)
+        {
+            var token = PathToken().Match(path, pos);
+            if (!token.Success)
+            {
+                if (path.AsSpan(pos).Trim().IsEmpty) break;
+                return null;
+            }
+
+            pos += token.Length;
+            if (token.Groups[1].Success)
+            {
+                if (x.HasValue || (points.Count == 0 && token.ValueSpan[^1] is not ('M' or 'm'))
+                    || (points.Count > 0 && token.ValueSpan[^1] is 'M' or 'm')) return null;
+                command = token.ValueSpan[^1];
+                // Every explicit command must be followed by at least one argument.
+                if (!PathToken().Match(path, pos).Groups[2].Success) return null;
+                continue;
+            }
+
+            if (command == '\0' || !float.TryParse(token.Groups[2].ValueSpan, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                || !float.IsFinite(value)) return null;
+            var relative = char.IsLower(command);
+            switch (char.ToUpperInvariant(command))
+            {
+                case 'H':
+                    current.X = relative ? current.X + value : value;
+                    break;
+                case 'V':
+                    current.Y = relative ? current.Y + value : value;
+                    break;
+                default:
+                    if (!x.HasValue)
+                    {
+                        x = value;
+                        continue;
+                    }
+                    current = new Vector2(x.Value, value) + (relative ? current : Vector2.Zero);
+                    x = null;
+                    if (command is 'M' or 'm') command = relative ? 'l' : 'L';
+                    break;
+            }
+            if (!float.IsFinite(current.X) || !float.IsFinite(current.Y)) return null;
+            points.Add(current);
+        }
+
+        return !x.HasValue && points.Count > 1 ? points.AsReadOnly() : null;
+    }
+
+    private static byte ParseAlpha(string value)
+        => (byte)(Math.Clamp(double.Parse(value, CultureInfo.InvariantCulture), 0, 1) * byte.MaxValue);
+
+    private static ulong ParseDuration(string value, double multiplier = 1)
+        => checked((ulong)Math.Max(double.Parse(value, CultureInfo.InvariantCulture) * multiplier, 0));
 
     private static Color ParseColor(uint colorValue)
     {

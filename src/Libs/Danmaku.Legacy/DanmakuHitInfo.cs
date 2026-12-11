@@ -21,7 +21,7 @@ namespace Richasy.Danmaku.Legacy
         /// </summary>
         public Rect Bounds { get; }
 
-        internal DanmakuHitInfo(string sourceId, string text, uint startMs, DanmakuMode mode, Rect bounds)
+        public DanmakuHitInfo(string sourceId, string text, uint startMs, DanmakuMode mode, Rect bounds)
         {
             SourceId = sourceId;
             Text = text;

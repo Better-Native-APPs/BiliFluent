@@ -2,6 +2,8 @@
 
 using Richasy.Danmaku.Enums;
 using Microsoft.UI;
+using System.Collections.Generic;
+using System.Numerics;
 using Windows.UI;
 
 namespace Richasy.Danmaku.Models;
@@ -186,6 +188,12 @@ public class DanmakuItem
     /// </summary>
     public bool KeepDefinedFontSize;
 
+    /// <summary>Whether translation uses linear rather than ease-out timing.</summary>
+    public bool IsLinear = true;
+
+    /// <summary>Polyline in Bilibili's 672×438 reference coordinates, if specified.</summary>
+    public IReadOnlyList<Vector2> MotionPath;
+
     #endregion
 
     /// <summary>
@@ -229,6 +237,8 @@ public class DanmakuItem
             RotateZ = RotateZ,
             RotateY = RotateY,
             KeepDefinedFontSize = KeepDefinedFontSize,
+            IsLinear = IsLinear,
+            MotionPath = MotionPath,
         };
     }
 
@@ -270,6 +280,8 @@ public class DanmakuItem
         RotateZ = source.RotateZ;
         RotateY = source.RotateY;
         KeepDefinedFontSize = source.KeepDefinedFontSize;
+        IsLinear = source.IsLinear;
+        MotionPath = source.MotionPath;
     }
 }
 #pragma warning restore CA1051 // 不要声明可见实例字段
