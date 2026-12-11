@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<local:SettingsPageControlBase
+    x:Class="BiliCopilot.UI.Controls.Settings.DanmakuSettingControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:base="using:Richasy.WinUIKernel.Share.Base"
+    xmlns:community="using:CommunityToolkit.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:BiliCopilot.UI.Extensions"
+    xmlns:ic="using:FluentIcons.WinUI"
+    xmlns:local="using:BiliCopilot.UI.Controls.Settings"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <community:SettingsExpander Description="{ext:Locale Name=DanmakuSettingDescription}" Header="{ext:Locale Name=Danmaku}">
+        <community:SettingsExpander.HeaderIcon>
+            <ic:SymbolIcon Symbol="ContentSettings" />
+        </community:SettingsExpander.HeaderIcon>
+        <ToggleSwitch
+            AutomationProperties.Name="{ext:Locale Name=DanmakuShowDefault}"
+            IsOn="{x:Bind ViewModel.IsShowDanmaku, Mode=TwoWay}" />
+        <community:SettingsExpander.Items>
+            <community:SettingsCard Description="{ext:Locale Name=DanmakuRendererDescription}" Header="{ext:Locale Name=DanmakuRenderer}">
+                <ComboBox
+                    x:Name="RendererComboBox"
+                    MinWidth="148"
+                    AutomationProperties.Name="{ext:Locale Name=DanmakuRenderer}"
+                    SelectionChanged="OnRendererChanged">
+                    <ComboBoxItem Content="{ext:Locale Name=DanmakuRendererAuto}" />
+                    <ComboBoxItem Content="Composition" />
+                    <ComboBoxItem Content="Win2D" />
+                    <ComboBoxItem Content="{ext:Locale Name=MpvDanmakuRenderer}" />
+                </ComboBox>
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuFont}">
+                <ComboBox
+                    x:Name="DanmakuFontComboBox"
+                    MinWidth="180"
+                    MaxWidth="240"
+                    AutomationProperties.Name="{ext:Locale Name=DanmakuFont}"
+                    DropDownOpened="OnDanmakuFontDropDownOpened"
+                    ItemsSource="{x:Bind ViewModel.DanmakuFonts, Mode=OneWay}"
+                    PlaceholderText="{x:Bind ViewModel.DanmakuFontFamily, Mode=OneWay}"
+                    SelectionChanged="OnDanmakuFontChanged" />
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuBold}">
+                <ToggleSwitch
+                    AutomationProperties.Name="{ext:Locale Name=DanmakuBold}"
+                    IsOn="{x:Bind ViewModel.IsDanmakuBold, Mode=TwoWay}" />
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuOpacity}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        x:Name="OpacityValueText"
+                        MinWidth="40"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalTextAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Slider
+                        x:Name="OpacitySlider"
+                        MinWidth="160"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuOpacity}"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="1"
+                        Minimum="0"
+                        SmallChange="0.1"
+                        StepFrequency="0.1"
+                        ValueChanged="OnOpacityChanged" />
+                </StackPanel>
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuFontSize}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        x:Name="FontSizeValueText"
+                        MinWidth="40"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalTextAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Slider
+                        x:Name="FontSizeSlider"
+                        MinWidth="160"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuFontSize}"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="2.5"
+                        Minimum="0.5"
+                        SmallChange="0.1"
+                        StepFrequency="0.1"
+                        ValueChanged="OnFontSizeChanged" />
+                </StackPanel>
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuArea}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        x:Name="AreaValueText"
+                        MinWidth="40"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalTextAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Slider
+                        x:Name="AreaSlider"
+                        MinWidth="160"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuArea}"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="1"
+                        Minimum="0.05"
+                        SmallChange="0.05"
+                        StepFrequency="0.05"
+                        ValueChanged="OnAreaChanged" />
+                </StackPanel>
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuSpeed}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        x:Name="SpeedValueText"
+                        MinWidth="40"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalTextAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Slider
+                        x:Name="SpeedSlider"
+                        MinWidth="160"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuSpeed}"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="2"
+                        Minimum="0.1"
+                        SmallChange="0.1"
+                        StepFrequency="0.1"
+                        ValueChanged="OnSpeedChanged" />
+                </StackPanel>
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=DanmakuOutlineSize}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        x:Name="OutlineSizeValueText"
+                        MinWidth="40"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalTextAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Slider
+                        x:Name="OutlineSizeSlider"
+                        MinWidth="160"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuOutlineSize}"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="10"
+                        Minimum="0.1"
+                        SmallChange="0.1"
+                        StepFrequency="0.1"
+                        ValueChanged="OnOutlineSizeChanged" />
+                </StackPanel>
+            </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=DanmakuSmartBlockLevelDescription}" Header="{ext:Locale Name=DanmakuSmartBlockLevel}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        x:Name="BlockLevelValueText"
+                        MinWidth="40"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        HorizontalTextAlignment="Right"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Slider
+                        x:Name="BlockLevelSlider"
+                        MinWidth="160"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuSmartBlockLevel}"
+                        IsThumbToolTipEnabled="False"
+                        Maximum="10"
+                        Minimum="0"
+                        SmallChange="1"
+                        StepFrequency="1"
+                        ValueChanged="OnBlockLevelChanged" />
+                </StackPanel>
+            </community:SettingsCard>
+            <community:SettingsCard Header="{ext:Locale Name=EnabledDanmakuMode}">
+                <Grid
+                    MinWidth="248"
+                    Padding="2"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    ColumnSpacing="2"
+                    CornerRadius="{StaticResource ControlCornerRadius}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <ToggleButton
+                        Padding="8,5"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        IsChecked="{x:Bind ViewModel.IsRollingDanmakuEnabled, Mode=TwoWay}">
+                        <base:TrimTextBlock
+                            FontSize="12"
+                            MaxLines="1"
+                            Text="{ext:Locale Name=RollingDanmaku}" />
+                    </ToggleButton>
+                    <ToggleButton
+                        Grid.Column="1"
+                        Padding="8,5"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        IsChecked="{x:Bind ViewModel.IsTopDanmakuEnabled, Mode=TwoWay}">
+                        <base:TrimTextBlock
+                            FontSize="12"
+                            MaxLines="1"
+                            Text="{ext:Locale Name=TopDanmaku}" />
+                    </ToggleButton>
+                    <ToggleButton
+                        Grid.Column="2"
+                        Padding="8,5"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        IsChecked="{x:Bind ViewModel.IsBottomDanmakuEnabled, Mode=TwoWay}">
+                        <base:TrimTextBlock
+                            FontSize="12"
+                            MaxLines="1"
+                            Text="{ext:Locale Name=BottomDanmaku}" />
+                    </ToggleButton>
+                    <ToggleButton
+                        Grid.Column="3"
+                        Padding="8,5"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        IsChecked="{x:Bind ViewModel.IsAdvancedDanmakuEnabled, Mode=TwoWay}">
+                        <base:TrimTextBlock
+                            FontSize="12"
+                            MaxLines="1"
+                            Text="{ext:Locale Name=DanmakuAdvanced}" />
+                    </ToggleButton>
+                </Grid>
+            </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=DanmakuHoverActionsNativeOnly}" Header="{ext:Locale Name=DanmakuHoverActions}">
+                <ToggleSwitch
+                    AutomationProperties.Name="{ext:Locale Name=DanmakuHoverActions}"
+                    IsEnabled="{x:Bind ViewModel.IsDanmakuHoverActionsAvailable, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.IsDanmakuHoverActionsEnabled, Mode=TwoWay}" />
+            </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=CommandDanmakuEnabledDescription}" Header="{ext:Locale Name=CommandDanmakuEnabled}">
+                <ToggleSwitch
+                    AutomationProperties.Name="{ext:Locale Name=CommandDanmakuEnabled}"
+                    IsOn="{x:Bind ViewModel.IsCommandDanmakuEnabled, Mode=TwoWay}" />
+            </community:SettingsCard>
+        </community:SettingsExpander.Items>
+    </community:SettingsExpander>
+</local:SettingsPageControlBase>

@@ -77,39 +77,36 @@
             </Grid.RowDefinitions>
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid HorizontalAlignment="Left" ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        x:Name="UserNameBlock"
+                        FontWeight="Bold"
+                        MaxLines="1"
+                        Style="{StaticResource BodyTextBlockStyle}"
+                        Text="{x:Bind ViewModel.UserName, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <Image
+                        x:Name="LevelImage"
+                        Grid.Column="1"
+                        Height="8"
+                        VerticalAlignment="Center"
+                        Source="{x:Bind ViewModel.Level, Converter={StaticResource LevelImageConverter}, Mode=OneWay}" />
+                </Grid>
                 <TextBlock
-                    x:Name="UserNameBlock"
-                    FontWeight="Bold"
-                    Style="{StaticResource BodyTextBlockStyle}"
-                    Text="{x:Bind ViewModel.UserName, Mode=OneWay}" />
-                <Image
-                    x:Name="LevelImage"
+                    x:Name="PublishTimeBlock"
                     Grid.Column="1"
-                    Height="8"
-                    HorizontalAlignment="Left"
                     VerticalAlignment="Center"
-                    Source="{x:Bind ViewModel.Level, Converter={StaticResource LevelImageConverter}, Mode=OneWay}" />
-                <StackPanel
-                    Grid.Column="2"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal"
-                    Spacing="8">
-                    <TextBlock
-                        x:Name="PublishTimeBlock"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.RelativeTime, Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.ActualTime, Mode=OneWay}" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.LocationLabel, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.LocationLabel, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
-                </StackPanel>
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.RelativeTime, Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.ActualTime, Mode=OneWay}" />
             </Grid>
             <StackPanel Grid.Row="1" Spacing="6">
                 <!--
@@ -169,8 +166,27 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
+                <StackPanel
+                    x:Name="LocationRow"
+                    HorizontalAlignment="Left"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    Visibility="{x:Bind ViewModel.LocationLabel, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+                    <ic:SymbolIcon
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Symbol="Location" />
+                    <TextBlock
+                        x:Name="LocationBlock"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.LocationLabel, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
             </StackPanel>
-            <Grid Grid.Row="2" ColumnSpacing="12">
+            <Grid Grid.Row="2" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
@@ -185,6 +201,7 @@
                     <Border Visibility="{x:Bind ViewModel.SponsorContent.AreRepliesVisible, Mode=OneWay}">
                         <HyperlinkButton
                             x:Name="MoreButton"
+                            Padding="6,4"
                             Command="{x:Bind ShowMoreCommand, Mode=OneWay}"
                             Visibility="{x:Bind IsMoreEnabled, Converter={StaticResource BoolToVisibilityConverter}}">
                             <TextBlock FontSize="12" Text="{x:Bind ViewModel.ChildCount, Converter={StaticResource ChildCommentTextConverter}, Mode=OneWay}" />

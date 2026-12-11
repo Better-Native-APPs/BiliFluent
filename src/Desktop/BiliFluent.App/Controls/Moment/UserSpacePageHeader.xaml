@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
+    xmlns:community="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls="using:BiliCopilot.UI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
@@ -111,52 +112,6 @@
                         Content="正在直播"
                         ToolTipService.ToolTip="{x:Bind Card.LiveRoom.Title, Mode=OneWay}"
                         Visibility="{x:Bind local:UserSpacePageHeader.GetLiveRoomVisibility(Card), Mode=OneWay}" />
-                    <StackPanel
-                        Margin="0,4,0,0"
-                        Orientation="Horizontal"
-                        Spacing="20"
-                        Visibility="{x:Bind Card, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                Text="{x:Bind Card.Community.FansCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="粉丝" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                Text="{x:Bind Card.Community.FollowCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="关注" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Style="{StaticResource BodyStrongTextBlockStyle}"
-                                Text="{x:Bind Card.Community.LikeCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="获赞" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind LocationLabel, Mode=OneWay}"
-                        Visibility="{x:Bind LocationLabel, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
-
                     <!-- 资料加载中：签名与统计骨架 -->
                     <StackPanel Spacing="8" Visibility="{x:Bind local:UserSpacePageHeader.IsCardLoadingVisible(Card, IsCardFailed), Mode=OneWay}">
                         <base:Shimmer
@@ -172,6 +127,68 @@
                             CornerRadius="{StaticResource ControlCornerRadius}"
                             IsActive="{x:Bind local:UserSpacePageHeader.IsCardLoading(Card, IsCardFailed), Mode=OneWay}" />
                     </StackPanel>
+
+                    <community:WrapPanel
+                        Margin="0,6,0,0"
+                        HorizontalSpacing="20"
+                        VerticalSpacing="6">
+                        <StackPanel
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="20"
+                            Visibility="{x:Bind Card, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="{x:Bind Card.Community.FansCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="粉丝" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="{x:Bind Card.Community.FollowCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="关注" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="{x:Bind Card.Community.LikeCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="获赞" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            Visibility="{x:Bind LocationLabel, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+                            <ic:SymbolIcon
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                Symbol="Location" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind LocationLabel, Mode=OneWay}" />
+                        </StackPanel>
+                    </community:WrapPanel>
                 </StackPanel>
 
                 <!-- 操作：关注（主操作）/ 刷新 / 更多（固定到侧边栏），右侧对齐 -->

@@ -38,6 +38,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     {
         IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
         IsHighEnergyBarVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsHighEnergyBarVisible, true);
+        RefreshDanmakuSettings();
         if (_isInitialized)
         {
             IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);

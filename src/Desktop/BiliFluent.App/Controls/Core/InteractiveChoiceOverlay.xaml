@@ -196,138 +196,125 @@
             </Border.Background>
         </Border>
 
-        <!--  Top-left visible variables HUD (hidden_vars where is_show == 1)  -->
-        <Grid
-            x:Name="VariableHud"
-            MinWidth="164"
-            MaxWidth="264"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Top"
-            IsHitTestVisible="False"
-            Translation="0,0,16"
-            Visibility="Collapsed">
-            <Grid.Shadow>
-                <ThemeShadow x:Name="VariableHudShadow" />
-            </Grid.Shadow>
-            <animations:Implicit.ShowAnimations>
-                <animations:OpacityAnimation
-                    From="0.0"
-                    To="1.0"
-                    Duration="0:0:0.18" />
-            </animations:Implicit.ShowAnimations>
-
-            <!--  Fluent Dark fallback HUD surface  -->
-            <Grid x:Name="HudFluentSurface" IsHitTestVisible="False">
-                <Border
-                    Background="#C816161B"
-                    CornerRadius="10"
-                    IsHitTestVisible="False" />
-                <Border
-                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                    BorderBrush="#33FFFFFF"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    IsHitTestVisible="False" />
-            </Grid>
-
-            <!--  Official Stein skin HUD surface (0, 224, 240, 148)  -->
-            <Grid
-                x:Name="HudSkinSurface"
-                IsHitTestVisible="False"
-                Visibility="Collapsed">
-                <Border
-                    Margin="3"
-                    Background="#960A0D14"
-                    CornerRadius="6"
-                    IsHitTestVisible="False" />
-                <Image
-                    x:Name="HudSkinImage"
-                    IsHitTestVisible="False"
-                    Stretch="Fill" />
-            </Grid>
-
-            <StackPanel
-                x:Name="VariableList"
-                Padding="16,12"
-                IsHitTestVisible="False"
-                Spacing="5" />
-        </Grid>
-
         <!--  On-video positioned hotspot choices (type == 2)  -->
         <Canvas x:Name="HotspotCanvas" Visibility="Collapsed" />
 
-        <!--  Bottom Fluent acrylic choice / ending card (or compact countdown bar when hotspots are timed)  -->
-        <Grid
-            x:Name="ChoiceCard"
-            MaxWidth="640"
+        <!--  Bottom-center stack: native Fluent variables capsule sits cleanly above choice / ending card without overlap  -->
+        <StackPanel
+            x:Name="BottomDock"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
-            Translation="0,0,24"
-            Visibility="Collapsed">
-            <Grid.Shadow>
-                <ThemeShadow x:Name="ChoiceCardShadow" />
-            </Grid.Shadow>
-            <animations:Implicit.ShowAnimations>
-                <animations:OpacityAnimation
-                    From="0.0"
-                    To="1.0"
-                    Duration="0:0:0.18" />
-                <animations:TranslationAnimation
-                    From="0,8,0"
-                    To="0,0,0"
-                    Duration="0:0:0.18" />
-            </animations:Implicit.ShowAnimations>
+            Spacing="10">
+            <!--  Visible state variables capsule (hidden_vars where is_show == 1; native Fluent frosted pill)  -->
+            <Grid
+                x:Name="VariableHud"
+                MaxWidth="640"
+                HorizontalAlignment="Center"
+                IsHitTestVisible="False"
+                Translation="0,0,16"
+                Visibility="Collapsed">
+                <Grid.Shadow>
+                    <ThemeShadow x:Name="VariableHudShadow" />
+                </Grid.Shadow>
+                <animations:Implicit.ShowAnimations>
+                    <animations:OpacityAnimation
+                        From="0.0"
+                        To="1.0"
+                        Duration="0:0:0.18" />
+                </animations:Implicit.ShowAnimations>
 
-            <!--  Dual-layer Fluent dark acrylic surface prevents washout on bright/white video frames  -->
-            <Border
-                x:Name="ChoiceCardBackdrop"
-                Background="#CC16161B"
-                CornerRadius="14"
-                IsHitTestVisible="False" />
-            <Border
-                x:Name="ChoiceCardAcrylic"
-                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                BorderBrush="#33FFFFFF"
-                BorderThickness="1"
-                CornerRadius="14"
-                IsHitTestVisible="False" />
+                <Border
+                    Background="#BD14141A"
+                    CornerRadius="16"
+                    IsHitTestVisible="False" />
+                <Border
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    BorderBrush="#2EFFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    IsHitTestVisible="False" />
 
-            <StackPanel
-                x:Name="ChoiceCardContent"
-                Padding="20,16"
-                Spacing="12">
-                <ProgressBar
-                    x:Name="ChoiceCountdown"
-                    Height="4"
-                    MinWidth="220"
-                    AutomationProperties.Name="{ext:Locale Name=InteractiveCountdown}"
-                    Background="#33FFFFFF"
-                    CornerRadius="2"
+                <community:WrapPanel
+                    x:Name="VariableList"
+                    Padding="14,6"
+                    HorizontalAlignment="Center"
+                    HorizontalSpacing="16"
                     IsHitTestVisible="False"
-                    Maximum="1"
-                    Visibility="Collapsed" />
-                <TextBlock
-                    x:Name="ChoiceTitle"
-                    FontSize="15"
-                    FontWeight="SemiBold"
-                    Foreground="#FFFFFFFF"
-                    IsHitTestVisible="False"
-                    MaxLines="2"
-                    TextAlignment="Center"
-                    TextWrapping="Wrap"
-                    Visibility="Collapsed" />
-                <ScrollViewer
-                    x:Name="ChoiceScroller"
-                    HorizontalScrollBarVisibility="Disabled"
-                    HorizontalScrollMode="Disabled"
-                    VerticalScrollBarVisibility="Auto">
-                    <community:WrapPanel
-                        x:Name="ChoiceList"
-                        HorizontalAlignment="Center"
-                        HorizontalSpacing="10"
-                        VerticalSpacing="10" />
-                </ScrollViewer>
-            </StackPanel>
-        </Grid>
+                    VerticalSpacing="4" />
+            </Grid>
+
+            <!--  Bottom Fluent acrylic choice / ending card (or compact countdown bar when hotspots are timed)  -->
+            <Grid
+                x:Name="ChoiceCard"
+                MaxWidth="640"
+                HorizontalAlignment="Center"
+                Translation="0,0,24"
+                Visibility="Collapsed">
+                <Grid.Shadow>
+                    <ThemeShadow x:Name="ChoiceCardShadow" />
+                </Grid.Shadow>
+                <animations:Implicit.ShowAnimations>
+                    <animations:OpacityAnimation
+                        From="0.0"
+                        To="1.0"
+                        Duration="0:0:0.18" />
+                    <animations:TranslationAnimation
+                        From="0,8,0"
+                        To="0,0,0"
+                        Duration="0:0:0.18" />
+                </animations:Implicit.ShowAnimations>
+
+                <!--  Dual-layer Fluent dark acrylic surface prevents washout on bright/white video frames  -->
+                <Border
+                    x:Name="ChoiceCardBackdrop"
+                    Background="#CC16161B"
+                    CornerRadius="14"
+                    IsHitTestVisible="False" />
+                <Border
+                    x:Name="ChoiceCardAcrylic"
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    BorderBrush="#33FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    IsHitTestVisible="False" />
+
+                <StackPanel
+                    x:Name="ChoiceCardContent"
+                    Padding="20,16"
+                    Spacing="12">
+                    <ProgressBar
+                        x:Name="ChoiceCountdown"
+                        Height="4"
+                        MinWidth="220"
+                        AutomationProperties.Name="{ext:Locale Name=InteractiveCountdown}"
+                        Background="#33FFFFFF"
+                        CornerRadius="2"
+                        IsHitTestVisible="False"
+                        Maximum="1"
+                        Visibility="Collapsed" />
+                    <TextBlock
+                        x:Name="ChoiceTitle"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Foreground="#FFFFFFFF"
+                        IsHitTestVisible="False"
+                        MaxLines="2"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+                    <ScrollViewer
+                        x:Name="ChoiceScroller"
+                        HorizontalScrollBarVisibility="Disabled"
+                        HorizontalScrollMode="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+                        <community:WrapPanel
+                            x:Name="ChoiceList"
+                            HorizontalAlignment="Center"
+                            HorizontalSpacing="10"
+                            VerticalSpacing="10" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
     </Grid>
 </UserControl>
