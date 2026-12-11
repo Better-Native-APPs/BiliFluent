@@ -134,6 +134,7 @@
                         VerticalAlignment="Center"
                         IsHitTestVisible="False" />
                 </Grid>
+                <local:HighEnergyTrackBar x:Name="HighEnergyTrack" Grid.Column="1" />
                 <Slider
                     x:Name="ProgressSlider"
                     Grid.Column="1"

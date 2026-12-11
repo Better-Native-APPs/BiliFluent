@@ -84,6 +84,7 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         ProgressSlider.SizeChanged += OnProgressSliderSizeChanged;
         ProgressSlider.RegisterPropertyChangedCallback(RangeBase.MaximumProperty, OnProgressMaximumChanged);
         InitializeChapters();
+        HighEnergyTrack.AttachSliders(ProgressSlider);
     }
 
     /// <summary>
@@ -342,6 +343,7 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         }
         SubscribePlayer(viewModel);
         SubscribeChapters(viewModel);
+        HighEnergyTrack.SetOwner(viewModel);
     }
 
     private void SubscribePlayer(PlayerViewModel? owner)

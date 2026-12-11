@@ -37,6 +37,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     private async Task InitializeAsync()
     {
         IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
+        IsHighEnergyBarVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsHighEnergyBarVisible, true);
         if (_isInitialized)
         {
             IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
@@ -404,6 +405,15 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         var app = this.Get<AppViewModel>();
         foreach (var player in app.Players) player.IsCommandDanmakuEnabled = value;
         if (app.EmbeddedPlayer is { } embedded) embedded.IsCommandDanmakuEnabled = value;
+    }
+
+    partial void OnIsHighEnergyBarVisibleChanged(bool value)
+    {
+        if (!_isInitialized) return;
+        SettingsToolkit.WriteLocalSetting(SettingNames.IsHighEnergyBarVisible, value);
+        var app = this.Get<AppViewModel>();
+        foreach (var player in app.Players) player.IsHighEnergyBarVisible = value;
+        if (app.EmbeddedPlayer is { } embedded) embedded.IsHighEnergyBarVisible = value;
     }
 
     partial void OnHideMainWindowOnPlayChanged(bool value)

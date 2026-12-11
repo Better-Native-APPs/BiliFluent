@@ -35,6 +35,10 @@ public sealed partial class SettingsPageViewModel
     [ObservableProperty]
     public partial bool IsCommandDanmakuEnabled { get; set; } = true;
 
+    /// <summary>Whether to display seek activity above the video progress bar.</summary>
+    [ObservableProperty]
+    public partial bool IsHighEnergyBarVisible { get; set; } = true;
+
     [ObservableProperty]
     private PlayerDisplayMode _defaultPlayerDisplayMode;
 

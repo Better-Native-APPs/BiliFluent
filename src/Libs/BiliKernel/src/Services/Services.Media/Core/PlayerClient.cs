@@ -25,6 +25,7 @@ internal sealed class PlayerClient
     private readonly BiliHttpClient _httpClient;
     private readonly BiliAuthenticator _authenticator;
     private readonly IBiliTokenResolver _tokenResolver;
+    private readonly VideoHighEnergyClient _highEnergyClient = new();
 
     public PlayerClient(
         BiliHttpClient httpClient,
@@ -128,6 +129,9 @@ internal sealed class PlayerClient
         return points?.Select(point => new VideoChapter(point.from, point.to, point.content ?? string.Empty, point.imgUrl, point.type)).ToArray()
             ?? Array.Empty<VideoChapter>();
     }
+
+    public Task<VideoHighEnergyCurve?> GetVideoHighEnergyCurveAsync(string aid, long cid, CancellationToken cancellationToken = default)
+        => _highEnergyClient.GetAsync(aid, cid, cancellationToken);
 
     public async Task<DashMediaInformation> GetVideoPlayDetailWithRestAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken, string? curLanguage = default)
     {

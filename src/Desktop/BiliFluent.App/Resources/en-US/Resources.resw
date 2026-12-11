@@ -1077,4 +1077,10 @@
   <data name="ClearAllViewLater" xml:space="preserve">
     <value>Clear all</value>
   </data>
+  <data name="ShowHighEnergyBar" xml:space="preserve">
+    <value>Show high-energy progress curve</value>
+  </data>
+  <data name="ShowHighEnergyBarDescription" xml:space="preserve">
+    <value>Highlight frequently sought moments above the video progress bar.</value>
+  </data>
 </root>

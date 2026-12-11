@@ -59,6 +59,10 @@ public sealed class PlayerService : IPlayerService
         => _client.GetVideoChaptersAsync(video, cid, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<VideoHighEnergyCurve?> GetVideoHighEnergyCurveAsync(string aid, long cid, CancellationToken cancellationToken = default)
+        => _client.GetVideoHighEnergyCurveAsync(aid, cid, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<LivePlayerView> GetLivePageDetailAsync(MediaIdentifier live, CancellationToken cancellationToken = default)
         => _client.GetLivePageDetailAsync(live, cancellationToken);
 

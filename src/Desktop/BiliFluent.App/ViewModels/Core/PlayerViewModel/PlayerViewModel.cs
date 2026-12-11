@@ -218,6 +218,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         }
         Danmaku.ClearAll();
         ResetChapters();
+        ResetHighEnergy();
         IsChapterVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsChapterVisible, true);
         UseIntegrationOperation = !IsEmbedded && SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true)
             && SettingsToolkit.ReadLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, true);
@@ -254,6 +255,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             CheckMediaAdmission();
             InitializeCommandDanmaku();
             InitializeVideoChapters();
+            InitializeVideoHighEnergy();
         }
 
         Title = Connector switch

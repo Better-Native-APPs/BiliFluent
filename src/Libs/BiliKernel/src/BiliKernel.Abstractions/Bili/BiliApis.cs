@@ -760,6 +760,9 @@ public static class BiliApis
         /// </summary>
         public const string PlayerWbi = _apiBase + "/x/player/wbi/v2";
 
+        /// <summary>Anonymous seek activity for a video part.</summary>
+        public const string HighEnergy = "https://bvc.bilivideo.com/pbp/data";
+
         /// <summary>
         /// 获取视频的操作集合（是否点赞/收藏/投币），网页接口.
         /// </summary>
