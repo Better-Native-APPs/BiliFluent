@@ -14,40 +14,33 @@ internal static class CommentAdapter
 {
     public static CommentView ToCommentView(this MainListReply reply, string targetId, CommentTargetType type)
     {
-        var comments = reply.Replies.Select(p => p.ToCommentInformation()).ToList();
+        var upMid = reply.SubjectControl?.UpMid ?? 0;
+        var comments = reply.Replies.Select(p => ToMainListCommentInformation(p, targetId, type, upMid)).ToList();
         var top = reply.UpTop ?? reply.VoteTop;
-        var topComment = top?.ToCommentInformation();
-        var isEnd = reply.Cursor.IsEnd;
-        foreach (var item in comments)
-        {
-            item.CommentId = targetId;
-            item.CommentType = type;
-        }
-
-        if (topComment is not null)
-        {
-            topComment.CommentId = targetId;
-            topComment.CommentType = type;
-        }
-
-        return new CommentView(comments, targetId, topComment, isEnd, reply.Cursor.Next);
+        var topComment = top is null ? null : ToMainListCommentInformation(top, targetId, type, upMid);
+        return new CommentView(comments, targetId, topComment, reply.Cursor.IsEnd, reply.Cursor.Next);
     }
 
     public static CommentView ToCommentView(this DetailListReply reply, string targetId, CommentTargetType type)
     {
-        var comments = reply.Root.Replies.Select(r => r.ToCommentInformation()).ToList();
-        var topComment = reply.Root.ToCommentInformation();
-        var isEnd = reply.Cursor.IsEnd;
-        foreach (var item in comments)
-        {
-            item.CommentId = targetId;
-            item.CommentType = type;
-        }
-
-        return new CommentView(comments, targetId, topComment, isEnd, reply.Cursor.Next);
+        var upMid = reply.SubjectControl?.UpMid ?? 0;
+        var comments = reply.Root.Replies.Select(r => ToCommentInformation(r, targetId, type, upMid)).ToList();
+        var topComment = ToCommentInformation(reply.Root, targetId, type, upMid);
+        return new CommentView(comments, targetId, topComment, reply.Cursor.IsEnd, reply.Cursor.Next);
     }
 
-    public static CommentInformation ToCommentInformation(this ReplyInfo info)
+    private static CommentInformation ToMainListCommentInformation(ReplyInfo info, string targetId, CommentTargetType type, long upMid)
+    {
+        var comment = ToCommentInformation(info, targetId, type, upMid);
+        if (info.Replies.Count > 0)
+        {
+            comment.PreviewReplies = info.Replies.Select(r => ToCommentInformation(r, targetId, type, upMid)).ToArray();
+        }
+
+        return comment;
+    }
+
+    private static CommentInformation ToCommentInformation(ReplyInfo info, string targetId, CommentTargetType type, long upMid)
     {
         var id = info.Id.ToString();
         var rootId = info.Root.ToString();
@@ -55,12 +48,18 @@ internal static class CommentAdapter
         var isTop = control is { IsAdminTop: true } or { IsUpTop: true };
         var publishTime = DateTimeOffset.FromUnixTimeSeconds(info.Ctime).ToLocalTime();
         var member = info.Member;
+        var authorMid = info.Mid > 0 ? info.Mid : member.Mid;
         var userProfile = UserAdapterBase.CreateUserProfile(member.Mid, member.Name, member.Face, 96d);
         var profileDetail = new UserDetailProfile(userProfile, default, Convert.ToInt32(member.Level), member.VipType > 0, member.IsSeniorMember > 0);
         var communityInfo = new CommentCommunityInformation(id, info.Like, Convert.ToInt32(info.Count), control?.Action == 1);
         var content = info.Content.ToEmoteText();
         return new CommentInformation(id, content, rootId, isTop, profileDetail, publishTime, communityInfo)
         {
+            CommentId = targetId,
+            CommentType = type,
+            ParentId = info.Parent.ToString(),
+            DialogId = info.Dialog.ToString(),
+            IsUpAuthor = upMid > 0 && authorMid > 0 ? authorMid == upMid : null,
             ContentMetadata = CopyMetadata(info.Content),
             IpLocation = IpLocationText.Normalize(control?.Location),
             Vote = info.Content.ToCommentVote(),

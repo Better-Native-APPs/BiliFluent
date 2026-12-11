@@ -58,6 +58,26 @@ public sealed class CommentInformation
     /// </summary>
     public string RootId { get; }
 
+    /// <summary>直接父评论 Id；平台未提供父评论时为空.</summary>
+    public string? ParentId
+    {
+        get;
+        set => field = value is "0" || value == Id ? null : value;
+    }
+
+    /// <summary>会话 Id；平台未提供会话时为空.</summary>
+    public string? DialogId
+    {
+        get;
+        set => field = value is "0" ? null : value;
+    }
+
+    /// <summary>主列表随顶层评论返回的回复预览.</summary>
+    public IReadOnlyList<CommentInformation>? PreviewReplies { get; set; }
+
+    /// <summary>作者是否为内容发布者；平台未提供所需信息时为空.</summary>
+    public bool? IsUpAuthor { get; set; }
+
     /// <summary>
     /// 是否置顶.
     /// </summary>

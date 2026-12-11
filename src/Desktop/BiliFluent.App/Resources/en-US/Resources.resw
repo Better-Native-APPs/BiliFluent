@@ -1275,6 +1275,18 @@
   <data name="IpLocationLabelTemplate" xml:space="preserve">
     <value>IP location: {0}</value>
   </data>
+  <data name="ExpandFullText" xml:space="preserve">
+    <value>Show full text</value>
+  </data>
+  <data name="CollapseFullText" xml:space="preserve">
+    <value>Show less</value>
+  </data>
+  <data name="CollapsedRepliesFormat" xml:space="preserve">
+    <value>Hidden replies: {0}</value>
+  </data>
+  <data name="ViewAllRepliesFormat" xml:space="preserve">
+    <value>View all replies ({0})</value>
+  </data>
   <data name="PreferQuality" xml:space="preserve">
     <value>Quality preference</value>
   </data>

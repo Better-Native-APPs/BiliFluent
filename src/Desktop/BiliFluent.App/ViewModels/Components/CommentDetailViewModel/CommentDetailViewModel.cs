@@ -22,6 +22,8 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         _service = service;
         _logger = this.Get<ILogger<CommentDetailViewModel>>();
         _showMoreAction = showMoreAction;
+        VisibleReplies = new(_visibleReplies);
+        Data.SubtreeCollapseChanged += OnRootCollapseChanged;
     }
 
     [RelayCommand]
@@ -64,9 +66,12 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
                     continue;
                 }
 
-                Comments.Add(new CommentItemViewModel(item, _service, SetReplyTarget));
+                var reply = new CommentItemViewModel(item, _service, SetReplyTarget);
+                reply.SubtreeCollapseChanged += OnDetailCollapseChanged;
+                Comments.Add(reply);
             }
 
+            RebuildDetailTree();
             ListUpdated?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)
@@ -104,7 +109,7 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         _loadGeneration++;
         IsLoading = false;
         IsReplying = false;
-        Comments.Clear();
+        ClearDetailTree();
         _offset = 0;
         _preventLoadMore = false;
         IsEmpty = false;

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Richasy.BiliKernel.Bili.Comment;
 using Richasy.BiliKernel.Models;
+using Richasy.BiliKernel.Models.Comment;
 using Richasy.WinUIKernel.Share.ViewModels;
 
 namespace BiliCopilot.UI.ViewModels.Components;
@@ -17,6 +18,7 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
     private long _requestGeneration;
     private bool _requestsInvalidated = true;
     private CancellationToken _initializationCancellation;
+    private string _replyRootId = "0";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommentMainViewModel"/> class.
@@ -107,11 +109,11 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
             }
 
             _preventLoadMore = view.IsEnd;
-            void SetCurrentReplyTarget(CommentItemViewModel item)
+            void SetCurrentReplyTarget(CommentItemViewModel item, string rootId)
             {
                 if (IsRequestCurrent(generation, cancellationToken))
                 {
-                    SetReplyTarget(item);
+                    SetReplyTarget(item, rootId);
                 }
             }
 
@@ -123,9 +125,22 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
                 }
             }
 
+            CommentDetailViewModel CreateThread(CommentInformation data)
+            {
+                var root = new CommentItemViewModel(data, _service, item => SetCurrentReplyTarget(item, "0"));
+                var detail = new CommentDetailViewModel(root, ShowCurrentMore, _service);
+                if (data.PreviewReplies is { Count: > 0 } previews)
+                {
+                    detail.InitializePreviewReplies(previews.Select(reply =>
+                        new CommentItemViewModel(reply, _service, item => SetCurrentReplyTarget(item, data.Id))));
+                }
+
+                return detail;
+            }
+
             if (view.TopComment is not null)
             {
-                TopItem = new CommentDetailViewModel(new CommentItemViewModel(view.TopComment, _service, SetCurrentReplyTarget), ShowCurrentMore, _service);
+                TopItem = CreateThread(view.TopComment);
             }
 
             foreach (var item in view.Comments)
@@ -137,7 +152,7 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
 
                 if (!Comments.Any(p => p.Data.Data.Equals(item)))
                 {
-                    Comments.Add(new CommentDetailViewModel(new CommentItemViewModel(item, _service, SetCurrentReplyTarget), ShowCurrentMore, _service));
+                    Comments.Add(CreateThread(item));
                 }
             }
 
@@ -209,7 +224,7 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
         var replyCommentId = _replyItem is null ? "0" : _replyItem.Data.Id;
         try
         {
-            await _service.SendTextCommentAsync(content, Id, _targetType, "0", replyCommentId, cancellationToken);
+            await _service.SendTextCommentAsync(content, Id, _targetType, _replyRootId, replyCommentId, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
@@ -247,12 +262,14 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
     private void ResetReplyTarget()
     {
         _replyItem = null;
+        _replyRootId = "0";
         ReplyTarget = default;
     }
 
-    private void SetReplyTarget(CommentItemViewModel item)
+    private void SetReplyTarget(CommentItemViewModel item, string rootId)
     {
         _replyItem = item;
+        _replyRootId = rootId;
         ReplyTarget = item?.Data.User.User.Name;
     }
 

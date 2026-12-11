@@ -2823,6 +2823,18 @@
   <data name="IpLocationLabelTemplate" xml:space="preserve">
     <value>IP属地：{0}</value>
   </data>
+  <data name="ExpandFullText" xml:space="preserve">
+    <value>展开全文</value>
+  </data>
+  <data name="CollapseFullText" xml:space="preserve">
+    <value>收起全文</value>
+  </data>
+  <data name="CollapsedRepliesFormat" xml:space="preserve">
+    <value>已收起 {0} 条回复</value>
+  </data>
+  <data name="ViewAllRepliesFormat" xml:space="preserve">
+    <value>查看全部 {0} 条回复</value>
+  </data>
   <data name="PreferredQuality8K" xml:space="preserve">
     <value>8K 超高清</value>
   </data>
