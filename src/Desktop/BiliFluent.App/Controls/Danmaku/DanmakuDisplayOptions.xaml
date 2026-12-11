@@ -19,19 +19,24 @@
     -->
     <Grid>
         <StackPanel Width="296" Padding="8,4" Spacing="12">
-            <ComboBox
-                x:Name="RendererComboBox"
-                HorizontalAlignment="Stretch"
-                Header="{ext:Locale Name=DanmakuRenderer}"
-                SelectionChanged="OnRendererChanged">
-                <ComboBoxItem Content="{ext:Locale Name=DanmakuRendererAuto}" />
-                <ComboBoxItem Content="Composition" />
-                <ComboBoxItem Content="Win2D" />
-                <ComboBoxItem Content="{ext:Locale Name=MpvDanmakuRenderer}" />
-            </ComboBox>
-            <TextBlock
-                Text="{x:Bind ViewModel.ActiveDanmakuRendererText, Mode=OneWay}"
-                Visibility="{x:Bind ViewModel.IsAutoDanmakuRenderer, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+            <StackPanel Spacing="4">
+                <ComboBox
+                    x:Name="RendererComboBox"
+                    HorizontalAlignment="Stretch"
+                    Header="{ext:Locale Name=DanmakuRenderer}"
+                    SelectionChanged="OnRendererChanged">
+                    <ComboBoxItem Content="{ext:Locale Name=DanmakuRendererAuto}" />
+                    <ComboBoxItem Content="Composition" />
+                    <ComboBoxItem Content="Win2D" />
+                    <ComboBoxItem Content="{ext:Locale Name=MpvDanmakuRenderer}" />
+                </ComboBox>
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    Text="{x:Bind ViewModel.ActiveDanmakuRendererText, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.IsAutoDanmakuRenderer, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </StackPanel>
             <Slider
                 x:Name="OpacitySlider"
                 Header="{ext:Locale Name=DanmakuOpacity}"
@@ -106,6 +111,7 @@
                         <ColumnDefinition />
                     </Grid.ColumnDefinitions>
                     <ToggleButton
+                        Padding="4,5"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
@@ -117,6 +123,7 @@
                     </ToggleButton>
                     <ToggleButton
                         Grid.Column="1"
+                        Padding="4,5"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
@@ -128,6 +135,7 @@
                     </ToggleButton>
                     <ToggleButton
                         Grid.Column="2"
+                        Padding="4,5"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
@@ -139,6 +147,7 @@
                     </ToggleButton>
                     <ToggleButton
                         Grid.Column="3"
+                        Padding="4,5"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
