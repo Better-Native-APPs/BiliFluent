@@ -144,19 +144,30 @@ public sealed partial class VideoConnectorViewModel
             SeasonSectionHeader = default;
         }
 
-        var sections = new List<IPlayerSectionDetailViewModel>
+        var hidden = PlayerSideSectionPolicy.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
+        var sections = new List<IPlayerSectionDetailViewModel>();
+        if (PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Information))
         {
-            new VideoPlayerInfoSectionDetailViewModel(this),
-            _comments,
-        };
+            sections.Add(new VideoPlayerInfoSectionDetailViewModel(this));
+        }
 
-        if (_view.Recommends is not null)
+        if (PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Comments))
+        {
+            _comments.Initialize(AvId, Richasy.BiliKernel.Models.CommentTargetType.Video, Richasy.BiliKernel.Models.CommentSortType.Hot, cancellationToken);
+            sections.Add(_comments);
+        }
+
+        if (PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Related) && _view.Recommends is not null)
         {
             sections.Add(new VideoPlayerRecommendSectionDetailViewModel(this, _view.Recommends));
         }
 
         Sections = sections;
-        SelectSection(Sections[0]);
+        if (sections.FirstOrDefault() is { } first)
+        {
+            SelectSection(first);
+        }
+
         SectionInitialized?.Invoke(this, EventArgs.Empty);
     }
 
@@ -195,7 +206,8 @@ public sealed partial class VideoConnectorViewModel
         SeasonSectionHeader = default;
         PlaylistSectionHeader = default;
         SelectedSection = default;
-        Sections?.Clear();
+        Sections = null;
+        SectionInitialized?.Invoke(this, EventArgs.Empty);
     }
 
     private void InitializeCollaborators(VideoPlayerView view, string? currentUserId)

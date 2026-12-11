@@ -44,6 +44,7 @@
         <ContentControl
             Content="{x:Bind ViewModel.SelectedSection, Mode=OneWay}"
             ContentTemplateSelector="{StaticResource Selector}"
-            Style="{StaticResource AppContentControlStyle}" />
+            Style="{StaticResource AppContentControlStyle}"
+            Visibility="{x:Bind ViewModel.SelectedSection, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
     </Grid>
 </local:VideoPlayerControlBase>

@@ -10,11 +10,13 @@
 
     <Grid>
         <ScrollViewer
+            x:Name="SelectorScroll"
             Padding="8,0"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             HorizontalScrollBarVisibility="Hidden"
             HorizontalScrollMode="Enabled"
+            Visibility="Collapsed"
             VerticalScrollBarVisibility="Hidden"
             VerticalScrollMode="Disabled">
             <SelectorBar x:Name="Selector" HorizontalAlignment="Left" />

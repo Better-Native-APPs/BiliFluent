@@ -1,9 +1,11 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Services.UserSpace;
+using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using BiliCopilot.UI.ViewModels.View;
 using CommunityToolkit.Mvvm.Input;
+using Richasy.BiliKernel;
 using Richasy.BiliKernel.Bili.User;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Models.User;
@@ -48,6 +50,9 @@ public sealed partial class UserSpacePageHeader : UserSpacePageControlBase
     public static readonly DependencyProperty IsCardFailedProperty =
         DependencyProperty.Register(nameof(IsCardFailed), typeof(bool), typeof(UserSpacePageHeader), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty LocationLabelProperty =
+        DependencyProperty.Register(nameof(LocationLabel), typeof(string), typeof(UserSpacePageHeader), new PropertyMetadata(null));
+
     private CancellationTokenSource? _cardCancellation;
 
     /// <summary>
@@ -73,6 +78,12 @@ public sealed partial class UserSpacePageHeader : UserSpacePageControlBase
         set => SetValue(IsCardFailedProperty, value);
     }
 
+    public string? LocationLabel
+    {
+        get => (string?)GetValue(LocationLabelProperty);
+        private set => SetValue(LocationLabelProperty, value);
+    }
+
     /// <summary>
     /// 设置当前空间的用户并独立加载用户卡片.
     /// 不调用 ViewModel.InitializeUserInformationCommand：该命令走页面共享的 RunAsync，会改写 State/IsLoading，造成空态/错误态被覆盖.
@@ -84,8 +95,26 @@ public sealed partial class UserSpacePageHeader : UserSpacePageControlBase
         _cardCancellation = new CancellationTokenSource();
         Profile = profile;
         Card = null;
+        LocationLabel = null;
         IsCardFailed = false;
         _ = LoadCardAsync(profile, _cardCancellation.Token);
+        _ = LoadIpLocationAsync(profile, _cardCancellation.Token);
+    }
+
+    private async Task LoadIpLocationAsync(UserProfile profile, CancellationToken token)
+    {
+        try
+        {
+            var region = await this.Get<UserSpaceService>().GetIpLocationAsync(profile.Id, token);
+            if (!token.IsCancellationRequested && ReferenceEquals(Profile, profile))
+            {
+                LocationLabel = IpLocationLabel.Format(region);
+            }
+        }
+        catch (Exception ex) when (ex is KernelException or UserSpaceDataException or HttpRequestException or OperationCanceledException)
+        {
+            // Location is optional and does not affect loading the rest of the header.
+        }
     }
 
     private async Task LoadCardAsync(UserProfile profile, CancellationToken token)

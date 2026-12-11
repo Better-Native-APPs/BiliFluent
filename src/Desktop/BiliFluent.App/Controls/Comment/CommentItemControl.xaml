@@ -93,14 +93,23 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     Source="{x:Bind ViewModel.Level, Converter={StaticResource LevelImageConverter}, Mode=OneWay}" />
-                <TextBlock
-                    x:Name="PublishTimeBlock"
+                <StackPanel
                     Grid.Column="2"
                     VerticalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="{x:Bind ViewModel.RelativeTime, Mode=OneWay}"
-                    ToolTipService.ToolTip="{x:Bind ViewModel.ActualTime, Mode=OneWay}" />
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        x:Name="PublishTimeBlock"
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.RelativeTime, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.ActualTime, Mode=OneWay}" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.LocationLabel, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.LocationLabel, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
+                </StackPanel>
             </Grid>
             <StackPanel Grid.Row="1" Spacing="6">
                 <!--

@@ -248,7 +248,7 @@ public sealed partial class RootLayout : RootLayoutBase
                 selectAndNavigate = () =>
                 {
                     NavView.SelectedItem = selectedItem;
-                    selectedItem.NavigateCommand.Execute(default);
+                    selectedItem.NavigateCommand.Execute(navigation.StartupPopularSection);
                 };
             }
             await navigation.NavigateInitialAsync(selectAndNavigate);

@@ -2,6 +2,7 @@
 
 using Richasy.BiliKernel.Adapters;
 using Richasy.BiliKernel.Authenticator;
+using Richasy.BiliKernel.Bili;
 using Richasy.BiliKernel.Http;
 using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Media;
@@ -33,6 +34,17 @@ public sealed partial class UserSpaceService : IDisposable
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
         });
         _client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36");
+    }
+
+    public async Task<string?> GetIpLocationAsync(string mid, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        // The app-space endpoint carries location tags; the web user card's profile address is not an IP region.
+        using var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Account.Space));
+        _authenticator.AuthorizeRestRequest(request, new() { ["vmid"] = Id(mid) },
+            new BiliAuthorizeExecutionSettings { RequireToken = true });
+        using var json = await SendJsonAsync(request, "app.bilibili.com", false, token).ConfigureAwait(false);
+        return UserSpaceIpLocationParser.Parse(Data(json));
     }
 
     public async Task<IReadOnlyList<UserSpaceVideoRow>> GetFeaturedAsync(string mid, bool followed, CancellationToken token)
@@ -176,7 +188,12 @@ public sealed partial class UserSpaceService : IDisposable
             var digest = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(signed + _wbiKey))).ToLowerInvariant();
             request.RequestUri = new Uri("https://api.bilibili.com" + path + "?" + signed + "&w_rid=" + digest);
         }
-        if (request.RequestUri is not { Scheme: "https", Host: "api.bilibili.com", Port: 443 } uri || uri.UserInfo.Length != 0)
+        return await SendJsonAsync(request, "api.bilibili.com", wbi, token).ConfigureAwait(false);
+    }
+
+    private async Task<JsonDocument> SendJsonAsync(HttpRequestMessage request, string host, bool wbi, CancellationToken token)
+    {
+        if (request.RequestUri is not { Scheme: "https", Port: 443 } uri || uri.Host != host || uri.UserInfo.Length != 0)
             throw Schema();
         using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)

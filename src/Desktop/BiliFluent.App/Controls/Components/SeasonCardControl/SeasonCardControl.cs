@@ -26,7 +26,19 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
     /// <summary>
     /// Initializes a new instance of the <see cref="SeasonCardControl"/> class.
     /// </summary>
-    public SeasonCardControl() => DefaultStyleKey = typeof(SeasonCardControl);
+    public SeasonCardControl()
+    {
+        DefaultStyleKey = typeof(SeasonCardControl);
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+    }
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (CardMiddleClick.IsMiddlePress(args) && ViewModel is { } item)
+        {
+            CardMiddleClick.Execute(args, item.OpenInNewWindowCommand, null, item.OpenInBroswerCommand);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate()
@@ -152,6 +164,7 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
     private void CreateContextFlyout()
     {
         var menuFlyout = CardContextFlyout.Create(this);
+        menuFlyout.Items.Add(CardMiddleClick.CreateOpenInNewWindowItem(nameof(ViewModel.OpenInNewWindowCommand)));
         menuFlyout.Items.Add(CreateOpenInBroswerItem());
         if (ViewModel.Style != SeasonCardStyle.Favorite)
         {
@@ -181,6 +194,9 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
         {
             switch (item.Tag.ToString())
             {
+                case nameof(ViewModel.OpenInNewWindowCommand):
+                    item.Command = ViewModel.OpenInNewWindowCommand;
+                    break;
                 case nameof(ViewModel.OpenInBroswerCommand):
                     item.Command = ViewModel.OpenInBroswerCommand;
                     break;

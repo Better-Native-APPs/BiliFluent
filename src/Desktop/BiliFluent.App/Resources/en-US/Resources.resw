@@ -1191,4 +1191,67 @@
   <data name="VideoCardDensityLarge" xml:space="preserve">
     <value>Large</value>
   </data>
+  <data name="CardMiddleClickAction" xml:space="preserve">
+    <value>Card middle-click action</value>
+  </data>
+  <data name="CardMiddleClickActionDescription" xml:space="preserve">
+    <value>Choose what happens when you middle-click a playable card. Watch Later only applies to supported cards.</value>
+  </data>
+  <data name="CardMiddleClickDisabled" xml:space="preserve">
+    <value>Do nothing</value>
+  </data>
+  <data name="AddToViewLater" xml:space="preserve">
+    <value>Add to Watch Later</value>
+  </data>
+  <data name="OpenInBrowser" xml:space="preserve">
+    <value>Open in browser</value>
+  </data>
+  <data name="StartupPage" xml:space="preserve">
+    <value>Startup page</value>
+  </data>
+  <data name="StartupPageDescription" xml:space="preserve">
+    <value>Choose which page opens on startup. If it is hidden, the first visible navigation page opens instead.</value>
+  </data>
+  <data name="StartupPageRememberLast" xml:space="preserve">
+    <value>Remember the last page</value>
+  </data>
+  <data name="PopularSlim" xml:space="preserve">
+    <value>Popular</value>
+  </data>
+  <data name="DynamicFeed" xml:space="preserve">
+    <value>Dynamic feed</value>
+  </data>
+  <data name="Video" xml:space="preserve">
+    <value>Videos</value>
+  </data>
+  <data name="Live" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="Anime" xml:space="preserve">
+    <value>Anime</value>
+  </data>
+  <data name="Cinema" xml:space="preserve">
+    <value>Film and TV</value>
+  </data>
+  <data name="Article" xml:space="preserve">
+    <value>Articles</value>
+  </data>
+  <data name="Recommend" xml:space="preserve">
+    <value>Recommended videos</value>
+  </data>
+  <data name="PlayerSideSections" xml:space="preserve">
+    <value>Video player sidebar sections</value>
+  </data>
+  <data name="PlayerSideSectionsDescription" xml:space="preserve">
+    <value>Choose which sidebar sections appear when opening a video. Hiding recommendations also stops recommended videos from playing next automatically.</value>
+  </data>
+  <data name="PlayerSideInformation" xml:space="preserve">
+    <value>Video details</value>
+  </data>
+  <data name="PlayerSideComments" xml:space="preserve">
+    <value>Comments</value>
+  </data>
+  <data name="IpLocationLabelTemplate" xml:space="preserve">
+    <value>IP location: {0}</value>
+  </data>
 </root>

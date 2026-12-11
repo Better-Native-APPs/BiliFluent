@@ -51,16 +51,18 @@ internal static class CommentAdapter
     {
         var id = info.Id.ToString();
         var rootId = info.Root.ToString();
-        var isTop = info.ReplyControl.IsAdminTop || info.ReplyControl.IsUpTop;
+        var control = info.ReplyControl;
+        var isTop = control is { IsAdminTop: true } or { IsUpTop: true };
         var publishTime = DateTimeOffset.FromUnixTimeSeconds(info.Ctime).ToLocalTime();
         var member = info.Member;
         var userProfile = UserAdapterBase.CreateUserProfile(member.Mid, member.Name, member.Face, 96d);
         var profileDetail = new UserDetailProfile(userProfile, default, Convert.ToInt32(member.Level), member.VipType > 0, member.IsSeniorMember > 0);
-        var communityInfo = new CommentCommunityInformation(id, info.Like, Convert.ToInt32(info.Count), info.ReplyControl.Action == 1);
+        var communityInfo = new CommentCommunityInformation(id, info.Like, Convert.ToInt32(info.Count), control?.Action == 1);
         var content = info.Content.ToEmoteText();
         return new CommentInformation(id, content, rootId, isTop, profileDetail, publishTime, communityInfo)
         {
             ContentMetadata = CopyMetadata(info.Content),
+            IpLocation = IpLocationText.Normalize(control?.Location),
             Vote = info.Content.ToCommentVote(),
         };
     }

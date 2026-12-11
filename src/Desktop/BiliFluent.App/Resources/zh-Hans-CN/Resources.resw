@@ -2772,4 +2772,37 @@
   <data name="TextLinkTimestamp" xml:space="preserve">
     <value>跳转到此时间点</value>
   </data>
+  <data name="CardMiddleClickAction" xml:space="preserve">
+    <value>卡片鼠标中键</value>
+  </data>
+  <data name="CardMiddleClickActionDescription" xml:space="preserve">
+    <value>选择按下可播放卡片时的中键操作。仅支持稍后再看的内容可加入该列表。</value>
+  </data>
+  <data name="CardMiddleClickDisabled" xml:space="preserve">
+    <value>不执行操作</value>
+  </data>
+  <data name="StartupPage" xml:space="preserve">
+    <value>启动页</value>
+  </data>
+  <data name="StartupPageDescription" xml:space="preserve">
+    <value>选择下次打开应用时显示的页面。所选页面隐藏时，打开导航栏中第一个可见页面。</value>
+  </data>
+  <data name="StartupPageRememberLast" xml:space="preserve">
+    <value>记住上次打开的页面</value>
+  </data>
+  <data name="PlayerSideSections" xml:space="preserve">
+    <value>视频播放页侧栏分区</value>
+  </data>
+  <data name="PlayerSideSectionsDescription" xml:space="preserve">
+    <value>选择打开视频时显示哪些侧栏分区。隐藏推荐视频时，不会自动连播推荐视频。</value>
+  </data>
+  <data name="PlayerSideInformation" xml:space="preserve">
+    <value>简介详情</value>
+  </data>
+  <data name="PlayerSideComments" xml:space="preserve">
+    <value>评论</value>
+  </data>
+  <data name="IpLocationLabelTemplate" xml:space="preserve">
+    <value>IP属地：{0}</value>
+  </data>
 </root>

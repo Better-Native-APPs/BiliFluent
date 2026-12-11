@@ -239,6 +239,10 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         this.Get<AppViewModel>().OpenPlayerCommand.Execute(CreatePlaybackSnapshot(isPrivate: true));
     }
 
+    [RelayCommand]
+    private Task OpenInNewWindowAsync()
+        => this.Get<AppViewModel>().OpenIndependentPlayerAsync(CreatePlaybackSnapshot(isPrivate: false));
+
     private MediaSnapshot CreatePlaybackSnapshot(bool isPrivate)
     {
         var snapshot = new MediaSnapshot(Data, isPrivate);

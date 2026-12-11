@@ -211,7 +211,6 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
             UpdateProperties();
             ThrowIfRequestInvalid(generation, cancellationToken);
             InitializeView(_view);
-            _comments?.Initialize(_view.Information.Identifier.Id, Richasy.BiliKernel.Models.CommentTargetType.Video, Richasy.BiliKernel.Models.CommentSortType.Hot, cancellationToken);
             ThrowIfRequestInvalid(generation, cancellationToken);
             InitializeSections();
             if (_part is { } part)

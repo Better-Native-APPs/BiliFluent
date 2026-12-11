@@ -136,6 +136,8 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
     [ObservableProperty]
     private List<AppNavigationItemViewModel> _menuItems;
 
+    internal PopularSectionType? StartupPopularSection { get; private set; }
+
     [ObservableProperty]
     private bool _isTopNavBarShown;
 
@@ -318,6 +320,18 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
     private IReadOnlyList<AppNavigationItemViewModel> GetMenuItems()
     {
         var lastSelectedPage = SettingsToolkit.ReadLocalSetting(SettingNames.LastSelectedFeaturePage, typeof(PopularPage).FullName);
+        var startupPage = StartupPagePolicy.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.StartupPage, (int)StartupPageChoice.RememberLast));
+        var startupPageType = startupPage switch
+        {
+            StartupPageChoice.Popular or StartupPageChoice.Recommend => typeof(PopularPage),
+            StartupPageChoice.Moment => typeof(MomentPage),
+            StartupPageChoice.Video => typeof(VideoPartitionPage),
+            StartupPageChoice.Live => typeof(LivePartitionPage),
+            StartupPageChoice.Anime => typeof(AnimePage),
+            StartupPageChoice.Cinema => typeof(CinemaPage),
+            StartupPageChoice.Article => typeof(ArticlePartitionPage),
+            _ => null,
+        };
         var list = new List<AppNavigationItemViewModel>
         {
             GetItem<PopularPage>(StringNames.PopularSlim, FluentIcons.Common.Symbol.Rocket),
@@ -329,14 +343,15 @@ public sealed partial class NavigationViewModel : ViewModelBase, INavServiceView
             GetItem<ArticlePartitionPage>(StringNames.Article, FluentIcons.Common.Symbol.DocumentBulletList),
         };
 
+        var visiblePageKeys = list.Where(item => item.IsVisible).Select(item => item.PageKey).ToArray();
+        var selectedPageKey = StartupPagePolicy.ResolvePageKey(startupPageType?.FullName, lastSelectedPage, visiblePageKeys);
+        StartupPopularSection = startupPage == StartupPageChoice.Recommend && selectedPageKey == typeof(PopularPage).FullName
+            ? PopularSectionType.Recommend
+            : null;
+
         foreach (var item in list)
         {
-            item.IsSelected = item.PageKey == lastSelectedPage && item.IsVisible;
-        }
-
-        if (!list.Any(p => p.IsSelected) && list.Any(p => p.IsVisible))
-        {
-            list.First(p => p.IsVisible).IsSelected = true;
+            item.IsSelected = item.PageKey == selectedPageKey;
         }
 
         return list;

@@ -33,5 +33,21 @@
                 <ComboBoxItem Content="{ext:Locale Name=VideoCardDensityLarge}" />
             </ComboBox>
         </community:SettingsCard>
+        <community:SettingsCard
+            Description="{ext:Locale Name=CardMiddleClickActionDescription}"
+            Header="{ext:Locale Name=CardMiddleClickAction}">
+            <community:SettingsCard.HeaderIcon>
+                <ic:SymbolIcon Symbol="VideoClip" />
+            </community:SettingsCard.HeaderIcon>
+            <ComboBox
+                AutomationProperties.Name="{ext:Locale Name=CardMiddleClickAction}"
+                MinWidth="120"
+                SelectedIndex="{x:Bind ViewModel.CardMiddleClickActionIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="{ext:Locale Name=OpenInNewWindow}" />
+                <ComboBoxItem Content="{ext:Locale Name=AddToViewLater}" />
+                <ComboBoxItem Content="{ext:Locale Name=OpenInBrowser}" />
+                <ComboBoxItem Content="{ext:Locale Name=CardMiddleClickDisabled}" />
+            </ComboBox>
+        </community:SettingsCard>
     </StackPanel>
 </local:SettingsPageControlBase>

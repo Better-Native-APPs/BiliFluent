@@ -25,7 +25,20 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
     /// <summary>
     /// Initializes a new instance of the <see cref="VideoCardControl"/> class.
     /// </summary>
-    public VideoCardControl() => DefaultStyleKey = typeof(VideoCardControl);
+    public VideoCardControl()
+    {
+        DefaultStyleKey = typeof(VideoCardControl);
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+    }
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (CardMiddleClick.IsMiddlePress(args) && ViewModel is { IsInvalidFavorite: false } item)
+        {
+            CardMiddleClick.Execute(args, item.OpenInNewWindowCommand,
+                item.Style == VideoCardStyle.ViewLater ? null : item.AddToViewLaterCommand, item.OpenInBroswerCommand);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate()
@@ -240,6 +253,7 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
             return;
         }
 
+        menuFlyout.Items.Add(CardMiddleClick.CreateOpenInNewWindowItem(nameof(ViewModel.OpenInNewWindowCommand)));
         menuFlyout.Items.Add(CreatePrivatePlayItem());
         if (ViewModel.Style != VideoCardStyle.Moment && ViewModel.IsUserValid)
         {
@@ -281,6 +295,9 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
         {
             switch (item.Tag?.ToString())
             {
+                case nameof(ViewModel.OpenInNewWindowCommand):
+                    item.Command = ViewModel.OpenInNewWindowCommand;
+                    break;
                 case nameof(ViewModel.PlayInPrivateCommand):
                     item.Command = ViewModel.PlayInPrivateCommand;
                     break;
