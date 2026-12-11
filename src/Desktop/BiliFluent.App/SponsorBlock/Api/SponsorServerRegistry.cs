@@ -622,7 +622,7 @@ public sealed class SponsorServerRegistry
     {
         try
         {
-            var folder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+            var folder = Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder.Path;
             return Path.Combine(folder, "SponsorBlock", "ota-servers.json");
         }
         catch

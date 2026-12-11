@@ -22,16 +22,18 @@ internal static class AppLogLevelController
     {
         try
         {
-            var directory = Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().TemporaryFolder.Path, "Logger");
-            Directory.CreateDirectory(directory);
-            return directory;
+            if (Microsoft.Windows.Storage.ApplicationData.GetDefault().TemporaryFolder?.Path is { Length: > 0 } path)
+            {
+                var directory = Path.Combine(path, "Logger");
+                Directory.CreateDirectory(directory);
+                return directory;
+            }
         }
-        catch (Exception ex) when (ManagedTemporaryCache.IsAccessFailure(ex))
-        {
-            var directory = Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalFolder.Path, "Logger");
-            Directory.CreateDirectory(directory);
-            return directory;
-        }
+        catch (Exception ex) when (ManagedTemporaryCache.IsAccessFailure(ex)) { }
+
+        var cacheDirectory = Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.Path, "Logger");
+        Directory.CreateDirectory(cacheDirectory);
+        return cacheDirectory;
     }
 
     public static void Apply(AppLogLevel level, bool diagnosticOverrideActive)

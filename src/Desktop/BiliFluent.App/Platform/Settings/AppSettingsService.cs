@@ -1,7 +1,9 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Resolvers;
+using BiliCopilot.UI.Services;
 using Richasy.WinUIKernel.Share.Toolkits;
 
 namespace BiliCopilot.UI.Platform.Settings;
@@ -19,13 +21,19 @@ internal sealed class AppSettingsService(ISettingsToolkit toolkit) : IAppSetting
             && toolkit.ReadLocalSetting(settingName.ToString(), PreferDecodeType.Auto) != decode;
         var profileChanged = settingName == SettingNames.MpvBuiltInProfile && value is MpvBuiltInProfile profile
             && toolkit.ReadLocalSetting(settingName.ToString(), MpvBuiltInProfile.Auto) != profile;
+
+        toolkit.WriteLocalSetting(settingName.ToString(), value);
         if (decodingChanged || profileChanged)
         {
             toolkit.DeleteLocalSetting(SettingNames.AdaptiveDeviceCapMemory.ToString());
+            try
+            {
+                File.Delete(AdaptiveDeviceMemoryCoordinator.GetMemoryPath());
+            }
+            catch (Exception ex) when (ManagedTemporaryCache.IsAccessFailure(ex)) { }
+
             AdaptiveDeviceMemory.InvalidateSettings();
         }
-
-        toolkit.WriteLocalSetting(settingName.ToString(), value);
     }
 
     public void DeleteLocalSetting(SettingNames settingName)
