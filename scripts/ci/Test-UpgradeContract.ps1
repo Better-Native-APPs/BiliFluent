@@ -302,9 +302,7 @@ foreach ($property in @('RootNamespace', 'StartupObject')) {
 }
 foreach ($contract in @(
     @('src/Desktop/BiliFluent.App.Models/BiliFluent.App.Models.csproj', 'BiliCopilot.UI.Models'),
-    @('src/Desktop/BiliFluent.ResourceGenerator/BiliFluent.ResourceGenerator.csproj', 'BiliCopilot.UI.ResourceGenerator'),
-    @('src/Desktop/BiliFluent.Visor/BiliFluent.Visor.csproj', 'BiliCopilot.Visor'),
-    @('src/Desktop/BiliFluent.Visor.Models/BiliFluent.Visor.Models.csproj', 'BiliCopilot.Visor.Models')
+    @('src/Desktop/BiliFluent.ResourceGenerator/BiliFluent.ResourceGenerator.csproj', 'BiliCopilot.UI.ResourceGenerator')
 )) {
     $contractPath, $contractName = $contract
     $contractProject = Read-ContractXml $contractPath

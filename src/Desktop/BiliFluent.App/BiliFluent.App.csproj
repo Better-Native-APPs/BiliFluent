@@ -36,8 +36,6 @@
     <Content Remove="Assets\basic-mpv.conf" />
     <Content Remove="Assets\libmpv\arm64\libmpv-2.dll" />
     <Content Remove="Assets\libmpv\x64\libmpv-2.dll" />
-	<Content Remove="Assets\visor\arm64\*" />
-	<Content Remove="Assets\visor\x64\*" />
 	<Content Remove="Assets\Anime4K\*" />
 	<Content Remove="Assets\ArtCNN\*" />
 	<Content Remove="Assets\nnedi3\*" />
@@ -45,7 +43,6 @@
 	<Content Remove="Assets\Ravu\*" />
   </ItemGroup>
   <ItemGroup>
-    <None Remove="Assets\mpv.png" />
     <None Remove="Assets\Reader\Dark.css" />
     <None Remove="Assets\Reader\Light.css" />
     <None Remove="Assets\Reader\ShowPage.html" />
@@ -283,12 +280,18 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <!-- Exclude unused Windows App SDK ML/AI/Search/Widgets transitive payloads (~47 MB uncompressed). -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.ML" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Search" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="System.Numerics.Tensors" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Graphics.Win2D" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="System.Drawing.Common" />
-    <PackageReference Include="System.Management" />
     <PackageReference Include="Vortice.DXGI" />
     <PackageReference Include="WinUIEx" />
   </ItemGroup>
@@ -307,7 +310,6 @@
     <ProjectReference Include="..\..\Libs\BiliKernel\src\Services\Services.User\Services.User.csproj" />
     <ProjectReference Include="..\..\Libs\Danmaku.Legacy\Danmaku.Legacy.csproj" />
     <ProjectReference Include="..\BiliFluent.App.Models\BiliFluent.App.Models.csproj" />
-    <ProjectReference Include="..\BiliFluent.Visor.Models\BiliFluent.Visor.Models.csproj" />
   </ItemGroup>
 
   <!--
@@ -387,16 +389,6 @@
     <None Update="Assets\libmpv\arm64\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-  <ItemGroup Condition="'$(Platform)' == 'x64'">
-  	<None Update="Assets\visor\x64\*">
-  		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  	</None>
-  </ItemGroup>
-  <ItemGroup Condition="'$(Platform)' == 'ARM64'">
-  	<None Update="Assets\visor\arm64\*">
-  		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  	</None>
   </ItemGroup>
   <ItemGroup>
   	<None Update="Assets\Anime4K\*">

@@ -141,7 +141,7 @@ try {
 } catch { Assert-That ($_.Exception.Message -match 'Framework SHA-256 differs from the release pin') 'framework hash remains enforced' }
 Pass 'Copy-ReleaseDependencies rejects a mismatched SHA-256'
 
-# Stub only network transport, archive extraction and tracked-Visor discovery; provisioning computes real fixture hashes.
+# Stub only network transport and archive extraction; provisioning computes real fixture hashes.
 $nativePath = Join-Path $fixture 'scripts/native-assets.json'
 $native = Get-Content $nativePath -Raw -Encoding UTF8 | ConvertFrom-Json
 $asset = $native.downloads[0]
@@ -153,15 +153,11 @@ $fileFixture = Join-Path $WorkRoot $asset.fileName
 $asset.fileSha256 = Get-Sha $fileFixture
 Save-Json $nativePath $native
 $target = Join-Path (Join-Path $fixture 'src/Desktop/BiliFluent.App/Assets') $asset.targetPath
-$visor = Join-Path $fixture 'src/Desktop/BiliFluent.App/Assets/visor/x64/BiliCopilot.Visor.exe'
-[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($visor))
-[IO.File]::WriteAllText($visor, 'INERT VISOR', $utf8)
 $extractor = Join-Path $WorkRoot 'Extract-Fixture.ps1'
 [IO.File]::WriteAllText($extractor, 'param($Mode, $Archive, $Output) Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($Archive, $Output.Substring(2)); $global:LASTEXITCODE = 0', $utf8)
 $global:FixtureNativeDownloads = 0
 $global:FixtureNativeArchive = $archiveFixture
 function Invoke-WebRequest { param($Uri, $OutFile, [switch]$UseBasicParsing, $MaximumRedirection) $global:FixtureNativeDownloads++; [IO.File]::Copy($global:FixtureNativeArchive, $OutFile) }
-function git { 'tracked-visor' }
 $oldRunnerTemp = $env:RUNNER_TEMP
 $env:RUNNER_TEMP = Join-Path $WorkRoot 'native-work'
 try {

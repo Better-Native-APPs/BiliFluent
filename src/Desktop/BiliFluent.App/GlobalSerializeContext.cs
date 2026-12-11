@@ -1,7 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models;
-using BiliCopilot.Visor.Models;
 using Richasy.BiliKernel.Models.Media;
 using System.Text.Json.Serialization;
 
@@ -12,8 +11,6 @@ namespace BiliCopilot.UI;
 [JsonSerializable(typeof(List<string>))]
 [JsonSerializable(typeof(PinItem))]
 [JsonSerializable(typeof(List<PinItem>))]
-[JsonSerializable(typeof(VisorCommand))]
-[JsonSerializable(typeof(VisorResponse))]
 internal sealed partial class GlobalSerializeContext : JsonSerializerContext
 {
 }

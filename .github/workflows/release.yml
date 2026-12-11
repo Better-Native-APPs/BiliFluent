@@ -134,7 +134,7 @@ jobs:
             src/Desktop/BiliFluent.App/Assets/libmpv/x64/libmpv-2.dll
           key: native-${{ hashFiles('scripts/ci/Provision-NativeAssets.ps1', 'scripts/native-assets.json') }}
 
-      - name: Provision native assets (libmpv, Visor)
+      - name: Provision native assets (libmpv)
         if: steps.mode.outputs.compile == 'true'
         run: ./scripts/ci/Provision-NativeAssets.ps1
 
