@@ -181,19 +181,18 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
             return;
         }
 
-        if (ContextFlyout is null)
+        if (CardContextFlyout.NeedsCreation(this))
         {
             CreateContextFlyout();
         }
 
         RelocateCommands();
-        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
-        args.Handled = true;
+        CardContextFlyout.Show(this, args);
     }
 
     private void CreateContextFlyout()
     {
-        var menuFlyout = new MenuFlyout() { ShouldConstrainToRootBounds = false };
+        var menuFlyout = CardContextFlyout.Create(this);
         if (ViewModel.Style == MomentCardStyle.Video)
         {
             menuFlyout.Items.Add(CreatePrivatePlayItem());

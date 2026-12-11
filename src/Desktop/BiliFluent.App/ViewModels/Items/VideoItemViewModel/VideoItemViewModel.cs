@@ -208,7 +208,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
     {
         if (IsInvalidFavorite)
         {
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteCannotPlayTip), InfoType.Warning));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteCannotPlayTip), InfoType.Warning));
             return;
         }
 
@@ -226,7 +226,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
     {
         if (IsInvalidFavorite)
         {
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteCannotPlayTip), InfoType.Warning));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteCannotPlayTip), InfoType.Warning));
             return;
         }
 
@@ -267,12 +267,12 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         try
         {
             await this.Get<IViewLaterService>().AddAsync(Data.Identifier.Id);
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterSucceed), InfoType.Success));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterSucceed), InfoType.Success));
         }
         catch (Exception ex)
         {
             this.Get<ILogger<VideoItemViewModel>>().LogError(ex, "添加稍后再看失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterFailed), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterFailed), InfoType.Error));
         }
     }
 
@@ -287,7 +287,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         catch (Exception ex)
         {
             this.Get<ILogger<VideoItemViewModel>>().LogError(ex, "移除稍后再看视频失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromViewLater), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromViewLater), InfoType.Error));
         }
     }
 
@@ -302,7 +302,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         catch (Exception ex)
         {
             this.Get<ILogger<VideoItemViewModel>>().LogError(ex, "移除历史记录视频失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromHistory), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromHistory), InfoType.Error));
         }
     }
 
@@ -317,7 +317,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         catch (Exception ex)
         {
             this.Get<ILogger<VideoItemViewModel>>().LogError(ex, "移除收藏视频失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromFavorite), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromFavorite), InfoType.Error));
         }
     }
 
@@ -332,7 +332,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         dp.SetText(GetWebUri().ToString());
         dp.SetWebLink(GetWebUri());
         Clipboard.SetContent(dp);
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+        this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
 
     [RelayCommand]
@@ -351,7 +351,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         var dp = new DataPackage();
         dp.SetText(avCode);
         Clipboard.SetContent(dp);
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+        this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
 
     [RelayCommand]
@@ -373,7 +373,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         var dp = new DataPackage();
         dp.SetText(formatted);
         Clipboard.SetContent(dp);
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+        this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
 
     [RelayCommand]
@@ -401,7 +401,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
             var metadata = await this.Get<IInvalidFavoriteRestoreService>()
                 .RestoreSingleAsync(_favFolder, _favPageNumber, Data, forceRefresh: true);
             var restored = ApplyInvalidFavoriteMetadata(metadata);
-            this.Get<AppViewModel>().ShowTipCommand.Execute(restored
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute(restored
                 ? (ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreSuccessTip), InfoType.Success)
                 : (ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreNotFoundTip), InfoType.Information));
         }
@@ -409,7 +409,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
         {
             this.Get<ILogger<VideoItemViewModel>>().LogWarning(ex, "手动查询失效收藏视频信息失败");
             ApplyInvalidFavoriteMetadata(null);
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreNotFoundTip), InfoType.Warning));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.InvalidFavoriteRestoreNotFoundTip), InfoType.Warning));
         }
     }
 

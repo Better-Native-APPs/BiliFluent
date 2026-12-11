@@ -89,19 +89,18 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
             return;
         }
 
-        if (ContextFlyout is null)
+        if (CardContextFlyout.NeedsCreation(this))
         {
             CreateContextFlyout();
         }
 
         RelocateCommands();
-        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
-        args.Handled = true;
+        CardContextFlyout.Show(this, args);
     }
 
     private void CreateContextFlyout()
     {
-        var flyout = new MenuFlyout();
+        var flyout = CardContextFlyout.Create(this);
         flyout.Items.Add(CreateOpenInBroswerItem());
         flyout.Items.Add(CreatePinItem());
         ContextFlyout = flyout;

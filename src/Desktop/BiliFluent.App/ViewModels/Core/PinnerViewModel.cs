@@ -62,13 +62,13 @@ public sealed partial class PinnerViewModel : ViewModelBase
     {
         if (Items.Contains(item))
         {
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AlreadyPinned), InfoType.Warning));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AlreadyPinned), InfoType.Warning));
             return;
         }
 
         Items.Add(item);
         await SaveDataAsync();
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Fixed), InfoType.Success));
+        this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Fixed), InfoType.Success));
     }
 
     [RelayCommand]

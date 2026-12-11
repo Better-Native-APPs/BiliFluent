@@ -140,19 +140,18 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
             return;
         }
 
-        if (ContextFlyout is null)
+        if (CardContextFlyout.NeedsCreation(this))
         {
             CreateContextFlyout();
         }
 
         RelocateCommands();
-        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
-        args.Handled = true;
+        CardContextFlyout.Show(this, args);
     }
 
     private void CreateContextFlyout()
     {
-        var menuFlyout = new MenuFlyout() { ShouldConstrainToRootBounds = false };
+        var menuFlyout = CardContextFlyout.Create(this);
         menuFlyout.Items.Add(CreateOpenInBroswerItem());
         if (ViewModel.Style != SeasonCardStyle.Favorite)
         {

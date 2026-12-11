@@ -152,6 +152,16 @@ public sealed partial class AppViewModel : ViewModelBase
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task ShowMainWindowTipAsync((string Text, InfoType Type) data)
+    {
+        // Library/card actions and pinned items belong to the main window even if activation changes during an await.
+        if (Windows.OfType<MainWindow>().FirstOrDefault() is { } mainWindow)
+        {
+            await mainWindow.ShowTipAsync(data.Text, data.Type);
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task OpenPlayerAsync(MediaSnapshot snapshot)
     {
         await OpenMainPlayerAsync(snapshot);

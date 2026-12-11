@@ -79,7 +79,7 @@ public sealed partial class ArticleItemViewModel : ViewModelBase<ArticleInformat
         catch (Exception ex)
         {
             this.Get<ILogger<ArticleItemViewModel>>().LogError(ex, "移除历史记录时失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromHistory), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToRemoveVideoFromHistory), InfoType.Error));
         }
     }
 

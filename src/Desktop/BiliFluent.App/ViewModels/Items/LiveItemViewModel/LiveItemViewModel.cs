@@ -65,7 +65,7 @@ public sealed partial class LiveItemViewModel : ViewModelBase<LiveInformation>
         catch (Exception ex)
         {
             this.Get<ILogger<LiveItemViewModel>>().LogError(ex, "移除直播历史记录失败.");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.FailedToRemoveVideoFromHistory), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.FailedToRemoveVideoFromHistory), InfoType.Error));
         }
     }
 

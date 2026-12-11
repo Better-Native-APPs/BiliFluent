@@ -110,19 +110,18 @@ public sealed partial class ArticleCardControl : LayoutControlBase<ArticleItemVi
             return;
         }
 
-        if (ContextFlyout is null)
+        if (CardContextFlyout.NeedsCreation(this))
         {
             CreateContextFlyout();
         }
 
         RelocateCommands();
-        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
-        args.Handled = true;
+        CardContextFlyout.Show(this, args);
     }
 
     private void CreateContextFlyout()
     {
-        var menuFlyout = new MenuFlyout() { ShouldConstrainToRootBounds = false };
+        var menuFlyout = CardContextFlyout.Create(this);
         menuFlyout.Items.Add(CreateOpenInBroswerItem());
         menuFlyout.Items.Add(CreateEnterUserSpaceItem());
         menuFlyout.Items.Add(CreatePinItem());
