@@ -224,7 +224,11 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     {
         if (!_loaded) return;
         if (Visibility != Visibility.Visible || Opacity <= 0) CancelPendingInput();
-        else if (CaptureDisplay() is { } owner) SynchronizeProgress(owner.Player.Position, true);
+        else
+        {
+            if (CaptureDisplay() is { } owner) SynchronizeProgress(owner.Player.Position, true);
+            HighEnergyTrack.RefreshLayout();
+        }
     }
 
     // What the progress bar shows follows playback whenever the bar is on screen. Unlike input, that does
@@ -402,9 +406,6 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
 
     private string GetTimeText(double seconds)
         => TimeSpan.FromSeconds(seconds).ToString(@"hh\:mm\:ss");
-
-    private string GetSpeedText(double speed)
-        => $"{ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.PlaybackRate)}: {Math.Round(speed, 2)}x";
 
     private string GetCompactOverlayTip(PlayerPresentationMode presentation)
         => presentation == PlayerPresentationMode.CompactOverlay ? ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.ExitCompactOverlay) : ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.EnterCompactOverlay);

@@ -1,6 +1,7 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.ViewModels.View;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Richasy.BiliKernel.Bili.Media;
 using Richasy.BiliKernel.Models.Media;
@@ -50,6 +51,21 @@ public sealed partial class PlayerViewModel
 
     partial void OnIsHighEnergyBarVisibleChanged(bool value)
     {
+        const SettingNames setting = SettingNames.IsHighEnergyBarVisible;
+        if (appSettings.ReadLocalSetting(setting, true) != value)
+        {
+            // The initialized settings page already persists and broadcasts its changes. Before it
+            // has opened (or if its value is already current), the transport owns that work.
+            this.Get<SettingsPageViewModel>().IsHighEnergyBarVisible = value;
+            if (appSettings.ReadLocalSetting(setting, true) != value)
+            {
+                appSettings.WriteLocalSetting(setting, value);
+                var app = this.Get<AppViewModel>();
+                foreach (var player in app.Players) player.IsHighEnergyBarVisible = value;
+                if (app.EmbeddedPlayer is { } embedded) embedded.IsHighEnergyBarVisible = value;
+            }
+        }
+
         if (value) RequestVideoHighEnergy();
     }
 
