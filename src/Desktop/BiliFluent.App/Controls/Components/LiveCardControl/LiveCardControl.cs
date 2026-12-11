@@ -53,6 +53,9 @@ public sealed partial class LiveCardControl : LayoutControlBase<LiveItemViewMode
     /// <inheritdoc/>
     protected override void OnViewModelChanged(LiveItemViewModel? oldValue, LiveItemViewModel? newValue)
     {
+        ContextFlyout?.Hide();
+        ContextFlyout = null;
+
         if (_rootCard is not null)
         {
             _rootCard.Command = newValue?.PlayCommand;
@@ -92,14 +95,18 @@ public sealed partial class LiveCardControl : LayoutControlBase<LiveItemViewMode
 
     private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
         if (ContextFlyout is null)
         {
             CreateContextFlyout();
-            args.TryGetPosition(this, out var point);
-            ContextFlyout.ShowAt(this, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Position = point });
         }
 
         RelocateCommands();
+        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
         args.Handled = true;
     }
 

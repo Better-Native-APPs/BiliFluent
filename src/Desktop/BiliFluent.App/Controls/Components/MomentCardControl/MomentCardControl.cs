@@ -60,6 +60,9 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
     /// <inheritdoc/>
     protected override void OnViewModelChanged(MomentItemViewModel? oldValue, MomentItemViewModel? newValue)
     {
+        ContextFlyout?.Hide();
+        ContextFlyout = null;
+
         if (_rootCard is not null)
         {
             _rootCard.Command = newValue?.ActivateCommand;
@@ -173,14 +176,18 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
 
     private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
         if (ContextFlyout is null)
         {
             CreateContextFlyout();
-            args.TryGetPosition(this, out var point);
-            ContextFlyout.ShowAt(this, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Position = point });
         }
 
         RelocateCommands();
+        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
         args.Handled = true;
     }
 
