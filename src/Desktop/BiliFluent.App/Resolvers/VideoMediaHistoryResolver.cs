@@ -17,12 +17,14 @@ internal sealed partial class VideoMediaHistoryResolver(IPlayerService playerSer
     private VideoPlayerView _view;
     private VideoPart _part;
     private MediaSnapshot _snapshot;
+    private bool _startFromBeginning;
 
-    public void Initialize(VideoPlayerView view, VideoPart part, MediaSnapshot snapshot)
+    public void Initialize(VideoPlayerView view, VideoPart part, MediaSnapshot snapshot, bool startFromBeginning = false)
     {
         _view = view;
         _part = part;
         _snapshot = snapshot;
+        _startFromBeginning = startFromBeginning;
     }
 
     public Task<double> GetStartPositionAsync()
@@ -31,6 +33,8 @@ internal sealed partial class VideoMediaHistoryResolver(IPlayerService playerSer
         {
             throw new InvalidOperationException("视频信息未初始化.");
         }
+
+        if (_startFromBeginning) return Task.FromResult(0d);
 
         var cardCid = _snapshot.IsHistoryStartPosition
             ? _snapshot.Video.GetExtensionIfNotNull<long>(VideoExtensionDataId.Cid) : 0;

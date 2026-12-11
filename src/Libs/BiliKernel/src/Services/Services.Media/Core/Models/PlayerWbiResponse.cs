@@ -15,6 +15,23 @@ internal sealed class PlayerWbiResponse
     public long last_play_cid { get; set; }
     public int online_count { get; set; }
     public List<PlayerViewPoint>? view_points { get; set; }
+    public PlayerWbiInteraction? interaction { get; set; }
+}
+
+internal sealed class PlayerWbiInteraction
+{
+    public long graph_version { get; set; }
+    public PlayerWbiHistoryNode? history_node { get; set; }
+    public string? msg { get; set; }
+    public string? error_toast { get; set; }
+    public int mark { get; set; }
+    public int need_reload { get; set; }
+}
+
+internal sealed class PlayerWbiHistoryNode
+{
+    public long cid { get; set; }
+    public long node_id { get; set; }
 }
 
 internal sealed class PlayerViewPoint

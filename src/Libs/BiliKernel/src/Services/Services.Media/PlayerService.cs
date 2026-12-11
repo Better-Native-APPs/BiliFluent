@@ -59,6 +59,14 @@ public sealed class PlayerService : IPlayerService
         => _client.GetVideoChaptersAsync(video, cid, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<InteractiveVideoSnapshot?> GetInteractiveGraphVersionAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken = default)
+        => _client.GetInteractiveGraphVersionAsync(video, cid, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<InteractiveEdgeInfo> GetInteractiveEdgeInfoAsync(string bvid, long graphVersion, long edgeId, string? buvid = null, CancellationToken cancellationToken = default)
+        => _client.GetInteractiveEdgeInfoAsync(bvid, graphVersion, edgeId, buvid, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<VideoHighEnergyCurve?> GetVideoHighEnergyCurveAsync(string aid, long cid, CancellationToken cancellationToken = default)
         => _client.GetVideoHighEnergyCurveAsync(aid, cid, cancellationToken);
 

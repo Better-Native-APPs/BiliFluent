@@ -72,9 +72,14 @@ public sealed partial class PlayerOverlay
         bar.SizeChanged -= OnCommandDanmakuChromeSizeChanged;
         if (hook && _commandDanmakuChromeHooked) bar.SizeChanged += OnCommandDanmakuChromeSizeChanged;
         UpdateCommandDanmakuEnvironment();
+        RefreshInteractiveChoices();
     }
 
-    private void OnCommandDanmakuChromeSizeChanged(object sender, SizeChangedEventArgs e) => UpdateCommandDanmakuEnvironment();
+    private void OnCommandDanmakuChromeSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateCommandDanmakuEnvironment();
+        RefreshInteractiveChoices();
+    }
 
     private void OnCommandDanmakuNoticeChanged(DependencyObject sender, DependencyProperty property) => UpdateCommandDanmakuEnvironment();
 

@@ -12,6 +12,7 @@ using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Services.Media.Core.Models;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Net.WebSockets;
 using System.Text;
@@ -132,6 +133,69 @@ internal sealed class PlayerClient
 
     public Task<VideoHighEnergyCurve?> GetVideoHighEnergyCurveAsync(string aid, long cid, CancellationToken cancellationToken = default)
         => _highEnergyClient.GetAsync(aid, cid, cancellationToken);
+
+    public async Task<InteractiveVideoSnapshot?> GetInteractiveGraphVersionAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken)
+    {
+        var parameters = CreateInteractiveVideoParameters(video.Id);
+        parameters.Add("cid", cid.ToString(CultureInfo.InvariantCulture));
+        using var request = await CreateInteractiveRequestAsync(BiliApis.Video.PlayerWbi, parameters, cancellationToken).ConfigureAwait(false);
+        var result = await _httpClient.ReadApiEnvelopeAsync(request,
+            SourceGenerationContext.Default.BiliDataResponsePlayerWbiResponse, cancellationToken).ConfigureAwait(false)
+            ?? throw new KernelException("Missing interactive graph response.");
+        if (!result.IsSuccess()) throw new InteractiveGraphException(result.Code);
+        var interaction = result.Data?.interaction;
+        return interaction is { graph_version: > 0 }
+            ? new InteractiveVideoSnapshot(interaction.graph_version.ToString(CultureInfo.InvariantCulture),
+                interaction.history_node?.cid.ToString(CultureInfo.InvariantCulture),
+                interaction.history_node?.node_id.ToString(CultureInfo.InvariantCulture))
+            : null;
+    }
+
+    public async Task<InteractiveEdgeInfo> GetInteractiveEdgeInfoAsync(string bvid, long graphVersion, long edgeId, string? buvid, CancellationToken cancellationToken)
+    {
+        var parameters = CreateInteractiveVideoParameters(bvid);
+        parameters.Add("graph_version", graphVersion.ToString(CultureInfo.InvariantCulture));
+        parameters.Add("edge_id", edgeId.ToString(CultureInfo.InvariantCulture));
+        if (!string.IsNullOrWhiteSpace(buvid)) parameters.Add("buvid", buvid);
+        using var request = await CreateInteractiveRequestAsync(BiliApis.Video.InteractionEdge, parameters, cancellationToken).ConfigureAwait(false);
+        var result = await _httpClient.ReadApiEnvelopeAsync(request,
+            SourceGenerationContext.Default.BiliDataResponseInteractiveEdgeInfo, cancellationToken).ConfigureAwait(false)
+            ?? throw new KernelException("Missing interactive edge response.");
+        if (!result.IsSuccess()) throw new InteractiveGraphException(result.Code);
+        return result.Data ?? throw new KernelException("Missing interactive edge data.");
+    }
+
+    private static Dictionary<string, string> CreateInteractiveVideoParameters(string id)
+    {
+        var idType = GetVideoIdType(id, out var videoId);
+        if (string.IsNullOrEmpty(idType)) throw new ArgumentOutOfRangeException(nameof(id), "Unrecognized video ID.");
+        return new() { [idType == "av" ? "aid" : "bvid"] = videoId };
+    }
+
+    private async Task<HttpRequestMessage> CreateInteractiveRequestAsync(string endpoint, Dictionary<string, string> parameters, CancellationToken cancellationToken)
+    {
+        var useWbi = true;
+        try
+        {
+            await _authenticator.InitializeWbiAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested && _tokenResolver.GetToken() is not { UserId: > 0 })
+        {
+            // Both endpoints also accept anonymous web requests without WBI keys.
+            useWbi = false;
+        }
+
+        var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(endpoint));
+        request.Headers.Referrer = new Uri("https://www.bilibili.com/");
+        _authenticator.AuthorizeRestRequest(request, parameters, new BiliAuthorizeExecutionSettings
+        {
+            ApiType = BiliApiType.Web,
+            ForceNoToken = true,
+            RequireCookie = true,
+            NeedRID = useWbi,
+        });
+        return request;
+    }
 
     public async Task<DashMediaInformation> GetVideoPlayDetailWithRestAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken, string? curLanguage = default)
     {

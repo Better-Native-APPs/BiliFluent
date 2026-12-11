@@ -136,6 +136,33 @@ public sealed partial class MpvPlayer : ObservableObject, IAsyncDisposable
         });
     }
 
+    /// <summary>Replaces the segment on the existing player, keeping the host and transport settings.</summary>
+    public async Task ReplaceSegmentAsync(IMpvMediaSourceResolver resolver, IMpvMediaHistoryResolver? historyResolver,
+        double volume, double rate, CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(!TryStartPlayerOperation(resolver.GetSourceAsync, out var resolving), this);
+        var source = await resolving;
+        cancellationToken.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(!TryStartPlayerOperation(() =>
+        {
+            _sourceResolver = resolver;
+            _historyResolver = historyResolver;
+            Interlocked.Increment(ref _positionUpdateVersion);
+            ResetProperties();
+            _cachedSource = source;
+            Title = source.Title;
+            source.Options.StartPosition = 0;
+            source.Options.InitialVolume = volume;
+            source.Options.InitialSpeed = rate;
+            var (url, options) = PrepareLoad(source);
+            return Client.PlayAsync(url, options);
+        }, out var loading), this);
+        await loading;
+        cancellationToken.ThrowIfCancellationRequested();
+        ObjectDisposedException.ThrowIf(!TryStartPlayerOperation(Client.ResumeAsync, out var resuming), this);
+        if ((await resuming).IsFailed) throw new InvalidOperationException("Could not resume the interactive segment.");
+    }
+
     /// <summary>
     /// 刷新播放器状态.
     /// </summary>

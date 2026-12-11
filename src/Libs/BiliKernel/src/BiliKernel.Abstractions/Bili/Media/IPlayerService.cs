@@ -26,6 +26,12 @@ public interface IPlayerService
     /// </summary>
     Task<IReadOnlyList<VideoChapter>> GetVideoChaptersAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken = default);
 
+    /// <summary>Reads the current Stein graph version and saved node, if present.</summary>
+    Task<InteractiveVideoSnapshot?> GetInteractiveGraphVersionAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads a Stein node (edge 0 requests the root).</summary>
+    Task<InteractiveEdgeInfo> GetInteractiveEdgeInfoAsync(string bvid, long graphVersion, long edgeId, string? buvid = null, CancellationToken cancellationToken = default);
+
     /// <summary>Gets the anonymous seek activity curve, or null when unavailable.</summary>
     Task<VideoHighEnergyCurve?> GetVideoHighEnergyCurveAsync(string aid, long cid, CancellationToken cancellationToken = default);
 

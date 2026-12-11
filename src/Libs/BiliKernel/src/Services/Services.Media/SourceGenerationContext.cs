@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Richasy.BiliKernel.Content;
+using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Services.Media.Core;
 using Richasy.BiliKernel.Services.Media.Core.Models;
 using System.Text.Json.Serialization;
@@ -141,6 +142,7 @@ namespace Richasy.BiliKernel;
 [JsonSerializable(typeof(BiliDataResponse<BuvidResponse>))]
 [JsonSerializable(typeof(BiliDataResponse<LiveDanmakuResponse>))]
 [JsonSerializable(typeof(BiliDataResponse<PlayerWbiResponse>))]
+[JsonSerializable(typeof(BiliDataResponse<InteractiveEdgeInfo>))]
 [JsonSerializable(typeof(BiliDataResponse<ArchiveRelationResponse>))]
 [JsonSerializable(typeof(BiliDataResponse<VideoPageResponse>))]
 [JsonSerializable(typeof(BiliDataResponse<List<VideoPartition>>))]

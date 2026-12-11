@@ -93,7 +93,7 @@ public sealed partial class VideoConnectorViewModel
             PlaylistSectionHeader = default;
         }
 
-        if (_view.Parts is { Count: > 1 } parts && _part is not null)
+        if (!IsInteractionVideo && _view.Parts is { Count: > 1 } parts && _part is not null)
         {
             var partSection = new VideoPlayerPartSectionDetailViewModel(parts, _part.Identifier.Id, p =>
             {

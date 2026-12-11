@@ -385,6 +385,9 @@
                 x:Name="CommandDanmakuLayer"
                 Grid.RowSpan="2"
                 Visibility="Collapsed" />
+            <local:InteractiveChoiceOverlay
+                x:Name="InteractiveChoices"
+                Grid.RowSpan="2" />
             <Grid x:Name="TransportLayer" Grid.Row="1">
                 <local:OverlayTransportControls
                     x:Name="TransportControls"

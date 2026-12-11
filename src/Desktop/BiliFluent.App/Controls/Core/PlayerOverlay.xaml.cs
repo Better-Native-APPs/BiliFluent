@@ -220,7 +220,8 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
     /// <summary>内嵌小窗的标题区位于顶部，互动视频提示下移到标题区下方，避免被遮住.</summary>
     internal static Thickness GetEmbeddedNoticeMargin(bool isEmbedded, PlayerPresentationMode presentation)
-        => isEmbedded && presentation == PlayerPresentationMode.CompactOverlay ? new Thickness(0, 48, 0, 0) : new Thickness(0);
+        => new(0, isEmbedded && presentation == PlayerPresentationMode.CompactOverlay ? 48
+            : presentation is PlayerPresentationMode.FullScreen or PlayerPresentationMode.FullWindow ? 60 : 0, 0, 0);
 
     internal static string GetEmbeddedCompactTip(PlayerPresentationMode presentation)
         => BiliCopilot.UI.Toolkits.ResourceToolkit.GetLocalizedString(presentation == PlayerPresentationMode.CompactOverlay
@@ -269,6 +270,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             RestartControlTimer();
         }
         RefreshEmbeddedInteractionNotice();
+        RefreshInteractiveChoices();
         // Reapply the latest header width dropped by a previous unload (idempotent visual state only).
         QueueHeaderWidthUpdate();
         // Re-associate SponsorBlock views registered through BindSponsorViews (view state only).
@@ -312,6 +314,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         _cursorTimer.Stop();
         // Keep timer handlers and x:Bind-owned ItemsSource intact for reload.
         ClearEmbeddedInteractionNotice();
+        RefreshInteractiveChoices();
         _headerWidthTicket = null;
         ClearTips(_ => true);
     }
@@ -380,6 +383,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         SubscribeViewModel(_loaded ? newValue : null);
         AttachCommandDanmaku(_loaded ? newValue : null);
         RefreshEmbeddedInteractionNotice();
+        RefreshInteractiveChoices();
         // Retire a width callback captured for the old VM; requeue only the latest width for the new one.
         if (_headerWidthTicket is not null) QueueHeaderWidthUpdate();
         RequestHostChromeRegionUpdate();
@@ -566,6 +570,8 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             || (args.Key == VirtualKey.Space ? owner.IsPlayerPauseOrSeekInputCancellationPending : owner.IsPlayerInputCancellationPending)
             || owner.Client?.IsDisposed != false
             || owner.Player?.IsPlaybackInitialized != true || owner.IsPopupVisible || owner.IsSubtitleSettingsVisible
+            || InteractiveChoices.ContainsInput(args.OriginalSource)
+            || IsWithinInteractionFallback(args.OriginalSource)
             || !AppToolkit.NotModifierKeyPressed() || IsEditingText(args.OriginalSource)) return;
         IAsyncRelayCommand? command = args.Key switch
         {
@@ -708,9 +714,11 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         }
         OnSponsorHostPropertyChanged(e.PropertyName);
         OnCommandDanmakuHostPropertyChanged(e.PropertyName);
+        OnInteractiveChoicesPropertyChanged(e.PropertyName);
         if (e.PropertyName is null or "" or nameof(PlayerViewModel.Connector) or nameof(PlayerViewModel.MediaGeneration)
             or nameof(PlayerViewModel.Presentation) or nameof(PlayerViewModel.IsEmbedded) or nameof(PlayerViewModel.Player)
             or nameof(PlayerViewModel.IsConnecting) or nameof(PlayerViewModel.IsPlaybackClosing) or nameof(PlayerViewModel.ErrorMessage)
+            or nameof(PlayerViewModel.IsInteractiveVideoUnavailable) or nameof(PlayerViewModel.IsWindowDeactivated)
             or nameof(PlayerViewModel.IsPopupVisible) or nameof(PlayerViewModel.IsExtraPanelVisible) or nameof(PlayerViewModel.IsSubtitleSettingsVisible))
         {
             RefreshEmbeddedInteractionNotice();
@@ -774,7 +782,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     {
         var vm = ViewModel;
         var connector = vm?.Connector as VideoConnectorViewModel;
-        if (!_loaded || vm is null || !vm.IsEmbedded || vm.IsPlaybackClosing || connector is null)
+        if (!_loaded || vm is not { IsInteractiveVideoUnavailable: true, IsPlaybackClosing: false } || connector is null)
         {
             ClearEmbeddedInteractionNotice();
             return;
@@ -791,7 +799,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             ClearEmbeddedInteractionNotice();
             // Closing the previous InfoBar can synchronously replace the VM/notice.
             if (!_loaded || !ReferenceEquals(vm, ViewModel) || !ReferenceEquals(connector, vm.Connector)
-                || generation != vm.MediaGeneration || !vm.IsEmbedded || vm.IsPlaybackClosing
+                || generation != vm.MediaGeneration || !vm.IsInteractiveVideoUnavailable || vm.IsPlaybackClosing
                 || _embeddedInteractionNotice is not null) return;
             owner = new EmbeddedInteractionNoticeOwner(vm, connector, generation, _embeddedInteractionNoticeEpoch);
             _embeddedInteractionNotice = owner;
@@ -843,12 +851,11 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     private bool IsCurrentEmbeddedInteractionNotice(EmbeddedInteractionNoticeOwner owner)
         => _loaded && ReferenceEquals(_embeddedInteractionNotice, owner) && owner.Epoch == _embeddedInteractionNoticeEpoch
             && ReferenceEquals(ViewModel, owner.ViewModel) && ReferenceEquals(owner.ViewModel.Connector, owner.Connector)
-            && owner.Generation == owner.ViewModel.MediaGeneration && owner.ViewModel.IsEmbedded && !owner.ViewModel.IsPlaybackClosing;
+            && owner.Generation == owner.ViewModel.MediaGeneration && owner.ViewModel.IsInteractiveVideoUnavailable && !owner.ViewModel.IsPlaybackClosing;
 
     private bool CanShowEmbeddedInteractionNotice(EmbeddedInteractionNoticeOwner owner)
         => IsCurrentEmbeddedInteractionNotice(owner) && owner.Connector.IsInteractionVideo
-            && owner.ViewModel.Presentation is PlayerPresentationMode.Normal or PlayerPresentationMode.FullWindow or PlayerPresentationMode.CompactOverlay
-            && !owner.ViewModel.IsConnecting && string.IsNullOrEmpty(owner.ViewModel.ErrorMessage)
+            && !owner.ViewModel.IsConnecting && !owner.ViewModel.IsWindowDeactivated
             && !owner.ViewModel.IsPopupVisible && !owner.ViewModel.IsExtraPanelVisible && !owner.ViewModel.IsSubtitleSettingsVisible
             && !(_dismissedInteractionNoticeViewModel?.TryGetTarget(out var dismissed) == true
                 && ReferenceEquals(dismissed, owner.ViewModel) && _dismissedInteractionNoticeGeneration == owner.Generation);
