@@ -30,6 +30,10 @@ public sealed class DanmakuService : IDanmakuService
     }
 
     /// <inheritdoc/>
+    public Task<IReadOnlyList<DanmakuFilterRule>?> GetDanmakuFilterRulesAsync(CancellationToken cancellationToken = default)
+        => _client.GetDanmakuFilterRulesAsync(cancellationToken);
+
+    /// <inheritdoc/>
     public Task<DanmakuMeta> GetDanmakuMetaAsync(string aid, string cid, CancellationToken cancellationToken = default)
         => _client.GetDanmakuMetaAsync(aid, cid, cancellationToken);
 

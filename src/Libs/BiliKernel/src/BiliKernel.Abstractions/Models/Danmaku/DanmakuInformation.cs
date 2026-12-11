@@ -18,6 +18,21 @@ public sealed class DanmakuInformation
         double startPosition,
         uint color,
         int fontSize)
+        : this(id, content, mode, startPosition, color, fontSize, null)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a danmaku with the sender hash supplied by the server.
+    /// </summary>
+    public DanmakuInformation(
+        string id,
+        string content,
+        int mode,
+        double startPosition,
+        uint color,
+        int fontSize,
+        string? senderHash)
     {
         Id = id;
         Content = content;
@@ -25,6 +40,7 @@ public sealed class DanmakuInformation
         StartPosition = startPosition;
         Color = color;
         FontSize = fontSize;
+        SenderHash = senderHash;
     }
 
     /// <summary>
@@ -56,6 +72,9 @@ public sealed class DanmakuInformation
     /// 文本字号.
     /// </summary>
     public int FontSize { get; }
+
+    /// <summary>The hashed sender identifier, if supplied by the source.</summary>
+    public string? SenderHash { get; }
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj is DanmakuInformation information && Id == information.Id;

@@ -1065,4 +1065,49 @@
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>Highlight frequently sought moments above the video progress bar.</value>
   </data>
+  <data name="DanmakuBlocklistTitle" xml:space="preserve">
+    <value>Danmaku blocklist</value>
+  </data>
+  <data name="DanmakuBlocklistInput" xml:space="preserve">
+    <value>Keyword or regex</value>
+  </data>
+  <data name="DanmakuBlocklistRegex" xml:space="preserve">
+    <value>Regex</value>
+  </data>
+  <data name="DanmakuBlocklistAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="DanmakuBlocklistRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="DanmakuBlocklistSync" xml:space="preserve">
+    <value>Sync cloud filters</value>
+  </data>
+  <data name="DanmakuBlocklistEmpty" xml:space="preserve">
+    <value>Enter a keyword or regular expression.</value>
+  </data>
+  <data name="DanmakuBlocklistInvalidRegex" xml:space="preserve">
+    <value>Enter a valid regular expression.</value>
+  </data>
+  <data name="DanmakuBlocklistDuplicate" xml:space="preserve">
+    <value>This rule is already in your local blocklist.</value>
+  </data>
+  <data name="DanmakuBlocklistSaveFailed" xml:space="preserve">
+    <value>Couldn't save the blocklist. Try again.</value>
+  </data>
+  <data name="DanmakuBlocklistSignIn" xml:space="preserve">
+    <value>Sign in to sync.</value>
+  </data>
+  <data name="DanmakuBlocklistSyncing" xml:space="preserve">
+    <value>Syncing…</value>
+  </data>
+  <data name="DanmakuBlocklistNotSynced" xml:space="preserve">
+    <value>Not synced</value>
+  </data>
+  <data name="DanmakuBlocklistSyncCount" xml:space="preserve">
+    <value>{0:N0} cloud rules synced</value>
+  </data>
+  <data name="DanmakuBlocklistSyncFailed" xml:space="preserve">
+    <value>Couldn't sync cloud filters. Try again.</value>
+  </data>
 </root>

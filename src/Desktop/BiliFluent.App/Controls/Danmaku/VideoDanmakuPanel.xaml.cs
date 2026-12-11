@@ -51,6 +51,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     /// <inheritdoc/>
     protected override void OnControlLoaded()
     {
+        DanmakuFilterSettings.Store.Changed += OnBlocklistChanged;
         if (ViewModel is null)
         {
             return;
@@ -92,6 +93,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     /// <inheritdoc/>
     protected override void OnControlUnloaded()
     {
+        DanmakuFilterSettings.Store.Changed -= OnBlocklistChanged;
         SubscribeViewModel(null);
         SizeChanged -= OnPanelSizeChanged;
         CancelRedraw();
@@ -296,6 +298,23 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private void OnRedrawDanmaku(object? sender, EventArgs e)
         => Redraw();
 
+    private void OnBlocklistChanged(object? sender, EventArgs e)
+    {
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(() => OnBlocklistChanged(sender, e));
+            return;
+        }
+
+        if (!IsLoaded || ViewModel is null) return;
+        // Drop on-screen items and pending work from the old policy, but keep the raw
+        // ViewModel data and playback position so removed rules can restore candidates.
+        var position = _lastProgress;
+        OnRequestClearDanmaku(this, EventArgs.Empty);
+        _lastProgress = position;
+        Redraw(immediately: true);
+    }
+
     private void ResetDanmakuStyle()
     {
         if (ViewModel is null)
@@ -365,7 +384,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _danmakuMaster?.SetRollingSpeed(finalSpeed);
     }
 
-    private void Redraw()
+    private void Redraw(bool immediately = false)
     {
         CancelRedraw();
         _mpvRenderer?.Invalidate();
@@ -378,7 +397,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             _redrawTimer.Tick += OnRedrawTimerTick;
         }
 
-        _redrawTimer.Interval = TimeSpan.FromMilliseconds(_rendererType == DanmakuRendererType.Mpv ? 800 : 150);
+        _redrawTimer.Interval = TimeSpan.FromMilliseconds(immediately ? 1 : _rendererType == DanmakuRendererType.Mpv ? 800 : 150);
         _redrawTimer.Start();
     }
 
@@ -404,9 +423,10 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             }
 
             var useMpv = _rendererType == DanmakuRendererType.Mpv;
+            var filter = DanmakuFilterSettings.Store.Policy;
             var parsed = await Task.Run(() =>
             {
-                var items = BilibiliDanmakuParser.GetDanmakuList(snapshot, true, token);
+                var items = BilibiliDanmakuParser.GetDanmakuList(snapshot, true, filter, token);
                 var assItems = useMpv ? items.Select(ToMpvItem).ToArray() : null;
                 return (Danmakus: items, AssItems: assItems);
             }, token);

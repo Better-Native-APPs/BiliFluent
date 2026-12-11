@@ -21,6 +21,9 @@ public static class BilibiliDanmakuParser
     /// </summary>
     /// <returns>弹幕条目列表.</returns>
     public static List<DanmakuItem> GetDanmakuList(IEnumerable<DanmakuInformation> danmakuElems, bool mergeDuplicate, CancellationToken cancellationToken = default)
+        => GetDanmakuList(danmakuElems, mergeDuplicate, DanmakuFilterPolicy.Empty, cancellationToken);
+
+    internal static List<DanmakuItem> GetDanmakuList(IEnumerable<DanmakuInformation> danmakuElems, bool mergeDuplicate, DanmakuFilterPolicy filter, CancellationToken cancellationToken)
     {
         var list = new List<DanmakuItem>();
         var duplicatedDanmakuDict = new Dictionary<string, List<DuplicatedDanmakuItem>>();
@@ -28,6 +31,8 @@ public static class BilibiliDanmakuParser
         foreach (var danmakuElem in danmakuElems)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var isAdvanced = danmakuElem.Mode == (int)DanmakuMode.Advanced;
+            if (!isAdvanced && filter.IsBlocked(danmakuElem.Content, danmakuElem.SenderHash)) continue;
             var mode = DanmakuMode.Unknown;
             if (mergeDuplicate)
             {
@@ -69,6 +74,8 @@ public static class BilibiliDanmakuParser
             var item = ParseDanmakuItem(danmakuElem);
             if (item != null)
             {
+                // Advanced danmaku text is decoded from its JSON presentation payload.
+                if (isAdvanced && filter.IsBlocked(item.Text, danmakuElem.SenderHash)) continue;
                 list.Add(item);
             }
             else

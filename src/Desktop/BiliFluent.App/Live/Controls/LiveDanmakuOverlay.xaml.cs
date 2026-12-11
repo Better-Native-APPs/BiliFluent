@@ -2,6 +2,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using BiliCopilot.UI.Controls.Danmaku;
 using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
@@ -122,6 +123,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
     {
         if (_attached) return;
         _attached = true;
+        DanmakuFilterSettings.Store.Changed += OnBlocklistChanged;
         SynchronizeDanmakuVisibility();
         SubscribeConnector(Connector);
 
@@ -152,6 +154,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
     {
         if (!_attached) return;
         _attached = false;
+        DanmakuFilterSettings.Store.Changed -= OnBlocklistChanged;
         SubscribeConnector(null);
 
         ClearAll(); // Also unhooks CompositionTarget.Rendering.
@@ -212,6 +215,24 @@ public sealed partial class LiveDanmakuOverlay : UserControl
 
     // ---------------------------------------------------------------- incoming handoff
 
+    private void OnBlocklistChanged(object? sender, EventArgs e)
+    {
+        if (!_dispatcher.HasThreadAccess)
+        {
+            _dispatcher.TryEnqueue(() => OnBlocklistChanged(sender, e));
+            return;
+        }
+
+        if (!_attached) return;
+        var filter = DanmakuFilterSettings.Store.Policy;
+        for (var i = _active.Count - 1; i >= 0; i--)
+        {
+            if (filter.IsBlocked(_active[i].Text)) RemoveAt(i);
+        }
+
+        if (_active.Count == 0) UnhookRendering();
+    }
+
     private void OnMessageReceived(object? sender, LiveChatMessage message)
     {
         // A message of a connector that was replaced in the meantime is not drawn.
@@ -244,6 +265,8 @@ public sealed partial class LiveDanmakuOverlay : UserControl
         if (!_attached || !_danmakuVisible || !IsLoaded || _playback != LivePlaybackState.Playing) return;
         if (_binding is not { } binding || message.Binding != binding) return;
         if (_active.Count >= MaxActive || _width < 48 || _height < 48) return;
+        // The live message contract has text and a numeric user ID, but no sender hash.
+        if (DanmakuFilterSettings.Store.Policy.IsBlocked(message.Text)) return;
 
         var text = Normalize(message.Text);
         if (text.Length == 0) return;
@@ -267,7 +290,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
         host.RenderTransform = transform;
         Canvas.SetTop(host, TopPadding + (lane * laneHeight));
         DanmakuCanvas.Children.Add(host);
-        _active.Add(new Item(host, transform, lane, width, startX, speed, now, reduced));
+        _active.Add(new Item(host, transform, lane, width, startX, speed, now, reduced, message.Text));
         HookRendering();
     }
 
@@ -422,7 +445,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
 
     private sealed class Item
     {
-        public Item(Grid host, TranslateTransform transform, int lane, double width, double startX, double speed, double start, bool isStatic)
+        public Item(Grid host, TranslateTransform transform, int lane, double width, double startX, double speed, double start, bool isStatic, string text)
         {
             Host = host;
             Transform = transform;
@@ -433,6 +456,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
             Speed = speed;
             Start = start;
             Static = isStatic;
+            Text = text;
         }
 
         public Grid Host { get; }
@@ -452,5 +476,7 @@ public sealed partial class LiveDanmakuOverlay : UserControl
         public double Start { get; }
 
         public bool Static { get; }
+
+        public string Text { get; }
     }
 }
