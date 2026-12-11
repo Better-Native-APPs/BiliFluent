@@ -19,6 +19,7 @@
             x:Name="HoverFlyout"
             AreOpenCloseAnimationsEnabled="False"
             Closed="OnHoverFlyoutClosed"
+            LightDismissOverlayMode="Off"
             ShouldConstrainToRootBounds="False">
             <Flyout.FlyoutPresenterStyle>
                 <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">

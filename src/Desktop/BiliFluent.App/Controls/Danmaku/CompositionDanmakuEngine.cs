@@ -1,25 +1,21 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Graphics.Canvas;
-using Microsoft.Graphics.Canvas.Geometry;
-using Microsoft.Graphics.Canvas.Text;
 using Microsoft.Graphics.Canvas.UI.Composition;
 using Microsoft.Graphics.DirectX;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Hosting;
 using Richasy.Danmaku.Enums;
 using Richasy.Danmaku.Legacy;
 using Richasy.Danmaku.Models;
 using System.Diagnostics;
 using System.Numerics;
-using Windows.UI;
 
 namespace BiliCopilot.UI.Controls.Danmaku;
 
 /// <summary>UI-thread scheduler for ordinary danmaku; the compositor owns all per-frame motion.</summary>
-internal sealed class CompositionDanmakuEngine
+internal sealed partial class CompositionDanmakuEngine
 {
     private const double DefaultLifetimeMs = 4000;
     private const float LaneGap = 4;
@@ -68,7 +64,7 @@ internal sealed class CompositionDanmakuEngine
         _linear = _compositor.CreateLinearEasingFunction();
         ElementCompositionPreview.SetElementChildVisual(host, _layer);
         _timer = host.DispatcherQueue.CreateTimer();
-        _timer.Interval = TimeSpan.FromMilliseconds(175);
+        _timer.Interval = TimeSpan.FromMilliseconds(50);
         _timer.Tick += OnTick;
         _host.SizeChanged += OnHostSizeChanged;
         UpdateViewport();
@@ -76,6 +72,7 @@ internal sealed class CompositionDanmakuEngine
 
     internal void SetDanmakuList(IReadOnlyList<DanmakuItem> items)
     {
+        VerifyAccess();
         Clear();
         _items.AddRange(items);
         UpdateTimer();
@@ -83,6 +80,7 @@ internal sealed class CompositionDanmakuEngine
 
     internal void UpdateViewport()
     {
+        VerifyAccess();
         var width = (float)_host.ActualWidth;
         var height = (float)_host.ActualHeight;
         var scale = (float)(_host.XamlRoot?.RasterizationScale ?? 1);
@@ -93,6 +91,7 @@ internal sealed class CompositionDanmakuEngine
         _width = width;
         _height = height;
         _rasterScale = scale;
+        InvalidateRasterization();
         _layer.Size = new Vector2(width, height);
         for (var i = _active.Count - 1; i >= 0; i--)
         {
@@ -114,17 +113,20 @@ internal sealed class CompositionDanmakuEngine
 
     internal void SetVisible(bool visible)
     {
+        VerifyAccess();
         if (_visible == visible) return;
         var now = Stopwatch.GetTimestamp();
+        Snapshot(now);
         SetClock(CurrentTime(now), now);
         _visible = visible;
         _layer.IsVisible = visible;
-        if (!visible) ClearVisuals();
+        RestoreMotion(now);
         UpdateTimer();
     }
 
     internal void Seek(uint ms)
     {
+        VerifyAccess();
         ClearVisuals();
         var left = 0;
         var right = _items.Count;
@@ -135,25 +137,23 @@ internal sealed class CompositionDanmakuEngine
             else right = mid;
         }
         _next = left;
+        InvalidateRasterization(rewind: false);
         SetClock(ms, Stopwatch.GetTimestamp());
         UpdateTimer();
     }
 
     internal void UpdateTime(uint ms)
     {
+        VerifyAccess();
         var now = Stopwatch.GetTimestamp();
-        // Position updates are quantized and delivered asynchronously. Do not
-        // disturb all running sprite animations for ordinary playback jitter.
-        if (ms + 250d < _positionMs || Math.Abs(ms - CurrentTime(now)) > 800)
-        {
-            Seek(ms);
-            return;
-        }
+        // Only the player's explicit Seeking transition may clear visuals.
+        // A delayed/quantized sample or the first sample after pause is not a seek.
         SetClock(ms, now);
     }
 
     internal void Pause()
     {
+        VerifyAccess();
         if (_paused) return;
         var now = Stopwatch.GetTimestamp();
         SetClock(CurrentTime(now), now);
@@ -165,16 +165,19 @@ internal sealed class CompositionDanmakuEngine
 
     internal void Resume()
     {
+        VerifyAccess();
         if (!_paused) return;
         _paused = false;
         var now = Stopwatch.GetTimestamp();
         _positionAt = now;
         RestoreMotion(now);
         if (_visible) Pump(now);
+        UpdateTimer();
     }
 
     internal void SetRollingSpeed(double speed, double extraSpeed)
     {
+        VerifyAccess();
         speed = Math.Max(0.1, speed);
         extraSpeed = Math.Max(0.1, extraSpeed);
         if (_speed == speed && _extraSpeed == extraSpeed) return;
@@ -186,17 +189,44 @@ internal sealed class CompositionDanmakuEngine
         RestoreMotion(now);
     }
 
-    internal void SetOpacity(double value) => _layer.Opacity = (float)Math.Clamp(value, 0, 1);
-    internal void SetRollingAreaRatio(int value) => _area = Math.Clamp(value, 1, 10) / 10f;
-    internal void SetDanmakuFontSizeOffset(double value) => _fontScale = value;
-    internal void SetFontFamilyName(string? value) => _font = value ?? "Microsoft YaHei UI";
-    internal void SetIsTextBold(bool value) => _bold = value;
-    internal void SetOutlineSize(double value) => _outline = (float)Math.Max(0, value);
-    internal void SetRollingDensity(int value) => _density = value > 0 ? value * 10 : -1;
-    internal void SetAutoControlDensity(bool value) => _autoDensity = value;
+    internal void SetOpacity(double value) { VerifyAccess(); _layer.Opacity = (float)Math.Clamp(value, 0, 1); }
+    internal void SetRollingAreaRatio(int value) { VerifyAccess(); _area = Math.Clamp(value, 1, 10) / 10f; }
+    internal void SetDanmakuFontSizeOffset(double value)
+    {
+        VerifyAccess();
+        if (_fontScale == value) return;
+        _fontScale = value;
+        InvalidateRasterization();
+    }
+    internal void SetFontFamilyName(string? value)
+    {
+        VerifyAccess();
+        value ??= "Microsoft YaHei UI";
+        if (_font == value) return;
+        _font = value;
+        InvalidateRasterization();
+    }
+    internal void SetIsTextBold(bool value)
+    {
+        VerifyAccess();
+        if (_bold == value) return;
+        _bold = value;
+        InvalidateRasterization();
+    }
+    internal void SetOutlineSize(double value)
+    {
+        VerifyAccess();
+        var outline = (float)Math.Max(0, value);
+        if (_outline == outline) return;
+        _outline = outline;
+        InvalidateRasterization();
+    }
+    internal void SetRollingDensity(int value) { VerifyAccess(); _density = value > 0 ? value * 10 : -1; }
+    internal void SetAutoControlDensity(bool value) { VerifyAccess(); _autoDensity = value; }
 
     internal void SetDanmakuEnabledType(bool rolling, bool top, bool bottom)
     {
+        VerifyAccess();
         (_rolling, _top, _bottom) = (rolling, top, bottom);
         for (var i = _active.Count - 1; i >= 0; i--)
             if (!IsEnabled(_active[i].Item.Mode)) RemoveAt(i);
@@ -205,22 +235,26 @@ internal sealed class CompositionDanmakuEngine
 
     internal void AddRealtimeDanmaku(DanmakuItem item, bool insertToList)
     {
+        VerifyAccess();
         item.AllowDensityControl = false;
-        var displayed = _visible && TrySpawn(item, 0, Stopwatch.GetTimestamp());
+        var queued = _visible && _realtime.Count < MaxPreparedItems;
+        if (queued) _realtime.Enqueue(item);
         if (insertToList)
         {
             var index = _items.FindIndex(candidate => candidate.StartMs > item.StartMs);
             if (index < 0) index = _items.Count;
             _items.Insert(index, item);
-            // Do not schedule the one we just showed a second time.
-            if (index < _next || (index == _next && displayed)) _next++;
-            else if (displayed) item.IsRealtime = true;
+            // The realtime queue owns this occurrence, including while paused.
+            if (index < _next) _next++;
+            else if (queued) item.IsRealtime = true;
         }
+        ScheduleRasterization();
         UpdateTimer();
     }
 
     internal bool TryHitTest(double x, double y, out DanmakuHitInfo info)
     {
+        VerifyAccess();
         info = default;
         if (!_visible || x < 0 || y < 0 || x >= _width || y >= _height) return false;
         var now = Stopwatch.GetTimestamp();
@@ -238,6 +272,7 @@ internal sealed class CompositionDanmakuEngine
 
     internal void FreezeItem(string sourceId)
     {
+        VerifyAccess();
         if (string.IsNullOrEmpty(sourceId)) return;
         var entry = _active.FindLast(entry => string.Equals(entry.Item.Id, sourceId, StringComparison.Ordinal));
         if (entry is null || entry == _frozen) return;
@@ -251,6 +286,7 @@ internal sealed class CompositionDanmakuEngine
 
     internal void ReleaseFrozenItem()
     {
+        VerifyAccess();
         if (_frozen is not { } entry) return;
         _frozen = null;
         ApplyMotion(entry, Stopwatch.GetTimestamp());
@@ -259,14 +295,17 @@ internal sealed class CompositionDanmakuEngine
 
     internal void Clear()
     {
+        VerifyAccess();
         ClearVisuals();
         _items.Clear();
         _next = 0;
+        InvalidateRasterization(rewind: false);
         UpdateTimer();
     }
 
     internal void Close()
     {
+        VerifyAccess();
         if (_closed) return;
         _closed = true;
         _timer.Stop();
@@ -278,6 +317,7 @@ internal sealed class CompositionDanmakuEngine
         _clip.Dispose();
         _linear.Dispose();
         ReleaseGraphics();
+        RetireRasterizer();
     }
 
     private void OnTick(DispatcherQueueTimer sender, object args)
@@ -287,27 +327,36 @@ internal sealed class CompositionDanmakuEngine
 
     private void Pump(long now)
     {
-        if (_visible && !_paused && _width > 0 && _height > 0)
+        VerifyAccess();
+        var started = Stopwatch.GetTimestamp();
+        if (_visible && _width > 0 && _height > 0)
         {
             for (var i = _active.Count - 1; i >= 0; i--)
             {
                 var entry = _active[i];
-                if (entry != _frozen && entry.Moving && entry.Elapsed(now) >= entry.DurationMs) RemoveAt(i);
+                if (!_paused && entry != _frozen && entry.Moving && entry.Elapsed(now) >= entry.DurationMs) RemoveAt(i);
             }
 
             var position = CurrentTime(now);
-            while (_next < _items.Count && _items[_next].StartMs <= position)
+            var committed = 0;
+            while (committed < MaxCommitsPerTick && Stopwatch.GetElapsedTime(started).TotalMilliseconds < CommitBudgetMs)
             {
-                var item = _items[_next++];
-                if (item.IsRealtime) item.IsRealtime = false;
-                else if (IsEnabled(item.Mode)) TrySpawn(item, Math.Max(0, position - item.StartMs), now);
+                // Future scheduled textures cannot block an immediate send while paused.
+                var index = _ready.FindIndex(item => item.Realtime || (!_paused && item.Item.StartMs <= position));
+                if (index < 0) break;
+                var prepared = _ready[index];
+                _ready.RemoveAt(index);
+                using (prepared) TrySpawn(prepared, prepared.Realtime ? 0 : Math.Max(0, position - prepared.Item.StartMs), now);
+                committed++;
             }
         }
+        ScheduleRasterization();
         UpdateTimer();
     }
 
-    private bool TrySpawn(DanmakuItem item, double lateMs, long now)
+    private bool TrySpawn(RasterizedItem prepared, double lateMs, long now)
     {
+        var item = prepared.Item;
         if (_width <= 24 || _height <= 0 || !IsEnabled(item.Mode) || string.IsNullOrWhiteSpace(item.Text)) return false;
         var rolling = item.Mode is DanmakuMode.Rolling or DanmakuMode.ReverseRolling;
         if (rolling && item.AllowDensityControl && _density > 0
@@ -316,27 +365,10 @@ internal sealed class CompositionDanmakuEngine
 
         try
         {
-            EnsureGraphics();
-            var device = _device!;
-            using var format = new CanvasTextFormat
-            {
-                FontFamily = item.FontFamilyName ?? _font,
-                FontSize = GetFontSize(item.BaseFontSize),
-                FontWeight = (item.IsBold ?? _bold) ? FontWeights.Bold : FontWeights.Normal,
-                WordWrapping = rolling ? CanvasWordWrapping.NoWrap : CanvasWordWrapping.Wrap,
-                LocaleName = "zh-CN",
-                Options = CanvasDrawTextOptions.EnableColorFont,
-            };
-            using var layout = new CanvasTextLayout(device, item.Text, format, _width - 24, 0);
-            var bounds = layout.DrawBounds;
-            var pad = Math.Max(2, item.HasOutline ? _outline : 0);
-            var width = (float)bounds.Width + (2 * pad);
-            var height = (float)bounds.Height + (2 * pad);
-            var pixelSize = new Size(Math.Ceiling(width * _rasterScale), Math.Ceiling(height * _rasterScale));
-            if (bounds.Width <= 0 || bounds.Height <= 0 || pixelSize.Width > device.MaximumBitmapSizeInPixels
-                || pixelSize.Height > device.MaximumBitmapSizeInPixels) return false;
-            width = (float)pixelSize.Width / _rasterScale;
-            height = (float)pixelSize.Height / _rasterScale;
+            EnsureGraphics(prepared.Bitmap.Device);
+            var width = prepared.Width;
+            var height = prepared.Height;
+            var pixelSize = prepared.Bitmap.SizeInPixels;
 
             var reverse = item.Mode == DanmakuMode.ReverseRolling;
             var velocity = GetSpeedDipPerSec(width, _rasterScale, _speed, _extraSpeed);
@@ -348,7 +380,8 @@ internal sealed class CompositionDanmakuEngine
             if (lane < 0) return false;
             var y = item.Mode == DanmakuMode.Bottom ? _height - lane - height : lane;
 
-            var surface = _graphics!.CreateDrawingSurface(pixelSize, DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
+            var surface = _graphics!.CreateDrawingSurface(new Size(pixelSize.Width, pixelSize.Height),
+                DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
             CompositionSurfaceBrush? brush = null;
             SpriteVisual? sprite = null;
             try
@@ -357,15 +390,9 @@ internal sealed class CompositionDanmakuEngine
                     new Rect(0, 0, pixelSize.Width, pixelSize.Height), 96 * _rasterScale))
                 {
                     ds.Clear(Colors.Transparent);
-                    var textOffset = new Vector2(pad - (float)bounds.X, pad - (float)bounds.Y);
-                    if (item.HasOutline && _outline > 0)
-                    {
-                        using var geometry = CanvasGeometry.CreateText(layout);
-                        var outlineColor = item.TextColor.R + item.TextColor.G + item.TextColor.B < 0x20 ? Colors.White : item.OutlineColor;
-                        ds.DrawGeometry(geometry, textOffset, outlineColor, _outline);
-                    }
-                    ds.DrawTextLayout(layout, textOffset, Color.FromArgb(255, item.TextColor.R, item.TextColor.G, item.TextColor.B));
-                    if (item.HasBorder) ds.DrawRectangle(0.5f, 0.5f, width - 1, height - 1, Colors.Gray);
+                    // The worker has measured and rasterized the text. UI work is
+                    // one texture copy plus composition object/animation binding.
+                    ds.DrawImage(prepared.Bitmap);
                 }
 
                 brush = _compositor.CreateSurfaceBrush(surface);
@@ -474,8 +501,9 @@ internal sealed class CompositionDanmakuEngine
 
     private void ApplyMotion(ActiveItem entry, long now)
     {
-        entry.Sprite.StopAnimation("Offset.X");
+        entry.Sprite.StopAnimation("Offset");
         entry.Sprite.Offset = new Vector3(entry.X, entry.Y, 0);
+        entry.Moving = false;
         if (_paused || !_visible || entry == _frozen) return;
 
         entry.Moving = true;
@@ -486,11 +514,11 @@ internal sealed class CompositionDanmakuEngine
             var distance = entry.Item.Mode == DanmakuMode.ReverseRolling ? entry.EndX - entry.X : entry.X - entry.EndX;
             entry.DurationMs = Math.Max(0, distance / entry.Speed * 1000);
             if (entry.DurationMs <= 0) return;
-            using var motion = _compositor.CreateScalarKeyFrameAnimation();
+            using var motion = _compositor.CreateVector3KeyFrameAnimation();
             motion.Duration = TimeSpan.FromMilliseconds(Math.Max(1, entry.DurationMs));
-            motion.InsertKeyFrame(0, entry.X, _linear);
-            motion.InsertKeyFrame(1, entry.EndX, _linear);
-            entry.Sprite.StartAnimation("Offset.X", motion);
+            motion.InsertKeyFrame(0, new Vector3(entry.X, entry.Y, 0), _linear);
+            motion.InsertKeyFrame(1, new Vector3(entry.EndX, entry.Y, 0), _linear);
+            entry.Sprite.StartAnimation("Offset", motion);
         }
         else
         {
@@ -505,8 +533,9 @@ internal sealed class CompositionDanmakuEngine
 
     private void UpdateTimer()
     {
-        if (!_closed && _visible && !_paused && _width > 0 && _height > 0
-            && (_next < _items.Count || _active.Any(entry => entry.Moving)))
+        if (!_closed && _visible && (!_paused || _ready.Any(item => item.Realtime) || _realtime.Count > 0)
+            && _width > 0 && _height > 0
+            && (_next < _items.Count || _ready.Count > 0 || _rasterizing || _active.Any(entry => entry.Moving)))
         {
             if (!_timer.IsRunning) _timer.Start();
         }
@@ -516,10 +545,14 @@ internal sealed class CompositionDanmakuEngine
         }
     }
 
-    private void EnsureGraphics()
+    private void EnsureGraphics(CanvasDevice device)
     {
-        if (_graphics is not null) return;
-        var device = CanvasDevice.GetSharedDevice();
+        if (_graphics is not null && ReferenceEquals(_device, device)) return;
+        if (_graphics is not null)
+        {
+            ClearVisuals();
+            ReleaseGraphics();
+        }
         var graphics = CanvasComposition.CreateCompositionGraphicsDevice(_compositor, device);
         _graphics = graphics;
         _device = device;
@@ -532,6 +565,7 @@ internal sealed class CompositionDanmakuEngine
         {
             if (_closed || !ReferenceEquals(sender, _device)) return;
             ClearVisuals();
+            InvalidateRasterization();
             ReleaseGraphics();
             UpdateTimer();
         });
@@ -542,6 +576,7 @@ internal sealed class CompositionDanmakuEngine
             if (_closed || !ReferenceEquals(sender, _graphics)) return;
             // Old surface contents are invalid even if the graphics object survives.
             ClearVisuals();
+            InvalidateRasterization();
             UpdateTimer();
         });
 
@@ -571,6 +606,12 @@ internal sealed class CompositionDanmakuEngine
         entry.Sprite.Dispose();
         entry.Brush.Dispose();
         entry.Surface.Dispose();
+    }
+
+    private void VerifyAccess()
+    {
+        if (!_host.DispatcherQueue.HasThreadAccess)
+            throw new InvalidOperationException("Composition danmaku must be accessed on its UI DispatcherQueue.");
     }
 
     private sealed class ActiveItem(DanmakuItem item, SpriteVisual sprite, CompositionSurfaceBrush brush,

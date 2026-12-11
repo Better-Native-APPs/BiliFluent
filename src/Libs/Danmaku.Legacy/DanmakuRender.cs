@@ -3,7 +3,6 @@ using Richasy.Danmaku.Enums;
 using Richasy.Danmaku.Models;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Effects;
-using Microsoft.Graphics.Canvas.Geometry;
 using Microsoft.Graphics.Canvas.Text;
 using Microsoft.Graphics.Canvas.UI;
 using Microsoft.Graphics.Canvas.UI.Xaml;
@@ -61,6 +60,7 @@ namespace Richasy.Danmaku.Legacy
         private Color _borderColor = Colors.Blue;
         private string _defaultFontFamilyName = DefaultFontFamilyName;
         private double _outlineSize = 0d;
+        internal int Generation => _renderGeneration;
 
         public float CanvasWidth
         {
@@ -235,7 +235,10 @@ namespace Richasy.Danmaku.Legacy
             {
                 RenderLayer layer = _renderLayerList[layerId];
                 long lockRequested = measure ? Stopwatch.GetTimestamp() : 0;
-                lock (layer.RenderList)
+                // Hover observes a frame; it must never wait behind a GPU sprite
+                // batch being flushed on the Win2D game-loop thread.
+                if (!Monitor.TryEnter(layer.RenderList)) return false;
+                try
                 {
                     if (measure)
                     {
@@ -269,6 +272,7 @@ namespace Richasy.Danmaku.Legacy
                         }
                     }
                 }
+                finally { Monitor.Exit(layer.RenderList); }
             }
 
             return false;
@@ -284,7 +288,8 @@ namespace Richasy.Danmaku.Legacy
             for (int layerId = _renderLayerList.Length - 1; layerId >= 0; layerId--)
             {
                 RenderLayer layer = _renderLayerList[layerId];
-                lock (layer.RenderList)
+                if (!Monitor.TryEnter(layer.RenderList)) return;
+                try
                 {
                     if (_isStopped)
                     {
@@ -307,6 +312,7 @@ namespace Richasy.Danmaku.Legacy
                         }
                     }
                 }
+                finally { Monitor.Exit(layer.RenderList); }
             }
         }
 
@@ -342,11 +348,11 @@ namespace Richasy.Danmaku.Legacy
 
         /// <exception cref="System.ArgumentOutOfRangeException">layerId >= max layer count</exception>
         /// <exception cref="System.ArgumentNullException">device is null</exception>
-        public void RenderDanmakuItem(uint layerId, DanmakuItem danmakuItem)
+        public void RenderDanmakuItem(uint layerId, DanmakuItem danmakuItem, int? expectedGeneration = null)
         {
-            int generation = _renderGeneration;
+            int generation = expectedGeneration ?? _renderGeneration;
             CanvasDevice device = _device;
-            if (device == null || _isStopped || !_isVisible)
+            if (device == null || _isStopped || !_isVisible || generation != _renderGeneration)
             {
                 return;
             }
@@ -553,10 +559,13 @@ namespace Richasy.Danmaku.Legacy
                             }
                             if (renderItem.HasOutline && _outlineSize > 0)
                             {
-                                using CanvasGeometry geometry = CanvasGeometry.CreateText(textLayout);
                                 Color outlineColor = renderItem.TextColor.R + renderItem.TextColor.G + renderItem.TextColor.B < 0x20 ? Colors.White : renderItem.OutlineColor;
                                 outlineColor.A = renderItem.TextColor.A;
-                                drawingSession.DrawGeometry(geometry, 0, 0, outlineColor, (float)_outlineSize * _scale);
+                                float radius = (float)_outlineSize * _scale / 2;
+                                for (int y = -1; y <= 1; y++)
+                                    for (int x = -1; x <= 1; x++)
+                                        if (x != 0 || y != 0)
+                                            drawingSession.DrawTextLayout(textLayout, x * radius, y * radius, outlineColor);
                             }
                             drawingSession.DrawTextLayout(textLayout, 0, 0, renderItem.TextColor);
                         }
@@ -680,7 +689,6 @@ namespace Richasy.Danmaku.Legacy
             {
                 if (_isVisible == visible) return;
                 _isVisible = visible;
-                if (!visible) ClearAllItems();
                 UpdateRenderLoop(invalidate: true);
             }
         }

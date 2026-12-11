@@ -12,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Foundation.Diagnostics;
 using Windows.UI;
@@ -28,6 +29,8 @@ namespace Richasy.Danmaku.Legacy
         private readonly AutoResetEvent _updateEvent = new AutoResetEvent(false);
         private List<DanmakuItem> _danmakuList = new List<DanmakuItem>();
         private volatile bool _isClosing;
+        private volatile bool _isPaused = true;
+        private volatile bool _isVisible = true;
         private int _lastIndex;
         private uint _lastTimeMs;
         private volatile bool _isTopEnabled;
@@ -53,7 +56,7 @@ namespace Richasy.Danmaku.Legacy
             }
 
             var canvas = new CanvasAnimatedControl();
-            canvas.UseSharedDevice = true;
+            canvas.UseSharedDevice = false;
             canvas.ForceSoftwareRenderer = useSoftwareRender;
             canvas.ClearColor = Colors.Transparent;
             canvas.Background = new SolidColorBrush(Colors.Transparent);
@@ -206,7 +209,7 @@ namespace Richasy.Danmaku.Legacy
 
             lock (_updateTimeQueue)
             {
-                if (_updateTimeQueue.LastOrDefault() == currentMs)
+                if (_updateTimeQueue.Count > 0 && _updateTimeQueue.Last() == currentMs)
                 {
                     // Avoid duplicate updates
                     return;
@@ -221,17 +224,22 @@ namespace Richasy.Danmaku.Legacy
         {
             if (!_isClosing && _render is not null)
             {
+                _isPaused = true;
                 _render.Pause();
             }
         }
 
         public void Resume()
         {
+            if (_isClosing) return;
+            _isPaused = false;
             _render?.Start();
+            _updateEvent.Set();
         }
 
         public void SetVisible(bool visible)
         {
+            _isVisible = visible;
             _render?.SetVisible(visible);
             if (!visible) ClearPendingUpdates();
         }
@@ -241,6 +249,7 @@ namespace Richasy.Danmaku.Legacy
             lock (_danmakuLock)
             {
                 _render?.Pause();
+                _isPaused = true;
                 _render?.Stop();
                 ClearPendingUpdates();
             }
@@ -310,7 +319,9 @@ namespace Richasy.Danmaku.Legacy
 
             item.AllowDensityControl = false;
             item.IsRealtime = true;
-            _render.RenderDanmakuItem(layerId, item);
+            var generation = _render.Generation;
+            // Realtime sends use the same off-UI raster path as scheduled items.
+            _ = Task.Run(() => _render.RenderDanmakuItem(layerId, item, generation));
             if (insertToList)
             {
                 lock (_danmakuLock)
@@ -379,6 +390,8 @@ namespace Richasy.Danmaku.Legacy
                 {
                     _updateEvent.WaitOne();
 
+                    var due = new List<(uint Layer, DanmakuItem Item)>();
+                    int generation;
                     lock (_danmakuLock)
                     {
                         uint currentTimeMs;
@@ -386,23 +399,17 @@ namespace Richasy.Danmaku.Legacy
                         {
                             // AutoResetEvent may coalesce wake-ups. Process the newest pending
                             // position, advancing over every item due since the previous one.
-                            currentTimeMs = _updateTimeQueue.LastOrDefault();
+                            if (_updateTimeQueue.Count == 0 || _isPaused || !_isVisible || _isClosing) continue;
+                            currentTimeMs = _updateTimeQueue.Last();
                             _updateTimeQueue.Clear();
                         }
-                        if (currentTimeMs == 0 || _isClosing) continue;
+                        if (_isClosing) continue;
+                        // Explicit Seek owns clearing. Ordinary late/backwards samples
+                        // cannot erase all visible items after pause or scheduling jitter.
+                        _lastTimeMs = Math.Max(_lastTimeMs, currentTimeMs);
+                        generation = _render.Generation;
 
-                        // Check if app/thread has been suspended for a while or danmaku engine has been restarted
-                        if (currentTimeMs < _lastTimeMs || currentTimeMs - _lastTimeMs > 5000)
-                        {
-                            Logger.Log("Reseek after a long time suspension");
-                            Seek(currentTimeMs);
-                        }
-                        else
-                        {
-                            _lastTimeMs = currentTimeMs;
-                        }
-
-                        while (currentTimeMs > 0 && _lastIndex < _danmakuList.Count && _danmakuList[_lastIndex].StartMs <= currentTimeMs)
+                        while (_lastIndex < _danmakuList.Count && _danmakuList[_lastIndex].StartMs <= currentTimeMs)
                         {
                             if (_isClosing)
                             {
@@ -437,12 +444,19 @@ namespace Richasy.Danmaku.Legacy
                                         _ => DanmakuDefaultLayerDef.RollingLayerId,
                                     };
 
-                                    _render.RenderDanmakuItem(layerId, _danmakuList[_lastIndex]);
+                                    due.Add((layerId, _danmakuList[_lastIndex]));
                                 }
                             }
 
                             _lastIndex++;
                         }
+                    }
+                    // Never hold the master lock through DirectWrite/GPU work:
+                    // UI Seek/Clear only retire a generation and update the index.
+                    foreach (var item in due)
+                    {
+                        if (_isClosing || generation != _render.Generation) break;
+                        _render.RenderDanmakuItem(item.Layer, item.Item, generation);
                     }
                 }
             }

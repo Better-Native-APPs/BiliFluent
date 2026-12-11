@@ -43,6 +43,7 @@ public sealed partial class VideoDanmakuPanel
     private string? _hoverId;
     private string _hoverText = string.Empty;
     private Rect _hoverZone;
+    private Rect _hoverRootZone;
     private long _hoverLeftAt;
     private bool _hoverPointerInBar;
     private int _hoverSession;
@@ -118,7 +119,9 @@ public sealed partial class VideoDanmakuPanel
         // A press belongs to the player (pause, full screen, drag, context menu), so step aside.
         // The bar only returns after the pointer moves again, e.g. to pick a danmaku once paused.
         DismissHover();
+        _hoverPointValid = false;
         _hoverMovedAt = 0;
+        StopHoverTracking();
     }
 
     private void OnHoverPointerExited(object sender, PointerRoutedEventArgs e)
@@ -139,7 +142,13 @@ public sealed partial class VideoDanmakuPanel
     private void OnHoverFlyoutClosed(object? sender, object e)
     {
         // Also reached when the system closes the flyout, for example on a press outside.
-        if (!HoverFlyout.IsOpen) DismissHover();
+        if (!HoverFlyout.IsOpen)
+        {
+            DismissHover();
+            _hoverPointValid = false;
+            _hoverMovedAt = 0;
+            StopHoverTracking();
+        }
     }
 
     private void StartHoverTracking()
@@ -269,7 +278,7 @@ public sealed partial class VideoDanmakuPanel
             if (XamlRoot?.CoordinateConverter is { } converter && PInvoke.GetCursorPos(out var cursor))
             {
                 var local = converter.ConvertScreenToLocal(new Windows.Graphics.PointInt32(cursor.X, cursor.Y));
-                isInside = RootGrid.TransformToVisual(null).TransformBounds(_hoverZone).Contains(local);
+                isInside = _hoverRootZone.Contains(local);
             }
         }
         catch (Exception)
@@ -305,6 +314,7 @@ public sealed partial class VideoDanmakuPanel
             bounds.Top - (isBelow ? 6 : 16),
             bounds.Width + 16,
             bounds.Height + 22);
+        _hoverRootZone = RootGrid.TransformToVisual(null).TransformBounds(_hoverZone);
 
         _hoverId = hit.SourceId;
         _hoverText = hit.Text ?? string.Empty;
@@ -330,7 +340,9 @@ public sealed partial class VideoDanmakuPanel
         try
         {
             // A press on the player while the bar is open must still pause or open the menu.
-            HoverFlyout.OverlayInputPassThroughElement = _hoverOverlay;
+            // Normal-mode transports may be hosted outside PlayerOverlay.
+            // Pass through the entire current island, not just the video subtree.
+            HoverFlyout.OverlayInputPassThroughElement = XamlRoot?.Content;
             HoverFlyout.ShowAt(this, new FlyoutShowOptions
             {
                 Position = anchor,
