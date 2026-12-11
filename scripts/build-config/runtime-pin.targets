@@ -1,18 +1,18 @@
 <Project>
   <ItemGroup>
     <KnownFrameworkReference Update="@(KnownFrameworkReference)">
-      <LatestRuntimeFrameworkVersion Condition="'%(KnownFrameworkReference.TargetFramework)' == 'net11.0'">11.0.0</LatestRuntimeFrameworkVersion>
+      <LatestRuntimeFrameworkVersion Condition="'%(KnownFrameworkReference.TargetFramework)' == 'net11.0'">11.0.1</LatestRuntimeFrameworkVersion>
     </KnownFrameworkReference>
     <KnownILLinkPack Update="@(KnownILLinkPack)">
-      <ILLinkPackVersion Condition="'%(KnownILLinkPack.TargetFramework)' == 'net11.0'">11.0.0</ILLinkPackVersion>
+      <ILLinkPackVersion Condition="'%(KnownILLinkPack.TargetFramework)' == 'net11.0'">11.0.1</ILLinkPackVersion>
     </KnownILLinkPack>
     <KnownCrossgen2Pack Update="@(KnownCrossgen2Pack)">
-      <Crossgen2PackVersion Condition="'%(KnownCrossgen2Pack.TargetFramework)' == 'net11.0'">11.0.0</Crossgen2PackVersion>
+      <Crossgen2PackVersion Condition="'%(KnownCrossgen2Pack.TargetFramework)' == 'net11.0'">11.0.1</Crossgen2PackVersion>
     </KnownCrossgen2Pack>
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETCoreApp' And '$(TargetFrameworkVersion)' == 'v11.0'">
     <FrameworkReference Update="Microsoft.NETCore.App">
-      <RuntimeFrameworkVersion>11.0.0</RuntimeFrameworkVersion>
+      <RuntimeFrameworkVersion>11.0.1</RuntimeFrameworkVersion>
     </FrameworkReference>
   </ItemGroup>
   <Target Name="RecordReleaseSettings" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectName)' == 'BiliFluent.App'">
