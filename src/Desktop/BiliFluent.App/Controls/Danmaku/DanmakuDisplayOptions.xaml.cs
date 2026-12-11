@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.BiliKernel.Bili.Media;
 using Richasy.WinUIKernel.Share.Toolkits;
+using System.ComponentModel;
 using Windows.System;
 
 namespace BiliCopilot.UI.Controls.Danmaku;
@@ -20,6 +21,8 @@ public sealed partial class DanmakuDisplayOptions : DanmakuControlBase
 {
     private bool _isSynchronizingFont;
     private bool _isSyncingBlocklist;
+    private bool _isSynchronizingRenderer;
+    private DanmakuRenderViewModel? _rendererViewModel;
 
     /// <summary><see cref="IsCommandDanmakuSwitchVisible"/> dependency property.</summary>
     public static readonly DependencyProperty IsCommandDanmakuSwitchVisibleProperty =
@@ -52,22 +55,68 @@ public sealed partial class DanmakuDisplayOptions : DanmakuControlBase
         // The settings page may never have been opened: bring the shared value up to date first,
         // so that flipping the switch here is always seen as a change.
         Settings.IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsCommandDanmakuEnabled, true);
-        RendererComboBox.SelectedIndex = ViewModel.Renderer == DanmakuRendererType.Mpv ? 1 : 0;
+        ObserveRenderer(ViewModel);
         SynchronizeFontSelection();
+    }
+
+    protected override void OnControlUnloaded() => ObserveRenderer(null);
+
+    protected override void OnViewModelChanged(DanmakuRenderViewModel? oldValue, DanmakuRenderViewModel? newValue)
+    {
+        if (IsLoaded) ObserveRenderer(newValue);
+    }
+
+    private void ObserveRenderer(DanmakuRenderViewModel? viewModel)
+    {
+        if (_rendererViewModel is not null) _rendererViewModel.PropertyChanged -= OnRendererPropertyChanged;
+        _rendererViewModel = viewModel;
+        if (viewModel is null) return;
+        viewModel.PropertyChanged += OnRendererPropertyChanged;
+        SynchronizeRendererSelection();
+    }
+
+    private void OnRendererPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DanmakuRenderViewModel.Renderer)) SynchronizeRendererSelection();
+    }
+
+    private void SynchronizeRendererSelection()
+    {
+        _isSynchronizingRenderer = true;
+        try
+        {
+            RendererComboBox.SelectedIndex = ViewModel.Renderer switch
+            {
+                DanmakuRendererType.Auto => 0,
+                DanmakuRendererType.Composition => 1,
+                DanmakuRendererType.Mpv => 3,
+                _ => 2,
+            };
+        }
+        finally
+        {
+            _isSynchronizingRenderer = false;
+        }
     }
 
     private void OnRendererChanged(object sender, SelectionChangedEventArgs e)
     {
-        var index = RendererComboBox.SelectedIndex;
-        if (index < 0)
+        if (_isSynchronizingRenderer || _rendererViewModel is not { } viewModel)
         {
             return;
         }
 
-        var renderer = index == 0 ? DanmakuRendererType.Win2D : DanmakuRendererType.Mpv;
-        if (ViewModel.Renderer != renderer)
+        DanmakuRendererType? renderer = RendererComboBox.SelectedIndex switch
         {
-            ViewModel.Renderer = renderer;
+            0 => DanmakuRendererType.Auto,
+            1 => DanmakuRendererType.Composition,
+            2 => DanmakuRendererType.Win2D,
+            3 => DanmakuRendererType.Mpv,
+            _ => null,
+        };
+        if (renderer is { } value && viewModel.Renderer != value)
+        {
+            viewModel.Renderer = value;
         }
     }
 

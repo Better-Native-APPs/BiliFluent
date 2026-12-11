@@ -15,6 +15,7 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
     internal const string DefaultDanmakuFontFamily = "Microsoft YaHei UI";
     private const string LegacyDefaultDanmakuFontFamily = "Segoe UI";
     private const string HoverActionsSettingKey = "IsDanmakuHoverActionsEnabled";
+    private const string AdvancedDanmakuSettingKey = "IsAdvancedDanmakuEnabled";
     private bool _isInitializingVisibility = true;
 
     internal int Position => _position;
@@ -23,11 +24,11 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
     {
         IsShowDanmaku = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsShowDanmaku, true);
 
-        // Move the old MPV default to Win2D once. Later manual choices are kept.
-        if (!SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRendererWin2DMigrated, false))
+        // Move to Auto once. Later manual choices are kept.
+        if (!SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRendererAutoMigrated, false))
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Win2D);
-            SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRendererWin2DMigrated, true);
+            SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Auto);
+            SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRendererAutoMigrated, true);
         }
 
         // The old default was persisted on first use, so a stored legacy default is moved once.
@@ -42,10 +43,13 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
             SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuDefaultFontMigrated, true);
         }
 
-        var renderer = SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Win2D);
-        Renderer = renderer == DanmakuRendererType.Mpv ? DanmakuRendererType.Mpv : DanmakuRendererType.Win2D;
+        var renderer = SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Auto);
+        Renderer = renderer is DanmakuRendererType.Auto or DanmakuRendererType.Composition
+            or DanmakuRendererType.Win2D or DanmakuRendererType.Mpv ? renderer : DanmakuRendererType.Win2D;
+        ActiveDanmakuRenderer = Renderer == DanmakuRendererType.Auto ? DanmakuRendererType.Composition : Renderer;
         DanmakuFontFamily = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuFontFamily, DefaultDanmakuFontFamily);
         IsHoverActionsEnabled = this.Get<ISettingsToolkit>().ReadLocalSetting(HoverActionsSettingKey, true);
+        IsAdvancedEnabled = this.Get<ISettingsToolkit>().ReadLocalSetting(AdvancedDanmakuSettingKey, true);
         _isInitializingVisibility = false;
     }
 
@@ -153,6 +157,7 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
         IsRollingEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsRollingDanmakuEnabled, true);
         IsTopEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsTopDanmakuEnabled, true);
         IsBottomEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsBottomDanmakuEnabled, true);
+        IsAdvancedEnabled = this.Get<ISettingsToolkit>().ReadLocalSetting(AdvancedDanmakuSettingKey, true);
         IsHoverActionsEnabled = this.Get<ISettingsToolkit>().ReadLocalSetting(HoverActionsSettingKey, true);
         IsDanmakuLimit = true;
         ResetStyle();
@@ -232,6 +237,9 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
     partial void OnIsRollingEnabledChanged(bool value)
         => SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.IsRollingDanmakuEnabled, value);
 
+    partial void OnIsAdvancedEnabledChanged(bool value)
+        => this.Get<ISettingsToolkit>().WriteLocalSetting(AdvancedDanmakuSettingKey, value);
+
     partial void OnExtraSpeedChanged(double value)
         => ExtraSpeedChanged?.Invoke(this, EventArgs.Empty);
 
@@ -241,7 +249,7 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
     partial void OnRendererChanged(DanmakuRendererType value)
     {
         SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, value);
-        BiliCopilot.UI.Diagnostics.ErrorTelemetryContext.RecordAction(value == DanmakuRendererType.Win2D ? "danmaku:win2d" : "danmaku:mpv");
+        BiliCopilot.UI.Diagnostics.ErrorTelemetryContext.RecordAction($"danmaku:{PlaybackStutterDiagnostics.RendererName(value)}");
     }
 
     partial void OnIsHoverActionsEnabledChanged(bool value)

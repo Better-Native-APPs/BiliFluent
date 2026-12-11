@@ -35,8 +35,10 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private bool _hasDanmakuList;
     private bool _isRendererRunning;
     private DanmakuFrostMaster? _danmakuMaster;
+    private CompositionDanmakuEngine? _compositionRenderer;
     private MpvAssDanmakuRenderer? _mpvRenderer;
     private DanmakuRendererType _rendererType;
+    private (int Peak10s, bool HasAdvanced) _rendererMetrics;
     private CanvasAnimatedControl? _canvas;
     private CancellationTokenSource? _redrawCancellation;
     private DispatcherQueueTimer? _redrawTimer;
@@ -47,6 +49,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private XamlRoot? _observedRoot;
     private int _displayRefreshRate;
     private bool _isWin2DSoftwareAdapter;
+    private bool _compositionNeedsSeek;
 
     public VideoDanmakuPanel() => InitializeComponent();
 
@@ -70,9 +73,22 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void ReloadRenderer()
     {
-        var type = ViewModel?.Renderer == DanmakuRendererType.Mpv ? DanmakuRendererType.Mpv : DanmakuRendererType.Win2D;
+        if (ViewModel is not { } vm) return;
+        var type = DanmakuAutoRendererPolicy.ResolveEffectiveRenderer(vm.Renderer, _rendererMetrics);
+        if (type != _rendererType)
+        {
+            DismissHover();
+            PauseRendering();
+            CloseWin2DRenderer();
+            _compositionRenderer?.Close();
+            _compositionRenderer = null;
+            _compositionNeedsSeek = false;
+            if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
+            _mpvRenderer = null;
+        }
 
         _rendererType = type;
+        vm.ActiveDanmakuRenderer = type;
         if (type == DanmakuRendererType.Win2D && _danmakuMaster == null)
         {
             _isWin2DSoftwareAdapter = false;
@@ -81,12 +97,14 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             _canvas = RootGrid.Children.OfType<CanvasAnimatedControl>().FirstOrDefault();
             if (_canvas is not null) _canvas.CreateResources += OnWin2DCreateResources;
         }
+        else if (type == DanmakuRendererType.Composition && _compositionRenderer is null)
+        {
+            _compositionRenderer = new CompositionDanmakuEngine(RootGrid, this.Get<ILogger<VideoDanmakuPanel>>());
+        }
         else if (type == DanmakuRendererType.Mpv && _mpvRenderer is null)
         {
             _mpvRenderer = _playerViewModel?.CreateMpvDanmakuRenderer();
         }
-
-        PauseRendering();
     }
 
     /// <inheritdoc/>
@@ -105,9 +123,13 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
         DetachPlaybackHost();
         CloseWin2DRenderer();
+        _compositionRenderer?.Close();
+        _compositionRenderer = null;
         if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
         _mpvRenderer = null;
         _hasDanmakuList = false;
+        _rendererMetrics = default;
+        _compositionNeedsSeek = false;
         _isRendererRunning = false;
         RootGrid.Children.Clear();
     }
@@ -117,8 +139,10 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     {
         CancelRedraw();
         _hasDanmakuList = false;
+        _rendererMetrics = default;
         _redrawPending = false;
         _danmakuMaster?.Clear();
+        _compositionRenderer?.Clear();
         _mpvRenderer?.Clear();
         PauseRendering();
         SubscribeViewModel(IsLoaded ? newValue : null);
@@ -133,7 +157,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             if (IsLoaded && ViewModel == newValue)
             {
                 AttachPlaybackHost();
-                if (_rendererType == DanmakuRendererType.Mpv && _mpvRenderer is null) ReloadRenderer();
+                ReloadRenderer();
                 ResetDanmakuStyle();
                 Redraw();
             }
@@ -182,19 +206,12 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                     return;
                 }
 
-                if (_rendererType != ViewModel.Renderer)
-                {
-                    CancelRedraw();
-                    CloseWin2DRenderer();
-                    if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
-                    _mpvRenderer = null;
-                    _hasDanmakuList = false;
-                    _isRendererRunning = false;
-                    RootGrid.Children.Clear();
-                    ReloadRenderer();
-                    ResetDanmakuStyle();
-                    Redraw();
-                }
+                CancelRedraw();
+                _hasDanmakuList = false;
+                PauseRendering();
+                ReloadRenderer();
+                ResetDanmakuStyle();
+                Redraw();
             });
         }
         else if (e.PropertyName == nameof(DanmakuRenderViewModel.IsShowDanmaku))
@@ -215,23 +232,15 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         {
             UpdateRendererPlaybackState();
         }
-        else if (e.PropertyName == nameof(DanmakuRenderViewModel.IsDanmakuLimit))
+        else if (e.PropertyName is nameof(DanmakuRenderViewModel.IsDanmakuLimit)
+            or nameof(DanmakuRenderViewModel.DanmakuOpacity) or nameof(DanmakuRenderViewModel.DanmakuFontSize)
+            or nameof(DanmakuRenderViewModel.DanmakuArea) or nameof(DanmakuRenderViewModel.DanmakuSpeed)
+            or nameof(DanmakuRenderViewModel.DanmakuFontFamily) or nameof(DanmakuRenderViewModel.IsDanmakuBold)
+            or nameof(DanmakuRenderViewModel.OutlineSize) or nameof(DanmakuRenderViewModel.IsRollingEnabled)
+            or nameof(DanmakuRenderViewModel.IsTopEnabled) or nameof(DanmakuRenderViewModel.IsBottomEnabled)
+            or nameof(DanmakuRenderViewModel.IsAdvancedEnabled))
         {
             ResetDanmakuStyle();
-        }
-        else if (e.PropertyName == nameof(DanmakuRenderViewModel.DanmakuFontFamily))
-        {
-            _danmakuMaster?.SetFontFamilyName(ViewModel.DanmakuFontFamily);
-            UpdateMpvStyle();
-        }
-        else if (_mpvRenderer is not null && e.PropertyName is nameof(DanmakuRenderViewModel.DanmakuOpacity)
-            or nameof(DanmakuRenderViewModel.DanmakuFontSize) or nameof(DanmakuRenderViewModel.DanmakuArea)
-            or nameof(DanmakuRenderViewModel.DanmakuSpeed)
-            or nameof(DanmakuRenderViewModel.IsDanmakuBold) or nameof(DanmakuRenderViewModel.OutlineSize)
-            or nameof(DanmakuRenderViewModel.IsRollingEnabled) or nameof(DanmakuRenderViewModel.IsTopEnabled)
-            or nameof(DanmakuRenderViewModel.IsBottomEnabled))
-        {
-            UpdateMpvStyle();
         }
     }
 
@@ -242,7 +251,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         var isStandardSize = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsDanmakuStandardSize, true);
         var model = new DanmakuItem
         {
-            StartMs = Convert.ToUInt32(_lastProgress * 1000),
+            StartMs = CurrentPositionMs(),
             Mode = (DanmakuMode)((int)location),
             TextColor = color,
             BaseFontSize = isStandardSize ? 20 : 24,
@@ -252,6 +261,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         };
 
         _danmakuMaster?.AddRealtimeDanmaku(model, true);
+        _compositionRenderer?.AddRealtimeDanmaku(model, true);
         if (_mpvRenderer is not null)
         {
             var position = _observedPlayer?.Position ?? _lastProgress;
@@ -266,9 +276,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         CancelRedraw();
         _redrawPending = false;
         _hasDanmakuList = false;
+        _rendererMetrics = default;
         _lastProgress = 0;
 
         _danmakuMaster?.Clear();
+        _compositionRenderer?.Clear();
         _mpvRenderer?.Clear();
         PauseRendering();
     }
@@ -282,7 +294,12 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private void OnProgressChanged(object? sender, int e)
     {
         _lastProgress = e;
-        if (_isRendererRunning) UpdateDanmakuTime(e);
+        if (_isRendererRunning)
+        {
+            var ms = ToPositionMs(e);
+            _danmakuMaster?.UpdateTime(ms);
+            if (_observedPlayer is null) _compositionRenderer?.UpdateTime(ms);
+        }
     }
 
     private void OnResumeDanmaku(object? sender, EventArgs e)
@@ -330,6 +347,19 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             _danmakuMaster.SetIsTextBold(ViewModel.IsDanmakuBold);
             _danmakuMaster.SetDanmakuEnabledType(ViewModel.IsRollingEnabled, ViewModel.IsTopEnabled, ViewModel.IsBottomEnabled);
             _danmakuMaster.SetOutlineSize(ViewModel.OutlineSize);
+            _danmakuMaster.SetAdvancedEnabled(ViewModel.IsAdvancedEnabled);
+        }
+        if (_compositionRenderer is { } composition)
+        {
+            composition.SetRollingDensity(ViewModel.IsDanmakuLimit ? DefaultRollingDensity : -1);
+            composition.SetAutoControlDensity(ViewModel.IsDanmakuLimit);
+            composition.SetOpacity(ViewModel.DanmakuOpacity);
+            composition.SetRollingAreaRatio(Convert.ToInt32(ViewModel.DanmakuArea * 10));
+            composition.SetDanmakuFontSizeOffset(ViewModel.DanmakuFontSize);
+            composition.SetFontFamilyName(ViewModel.DanmakuFontFamily);
+            composition.SetIsTextBold(ViewModel.IsDanmakuBold);
+            composition.SetDanmakuEnabledType(ViewModel.IsRollingEnabled, ViewModel.IsTopEnabled, ViewModel.IsBottomEnabled);
+            composition.SetOutlineSize(ViewModel.OutlineSize);
         }
 
         ResetSpeed();
@@ -343,7 +373,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _mpvRenderer.SetStyle(new MpvAssDanmakuStyle(vm.DanmakuFontFamily ?? DanmakuRenderViewModel.DefaultDanmakuFontFamily, vm.DanmakuFontSize,
             vm.IsDanmakuBold, vm.DanmakuOpacity, vm.OutlineSize, vm.DanmakuArea, vm.DanmakuSpeed,
             vm.IsRollingEnabled, vm.IsTopEnabled, vm.IsBottomEnabled, vm.IsDanmakuLimit, ActualWidth, ActualHeight,
-            XamlRoot?.RasterizationScale ?? 1), delay);
+            XamlRoot?.RasterizationScale ?? 1) { Advanced = vm.IsAdvancedEnabled }, delay);
     }
 
     private static MpvAssDanmakuItem ToMpvItem(DanmakuItem item)
@@ -372,12 +402,16 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         };
 
     private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e)
-        => UpdateMpvStyle(500);
+    {
+        _compositionRenderer?.UpdateViewport();
+        UpdateMpvStyle(500);
+    }
 
     private void ResetSpeed()
     {
         var finalSpeed = ViewModel.DanmakuSpeed * 5 * ViewModel.ExtraSpeed;
         _danmakuMaster?.SetRollingSpeed(finalSpeed);
+        _compositionRenderer?.SetRollingSpeed(ViewModel.DanmakuSpeed, ViewModel.ExtraSpeed);
     }
 
     private void Redraw(bool immediately = false)
@@ -418,32 +452,37 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                     string.Create(CultureInfo.InvariantCulture, $"items={snapshot.Length} renderer={PlaybackStutterDiagnostics.RendererName(_rendererType)}"));
             }
 
-            var useMpv = _rendererType == DanmakuRendererType.Mpv;
+            var configured = viewModel.Renderer;
             var filter = DanmakuFilterSettings.Store.Policy;
             var blockLevel = DanmakuFilterSettings.BlockLevel;
             var parsed = await Task.Run(() =>
             {
                 var items = BilibiliDanmakuParser.GetDanmakuList(snapshot, true, filter, blockLevel, token);
-                var assItems = useMpv ? items.Select(ToMpvItem).ToArray() : null;
-                return (Danmakus: items, AssItems: assItems);
+                var metrics = DanmakuAutoRendererPolicy.Measure(items);
+                var assItems = configured == DanmakuRendererType.Mpv ? items.Select(ToMpvItem).ToArray() : null;
+                return (Danmakus: items, AssItems: assItems, Metrics: metrics);
             }, token);
             var danmakus = parsed.Danmakus;
             token.ThrowIfCancellationRequested();
             DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
             {
-                if (version != _redrawVersion || ViewModel != viewModel || !CanShowDanmaku()) return;
+                if (version != _redrawVersion || ViewModel != viewModel || viewModel.Renderer != configured || !CanShowDanmaku()) return;
 
                 var commitDiagnostics = PlaybackStutterDiagnostics.IsEnabled;
                 var commitStarted = commitDiagnostics ? Stopwatch.GetTimestamp() : 0;
+                _rendererMetrics = parsed.Metrics;
+                ReloadRenderer();
+                var logger = this.Get<ILogger<VideoDanmakuPanel>>();
+                if (logger.IsEnabled(LogLevel.Information))
+                    LogRendererResolution(logger, configured, _rendererType, danmakus.Count, parsed.Metrics.Peak10s, parsed.Metrics.HasAdvanced);
                 _danmakuMaster?.SetDanmakuList(danmakus);
+                _compositionRenderer?.SetDanmakuList(danmakus);
                 if (parsed.AssItems is { } assItems) _mpvRenderer?.SetItems(assItems);
                 _hasDanmakuList = danmakus.Count > 0;
                 _redrawPending = false;
-                if (_lastProgress >= 0)
-                {
-                    var position = Convert.ToUInt32(_lastProgress * 1000d);
-                    _danmakuMaster?.Seek(position);
-                }
+                var position = CurrentPositionMs();
+                _danmakuMaster?.Seek(ToPositionMs(_lastProgress));
+                _compositionRenderer?.Seek(position);
 
                 ResetDanmakuStyle();
                 UpdateRendererPlaybackState(force: true);
@@ -464,6 +503,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             if (ReferenceEquals(_redrawCancellation, cancellation)) _redrawCancellation = null;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Danmaku | renderer configured={Configured} effective={Effective} items={Items} peak10s={Peak10s} has-advanced={HasAdvanced}")]
+    private static partial void LogRendererResolution(ILogger logger, DanmakuRendererType configured,
+        DanmakuRendererType effective, int items, int peak10s, bool hasAdvanced);
 
     private void CancelRedraw()
     {
@@ -527,7 +571,20 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnObservedPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MpvPlayer.Position))
+        {
+            if (ReferenceEquals(sender, _observedPlayer) && _observedPlayer is { PlaybackState: not MpvPlayerState.Seeking }
+                && _compositionRenderer is { } composition)
+            {
+                if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
+                else if (_isRendererRunning) composition.UpdateTime(CurrentPositionMs());
+            }
+            return;
+        }
+
         if (e.PropertyName is not (nameof(MpvPlayer.PlaybackState) or nameof(MpvPlayer.IsPlaybackInitialized))) return;
+        if (ReferenceEquals(sender, _observedPlayer) && _observedPlayer?.PlaybackState == MpvPlayerState.Seeking
+            && _compositionRenderer is not null) _compositionNeedsSeek = true;
         DispatcherQueue.TryEnqueue(() =>
         {
             if (!IsLoaded || !ReferenceEquals(sender, _observedPlayer)) return;
@@ -584,6 +641,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
     {
         UpdateDisplayRefreshRate();
+        _compositionRenderer?.UpdateViewport();
         OnHostVisibilityChanged();
     }
 
@@ -596,7 +654,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void CloseWin2DRenderer()
     {
-        if (_canvas is not null) _canvas.CreateResources -= OnWin2DCreateResources;
+        if (_canvas is not null)
+        {
+            _canvas.CreateResources -= OnWin2DCreateResources;
+            RootGrid.Children.Remove(_canvas);
+        }
         _danmakuMaster?.Close();
         _danmakuMaster = null;
         _canvas = null;
@@ -605,7 +667,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private void OnWin2DCreateResources(CanvasAnimatedControl sender, CanvasCreateResourcesEventArgs args)
     {
         _isWin2DSoftwareAdapter = DxgiRenderAdapterQuery.IsWin2DSoftwareAdapter(sender.Device);
-        _danmakuMaster?.SetRefreshRate(GetWin2DRefreshRate(_displayRefreshRate, _isWin2DSoftwareAdapter));
+        _danmakuMaster?.SetRefreshRate(GetWin2DRefreshRate(_displayRefreshRate, _isWin2DSoftwareAdapter), _isWin2DSoftwareAdapter);
     }
 
     internal static int GetWin2DRefreshRate(int displayHz, bool isSoftware)
@@ -619,7 +681,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         if (_danmakuMaster is null) return;
         var hz = GetDisplayRefreshRate();
         if (hz == _displayRefreshRate) return;
-        _danmakuMaster.SetRefreshRate(GetWin2DRefreshRate(hz, _isWin2DSoftwareAdapter));
+        _danmakuMaster.SetRefreshRate(GetWin2DRefreshRate(hz, _isWin2DSoftwareAdapter), _isWin2DSoftwareAdapter);
         _displayRefreshRate = hz;
     }
 
@@ -628,7 +690,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         if (!CanShowDanmaku())
         {
             CancelRedraw();
-            if (_danmakuMaster is not null) _redrawPending = true;
+            if (_danmakuMaster is not null || _compositionRenderer is not null) _redrawPending = true;
         }
         else if (_redrawPending) Redraw();
         // Package renderers resize themselves; ASS geometry is rebuilt without reparsing the pool.
@@ -653,10 +715,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         }
 
         _danmakuMaster?.SetVisible(canShow);
+        _compositionRenderer?.SetVisible(canShow);
         if (!canShow) _hasDanmakuList = false;
         var isPlaying = _observedPlayer is not null ? _observedPlayer.PlaybackState == MpvPlayerState.Playing : ViewModel?.IsPaused == false;
         var shouldRun = canShow && _hasDanmakuList && isPlaying;
-        if (!force && shouldRun == _isRendererRunning) return;
+        if (!force && shouldRun == _isRendererRunning && !_compositionNeedsSeek) return;
         if (!shouldRun)
         {
             PauseRendering();
@@ -664,23 +727,30 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         }
 
         _isRendererRunning = true;
+        var position = CurrentPositionMs();
+        if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
         _danmakuMaster?.Resume();
-        UpdateDanmakuTime(_lastProgress);
+        _danmakuMaster?.UpdateTime(ToPositionMs(_lastProgress));
+        _compositionRenderer?.UpdateTime(position);
+        _compositionRenderer?.Resume();
     }
 
     private void PauseRendering()
     {
         _isRendererRunning = false;
         _danmakuMaster?.Pause();
+        _compositionRenderer?.Pause();
     }
 
-    private void UpdateDanmakuTime(double pos)
+    private void SeekCompositionAfterPlaybackJump()
     {
-        if (pos < 0 || double.IsNaN(pos))
-        {
-            return;
-        }
-
-        _danmakuMaster?.UpdateTime(Convert.ToUInt32(pos * 1000));
+        DismissHover();
+        _compositionRenderer?.Seek(CurrentPositionMs());
+        _compositionNeedsSeek = false;
     }
+
+    private uint CurrentPositionMs() => ToPositionMs(_observedPlayer?.Position ?? _lastProgress);
+
+    private static uint ToPositionMs(double seconds)
+        => double.IsFinite(seconds) ? (uint)Math.Clamp(seconds * 1000, 0, uint.MaxValue) : 0;
 }

@@ -24,9 +24,14 @@
                 HorizontalAlignment="Stretch"
                 Header="{ext:Locale Name=DanmakuRenderer}"
                 SelectionChanged="OnRendererChanged">
+                <ComboBoxItem Content="{ext:Locale Name=DanmakuRendererAuto}" />
+                <ComboBoxItem Content="Composition" />
                 <ComboBoxItem Content="Win2D" />
                 <ComboBoxItem Content="{ext:Locale Name=MpvDanmakuRenderer}" />
             </ComboBox>
+            <TextBlock
+                Text="{x:Bind ViewModel.ActiveDanmakuRendererText, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.IsAutoDanmakuRenderer, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
             <Slider
                 x:Name="OpacitySlider"
                 Header="{ext:Locale Name=DanmakuOpacity}"
@@ -98,6 +103,7 @@
                         <ColumnDefinition />
                         <ColumnDefinition />
                         <ColumnDefinition />
+                        <ColumnDefinition />
                     </Grid.ColumnDefinitions>
                     <ToggleButton
                         HorizontalAlignment="Stretch"
@@ -131,6 +137,17 @@
                             MaxLines="1"
                             Text="{ext:Locale Name=BottomDanmaku}" />
                     </ToggleButton>
+                    <ToggleButton
+                        Grid.Column="3"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        IsChecked="{x:Bind ViewModel.IsAdvancedEnabled, Mode=TwoWay}">
+                        <base:TrimTextBlock
+                            FontSize="12"
+                            MaxLines="1"
+                            Text="{ext:Locale Name=DanmakuAdvanced}" />
+                    </ToggleButton>
                 </Grid>
             </StackPanel>
             <ToggleSwitch Header="{ext:Locale Name=DanmakuBold}" IsOn="{x:Bind ViewModel.IsDanmakuBold, Mode=TwoWay}" />
@@ -142,7 +159,7 @@
                 <TextBlock
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                    Text="{ext:Locale Name=DanmakuHoverActionsWin2DOnly}"
+                    Text="{ext:Locale Name=DanmakuHoverActionsNativeOnly}"
                     TextWrapping="Wrap"
                     Visibility="{x:Bind ViewModel.IsHoverActionsAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
             </StackPanel>

@@ -169,4 +169,5 @@ public enum SettingNames
     StartupPage = 164,
     DanmakuBlockLevel = 161,
     DanmakuRendererWin2DMigrated = 165,
+    DanmakuRendererAutoMigrated = 166,
 }

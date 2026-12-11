@@ -118,7 +118,7 @@ public sealed partial class PlayerViewModel
 
     // Read on the UI thread by the heartbeat; both values are constants, never media data.
     private (string Renderer, string Danmaku) DescribeDanmakuForDiagnostics()
-        => (PlaybackStutterDiagnostics.RendererName(Danmaku.Renderer), IsDanmakuEnabled && Danmaku.IsShowDanmaku ? "on" : "off");
+        => (PlaybackStutterDiagnostics.RendererName(Danmaku.ActiveDanmakuRenderer), IsDanmakuEnabled && Danmaku.IsShowDanmaku ? "on" : "off");
 
     private void DetachPlaybackDiagnostics()
     {

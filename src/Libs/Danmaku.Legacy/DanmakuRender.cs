@@ -42,7 +42,9 @@ namespace Richasy.Danmaku.Legacy
         private volatile int _renderGeneration;
         private volatile bool _isStopped;
         private volatile bool _isVisible = true;
-        private readonly float _dpi;
+        private readonly XamlRoot _xamlRoot;
+        private long _lastUpdateTimestamp;
+        private double _speedSetting = 5;
 
         private volatile bool _autoControlDensity = true;
         private volatile bool _textBold = true;
@@ -54,7 +56,7 @@ namespace Richasy.Danmaku.Legacy
         private volatile float _rollingSpeed = DefaultRollingSpeed; // 1 to 10
         private volatile bool _isPaused = true;
         private volatile uint _frozenItemId;
-        private float _scale = 1.0f;
+        private volatile float _scale = 1.0f;
         private double _textOpacity = 1.0;
         private Color _borderColor = Colors.Blue;
         private string _defaultFontFamilyName = DefaultFontFamilyName;
@@ -80,13 +82,15 @@ namespace Richasy.Danmaku.Legacy
         {
             _canvas = canvas ?? throw new ArgumentNullException("canvas");
             _container = container;
-            _dpi = _canvas.Dpi;
-            _scale = (float)(_canvas?.XamlRoot?.RasterizationScale ?? 1.0);
+            _xamlRoot = container.XamlRoot;
+            _scale = (float)(_xamlRoot?.RasterizationScale ?? canvas.DpiScale);
+            _canvas.DpiScale = _scale;
             CanvasWidth = (float)(container.ActualWidth * _scale);
             CanvasHeight = (float)(_container.ActualHeight * _scale);
             _rollingSpeed = (float)(DefaultRollingSpeed * _scale);
 
             _container.SizeChanged += OnContainerSizeChanged;
+            if (_xamlRoot != null) _xamlRoot.Changed += OnXamlRootChanged;
             _canvas.CreateResources += OnCanvasCreateResources;
             _canvas.Update += OnCanvasUpdate;
             _canvas.Draw += OnCanvasDraw;
@@ -137,7 +141,11 @@ namespace Richasy.Danmaku.Legacy
 
         public void SetRollingSpeed(double value)
         {
-            _rollingSpeed = (float)(value * 0.02f * _scale);
+            lock (_renderLoopLock)
+            {
+                _speedSetting = value;
+                _rollingSpeed = (float)(_speedSetting * 0.02 * _scale);
+            }
         }
 
         public void SetOpacity(double value)
@@ -173,12 +181,13 @@ namespace Richasy.Danmaku.Legacy
             _noOverlapSubtitle = value;
         }
 
-        public void SetRefreshRate(int fps)
+        public void SetRefreshRate(int fps, bool isSoftware)
         {
             if (_canvas != null)
             {
-                var clampedFps = Math.Clamp(fps, 24, 480);
-                _canvas.TargetElapsedTime = TimeSpan.FromSeconds(1.0 / clampedFps);
+                _canvas.IsFixedTimeStep = isSoftware;
+                if (isSoftware)
+                    _canvas.TargetElapsedTime = TimeSpan.FromSeconds(1.0 / Math.Clamp(fps, 24, 60));
             }
         }
 
@@ -294,8 +303,6 @@ namespace Richasy.Danmaku.Legacy
                         {
                             item.FrozenPosition = GetOrdinaryPosition(item);
                             _frozenItemId = item.Id;
-                            // Paused playback keeps its frame; hover changes need only one draw.
-                            if (_isPaused) _canvas?.Invalidate();
                             return;
                         }
                     }
@@ -305,9 +312,9 @@ namespace Richasy.Danmaku.Legacy
 
         public void ReleaseFrozenItem()
         {
-            if (_frozenItemId == 0) return;
+            // X was captured under RenderList and Update never touches it while
+            // frozen. Clearing the ID lets the next normal tick advance that X.
             _frozenItemId = 0;
-            if (_isPaused) _canvas?.Invalidate();
         }
 
         private static bool IsOrdinaryMode(DanmakuMode mode)
@@ -353,11 +360,7 @@ namespace Richasy.Danmaku.Legacy
 
             try
             {
-                if (danmakuItem.Mode != DanmakuMode.Advanced && danmakuItem.Mode != DanmakuMode.Subtitle)
-                {
-                    danmakuItem.TextColor = Color.FromArgb((byte)(_textOpacity * byte.MaxValue), danmakuItem.TextColor.R, danmakuItem.TextColor.G, danmakuItem.TextColor.B);
-                }
-                DanmakuRenderItem renderItem = new DanmakuRenderItem(danmakuItem);
+                DanmakuRenderItem renderItem = new DanmakuRenderItem(danmakuItem, (float)_textOpacity);
                 if (renderItem.Mode == DanmakuMode.Unknown)
                 {
                     Logger.Log($"Ignore unknown danmaku type ({renderItem.Mode}): {renderItem.Text}");
@@ -391,9 +394,10 @@ namespace Richasy.Danmaku.Legacy
                     if (!danmakuItem.KeepDefinedFontSize)
                     {
                         textFormat.FontSize = (float)(renderItem.FontSize * _danmakuFontSizeScale);
-                        if (CanvasWidth < StandardCanvasWidth)
+                        var widthDip = CanvasWidth / _scale;
+                        if (widthDip < StandardCanvasWidth)
                         {
-                            textFormat.FontSize = textFormat.FontSize * CanvasWidth / StandardCanvasWidth;
+                            textFormat.FontSize = textFormat.FontSize * widthDip / StandardCanvasWidth;
                             if (textFormat.FontSize >= 30f)
                             {
                                 textFormat.FontSize *= 0.75f;
@@ -401,11 +405,7 @@ namespace Richasy.Danmaku.Legacy
                             renderItem.MarginBottom = (int)(renderItem.MarginBottom * CanvasWidth * 0.75f / StandardCanvasWidth);
                         }
                     }
-                    textFormat.FontSize = (int)Math.Max(textFormat.FontSize, 2f);
-                    if (CanvasWidth > StandardCanvasWidth)
-                    {
-                        textFormat.FontSize = textFormat.FontSize * _scale;
-                    }
+                    textFormat.FontSize = (int)Math.Max(textFormat.FontSize, 2f) * _scale;
 
                     if (!string.IsNullOrWhiteSpace(renderItem.FontFamilyName))
                     {
@@ -422,7 +422,7 @@ namespace Richasy.Danmaku.Legacy
 
                     string danmakuText = renderItem.Text;
 
-                    if (CanvasWidth < 1)
+                    if (CanvasWidth <= 24f)
                     {
                         return;
                     }
@@ -446,7 +446,9 @@ namespace Richasy.Danmaku.Legacy
                     }
 
                     // Do initial rendering
-                    renderItem.RenderTarget = new CanvasRenderTarget(device, renderItem.Width, renderItem.Height, _dpi);
+                    // Geometry is already expressed in raster pixels; don't scale
+                    // the offscreen bitmap a second time.
+                    renderItem.RenderTarget = new CanvasRenderTarget(device, renderItem.Width, renderItem.Height, 96);
                     using (CanvasDrawingSession drawingSession = renderItem.RenderTarget.CreateDrawingSession())
                     {
                         using (CanvasTextLayout textLayout = new CanvasTextLayout(drawingSession, danmakuText, textFormat, renderItem.Width, renderItem.Height))
@@ -486,6 +488,7 @@ namespace Richasy.Danmaku.Legacy
                                             renderItem.StartY = ResolveAdvancedCoordinate(renderItem.DefinedStartY, CanvasHeight, AdvancedReferenceCanvasHeight) - anchor.Y;
                                             renderItem.EndX = ResolveAdvancedCoordinate(renderItem.DefinedEndX, CanvasWidth, AdvancedReferenceCanvasWidth) - anchor.X;
                                             renderItem.EndY = ResolveAdvancedCoordinate(renderItem.DefinedEndY, CanvasHeight, AdvancedReferenceCanvasHeight) - anchor.Y;
+                                            renderItem.SetMotionPath(danmakuItem.MotionPath, CanvasWidth, CanvasHeight, anchor);
                                         }
                                         else
                                         {
@@ -543,25 +546,19 @@ namespace Richasy.Danmaku.Legacy
                                 return;
                             }
 
-                            using (CanvasGeometry geometry = CanvasGeometry.CreateText(textLayout))
+                            drawingSession.Clear(Colors.Transparent);
+                            if (renderItem.HasBorder || DebugMode)
                             {
-                                drawingSession.Clear(Colors.Transparent);
-
-                                if (renderItem.HasBorder || DebugMode)
-                                {
-                                    drawingSession.DrawRectangle(0, 0, renderItem.Width, renderItem.Height, _borderColor, 4f);
-                                }
-                                if (renderItem.HasOutline && _outlineSize > 0)
-                                {
-                                    Color outlineColor = renderItem.TextColor.R + renderItem.TextColor.G + renderItem.TextColor.B < 0x20 ? Colors.White : renderItem.OutlineColor;
-                                    outlineColor.A = renderItem.TextColor.A;
-
-                                    drawingSession.DrawGeometry(geometry, 0, 0, outlineColor, (float)_outlineSize);
-                                }
-
-                                drawingSession.FillGeometry(geometry, 0, 0, Colors.Transparent);
-                                drawingSession.DrawTextLayout(textLayout, 0, 0, renderItem.TextColor);
+                                drawingSession.DrawRectangle(0, 0, renderItem.Width, renderItem.Height, _borderColor, 4f);
                             }
+                            if (renderItem.HasOutline && _outlineSize > 0)
+                            {
+                                using CanvasGeometry geometry = CanvasGeometry.CreateText(textLayout);
+                                Color outlineColor = renderItem.TextColor.R + renderItem.TextColor.G + renderItem.TextColor.B < 0x20 ? Colors.White : renderItem.OutlineColor;
+                                outlineColor.A = renderItem.TextColor.A;
+                                drawingSession.DrawGeometry(geometry, 0, 0, outlineColor, (float)_outlineSize * _scale);
+                            }
+                            drawingSession.DrawTextLayout(textLayout, 0, 0, renderItem.TextColor);
                         }
                     }
                 }
@@ -728,6 +725,7 @@ namespace Richasy.Danmaku.Legacy
             }
             if (_container != null)
             {
+                if (_xamlRoot != null) _xamlRoot.Changed -= OnXamlRootChanged;
                 _container.SizeChanged -= OnContainerSizeChanged;
                 _container = null;
             }
@@ -748,8 +746,13 @@ namespace Richasy.Danmaku.Legacy
         private void UpdateRenderLoop(bool invalidate = false)
         {
             if (_canvas is null) return;
-            _canvas.Paused = !ShouldRunRenderLoop(_isVisible, _isStopped, _isPaused,
+            var paused = !ShouldRunRenderLoop(_isVisible, _isStopped, _isPaused,
                 CanvasWidth > 0 && CanvasHeight > 0, Volatile.Read(ref _activeItemCount));
+            if (paused != _canvas.Paused)
+            {
+                Interlocked.Exchange(ref _lastUpdateTimestamp, 0);
+                _canvas.Paused = paused;
+            }
             if (invalidate) _canvas.Invalidate();
         }
 
@@ -757,23 +760,31 @@ namespace Richasy.Danmaku.Legacy
             => visible && !stopped && !playbackPaused && hasSize && readyItems > 0;
 
         private void OnContainerSizeChanged(object sender, SizeChangedEventArgs e)
-        {
-            if (_renderLayerList is null)
-            {
-                return;
-            }
+            => UpdateRasterizationScale((float)(_xamlRoot?.RasterizationScale ?? _canvas?.DpiScale ?? _scale));
 
-            CanvasWidth = (float)(e.NewSize.Width * _scale);
-            CanvasHeight = (float)(e.NewSize.Height * _scale);
-            for (int i = 0; i < _renderLayerList.Length; i++)
-            {
-                _renderLayerList[i].UpdateYSlotManagerLength((uint)(e.NewSize.Height * _scale), _rollingAreaRatio);
-            }
+        private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+        {
+            var scale = (float)sender.RasterizationScale;
+            if (scale != _scale) UpdateRasterizationScale(scale);
+        }
+
+        public void UpdateRasterizationScale(float scale)
+        {
+            if (_canvas is not { } canvas || _container is not { } container || scale <= 0) return;
+            var scaleChanged = scale != _scale;
             lock (_renderLoopLock)
             {
-                UpdateRenderLoop();
+                // Previously rasterized sprites use the old pixel coordinate space.
+                if (scaleChanged) ClearAllItems();
+                _scale = scale;
+                CanvasWidth = (float)container.ActualWidth * scale;
+                CanvasHeight = (float)container.ActualHeight * scale;
+                _rollingSpeed = (float)(_speedSetting * 0.02 * scale);
+                foreach (var layer in _renderLayerList)
+                    layer.UpdateYSlotManagerLength((uint)CanvasHeight, _rollingAreaRatio);
+                UpdateRenderLoop(invalidate: scaleChanged);
             }
-            Logger.Log($"Update canvas size: {CanvasWidth}x{CanvasHeight}");
+            if (scaleChanged) canvas.DpiScale = scale;
         }
 
         private void OnCanvasCreateResources(CanvasAnimatedControl sender, CanvasCreateResourcesEventArgs args)
@@ -791,7 +802,7 @@ namespace Richasy.Danmaku.Legacy
                 }
             }
             _device = sender.Device;
-            _maxDanmakuSize = sender.Dpi > 0 ? (int)(_device.MaximumBitmapSizeInPixels / (sender.Dpi / 96)) : 0; // https://microsoft.github.io/Win2D/html/DPI.htm
+            _maxDanmakuSize = _device.MaximumBitmapSizeInPixels;
         }
 
         private void OnCanvasUpdate(ICanvasAnimatedControl sender, CanvasAnimatedUpdateEventArgs args)
@@ -801,6 +812,9 @@ namespace Richasy.Danmaku.Legacy
                 return;
             }
 
+            var now = Stopwatch.GetTimestamp();
+            var previous = Interlocked.Exchange(ref _lastUpdateTimestamp, now);
+            float elapsedMs = previous == 0 ? 0 : (float)Math.Clamp(Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds, 0, 50);
             for (uint layerId = 0; layerId < _renderLayerList.Length; layerId++)
             {
                 DanmakuYSlotManager ySlotManager = _renderLayerList[layerId].YSlotManager;
@@ -822,7 +836,6 @@ namespace Richasy.Danmaku.Legacy
                             continue;
                         }
 
-                        float elapsedMs = (float)args.Timing.ElapsedTime.TotalMilliseconds;
                         if (!renderItem.IsFirstRenderTimeSet)
                         {
                             renderItem.FirstRenderTime = args.Timing.TotalTime;
@@ -898,9 +911,10 @@ namespace Richasy.Danmaku.Legacy
                                         break;
                                     }
 
-                                    float translationProgress = GetAnimationProgress(durationMs, renderItem.DefinedTranslationDelayMs, renderItem.DefinedTranslationDurationMs);
-                                    renderItem.X = renderItem.StartX + (renderItem.EndX - renderItem.StartX) * translationProgress;
-                                    renderItem.Y = renderItem.StartY + (renderItem.EndY - renderItem.StartY) * translationProgress;
+                                    float translationProgress = GetAnimationProgress(durationMs, renderItem.DefinedTranslationDelayMs, renderItem.DefinedTranslationDurationMs, renderItem.IsLinear);
+                                    var position = renderItem.GetMotionPosition(translationProgress);
+                                    renderItem.X = position.X;
+                                    renderItem.Y = position.Y;
 
                                     float alphaProgress = GetAnimationProgress(durationMs, renderItem.DefinedAlphaDelayMs, renderItem.DefinedAlphaDurationMs);
                                     renderItem.Alpha = (byte)MathF.Round(renderItem.DefinedStartAlpha + (renderItem.DefinedEndAlpha - renderItem.DefinedStartAlpha) * alphaProgress);
@@ -1054,14 +1068,16 @@ namespace Richasy.Danmaku.Legacy
             return new Vector2(x, y);
         }
 
-        private static float GetAnimationProgress(double lifetimeMs, ulong delayMs, ulong durationMs)
+        private static float GetAnimationProgress(double lifetimeMs, ulong delayMs, ulong durationMs, bool isLinear = true)
         {
             if (lifetimeMs < delayMs)
             {
                 return 0;
             }
 
-            return durationMs == 0 ? 1 : (float)Math.Clamp((lifetimeMs - delayMs) / durationMs, 0, 1);
+            float progress = durationMs == 0 ? 1 : (float)Math.Clamp((lifetimeMs - delayMs) / durationMs, 0, 1);
+            float remaining = 1 - progress;
+            return isLinear ? progress : 1 - remaining * remaining * remaining;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -1139,6 +1155,9 @@ namespace Richasy.Danmaku.Legacy
             /// Degree
             /// </summary>
             public readonly float DefinedRotateY;
+            public readonly bool IsLinear;
+            private Vector2[] _pathPoints;
+            private float[] _pathLengths;
 
             public volatile float StartX;
             /// <summary>
@@ -1154,7 +1173,7 @@ namespace Richasy.Danmaku.Legacy
             private static uint _nextId = 1;
             private static readonly object _idLock = new object();
 
-            public DanmakuRenderItem(DanmakuItem danmakuItem)
+            public DanmakuRenderItem(DanmakuItem danmakuItem, float opacity)
             {
                 Id = GetNextId();
                 SourceId = danmakuItem.Id;
@@ -1169,6 +1188,8 @@ namespace Richasy.Danmaku.Legacy
                 IsBold = danmakuItem.IsBold;
                 Mode = danmakuItem.Mode;
                 TextColor = danmakuItem.TextColor;
+                if (Mode != DanmakuMode.Advanced && Mode != DanmakuMode.Subtitle)
+                    TextColor.A = (byte)(opacity * byte.MaxValue);
                 OutlineColor = danmakuItem.OutlineColor;
 
                 if (Mode == DanmakuMode.Top
@@ -1199,11 +1220,44 @@ namespace Richasy.Danmaku.Legacy
                     DefinedAlphaDelayMs = danmakuItem.AlphaDelayMs;
                     DefinedRotateZ = danmakuItem.RotateZ;
                     DefinedRotateY = danmakuItem.RotateY;
+                    IsLinear = danmakuItem.IsLinear;
                 }
                 else if (Mode == DanmakuMode.Subtitle)
                 {
                     DefinedDurationMs = danmakuItem.DurationMs;
                 }
+            }
+
+            public void SetMotionPath(IReadOnlyList<Vector2> source, float width, float height, Vector2 anchor)
+            {
+                if (source == null || source.Count < 2) return;
+                var points = new Vector2[source.Count];
+                var lengths = new float[source.Count];
+                var scale = new Vector2(width / AdvancedReferenceCanvasWidth, height / AdvancedReferenceCanvasHeight);
+                for (int i = 0; i < source.Count; i++)
+                {
+                    points[i] = source[i] * scale - anchor;
+                    if (i > 0) lengths[i] = lengths[i - 1] + Vector2.Distance(points[i - 1], points[i]);
+                }
+                if (!float.IsFinite(lengths[^1])) return;
+                _pathPoints = points;
+                _pathLengths = lengths;
+                StartX = points[0].X;
+                StartY = points[0].Y;
+            }
+
+            public Vector2 GetMotionPosition(float progress)
+            {
+                if (_pathPoints == null)
+                    return Vector2.Lerp(new Vector2(StartX, StartY), new Vector2(EndX, EndY), progress);
+                if (progress <= 0) return _pathPoints[0];
+                if (progress >= 1) return _pathPoints[^1];
+                var distance = progress * _pathLengths[^1];
+                var index = Array.BinarySearch(_pathLengths, distance);
+                if (index >= 0) return _pathPoints[index];
+                index = ~index;
+                return Vector2.Lerp(_pathPoints[index - 1], _pathPoints[index],
+                    (distance - _pathLengths[index - 1]) / (_pathLengths[index] - _pathLengths[index - 1]));
             }
 
             public void Dispose()

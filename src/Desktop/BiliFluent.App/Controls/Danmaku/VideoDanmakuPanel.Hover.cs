@@ -14,7 +14,7 @@ using Richasy.Danmaku.Legacy;
 namespace BiliCopilot.UI.Controls.Danmaku;
 
 /// <summary>
-/// Hover actions for one danmaku drawn by the Win2D renderer.
+/// Hover actions for one danmaku drawn by Win2D or Composition.
 /// </summary>
 /// <remarks>
 /// The panel sits below the player's interactive surface and never receives pointer input itself.
@@ -89,13 +89,13 @@ public sealed partial class VideoDanmakuPanel
 
     private void OnHoverPointerMoved(object sender, PointerRoutedEventArgs e)
     {
-        if (_danmakuMaster is null || _canvas is null || ViewModel is not { IsHoverActionsEnabled: true, IsShowDanmaku: true }
+        if (!HasHoverRenderer || ViewModel is not { IsHoverActionsEnabled: true, IsShowDanmaku: true }
             || e.Pointer.PointerDeviceType != PointerDeviceType.Mouse || e.IsGenerated)
         {
             return;
         }
 
-        var point = e.GetCurrentPoint(_canvas);
+        var point = e.GetCurrentPoint(RootGrid);
         var buttons = point.Properties;
         if (buttons.IsLeftButtonPressed || buttons.IsRightButtonPressed || buttons.IsMiddleButtonPressed
             || !IsHoverSurface(e.OriginalSource))
@@ -205,7 +205,7 @@ public sealed partial class VideoDanmakuPanel
         }
 
         // Items without an id (the user's own fresh danmaku) cannot be frozen or liked.
-        if (!_danmakuMaster!.TryHitTest(_hoverPoint.X, _hoverPoint.Y, out var hit) || string.IsNullOrEmpty(hit.SourceId))
+        if (!TryHitHoverItem(out var hit) || string.IsNullOrEmpty(hit.SourceId))
         {
             _hoverCandidateId = null;
             return;
@@ -222,8 +222,24 @@ public sealed partial class VideoDanmakuPanel
         }
     }
 
+    private bool HasHoverRenderer => _danmakuMaster is not null || _compositionRenderer is not null;
+
+    private bool TryHitHoverItem(out DanmakuHitInfo info)
+    {
+        info = default;
+        if (_compositionRenderer is { } composition)
+            return composition.TryHitTest(_hoverPoint.X, _hoverPoint.Y, out info);
+        return _danmakuMaster?.TryHitTest(_hoverPoint.X, _hoverPoint.Y, out info) == true;
+    }
+
+    private void ReleaseHoverItem()
+    {
+        _compositionRenderer?.ReleaseFrozenItem();
+        _danmakuMaster?.ReleaseFrozenItem();
+    }
+
     private bool CanHover()
-        => _danmakuMaster is not null && _canvas is not null && _rendererType == DanmakuRendererType.Win2D
+        => HasHoverRenderer
             && ViewModel is { IsHoverActionsEnabled: true } && CanShowDanmaku()
             && _playerViewModel is
             {
@@ -244,7 +260,6 @@ public sealed partial class VideoDanmakuPanel
 
     private bool IsPointerInHoverZone()
     {
-        if (_canvas is null) return false;
         // Without a cursor reading, use the last pointer position seen on the overlay.
         var isInside = _hoverPointValid && _hoverZone.Contains(_hoverPoint);
         try
@@ -254,7 +269,7 @@ public sealed partial class VideoDanmakuPanel
             if (XamlRoot?.CoordinateConverter is { } converter && PInvoke.GetCursorPos(out var cursor))
             {
                 var local = converter.ConvertScreenToLocal(new Windows.Graphics.PointInt32(cursor.X, cursor.Y));
-                isInside = _canvas.TransformToVisual(null).TransformBounds(_hoverZone).Contains(local);
+                isInside = RootGrid.TransformToVisual(null).TransformBounds(_hoverZone).Contains(local);
             }
         }
         catch (Exception)
@@ -269,18 +284,19 @@ public sealed partial class VideoDanmakuPanel
     private void ShowHover(DanmakuHitInfo hit)
     {
         _hoverCandidateId = null;
-        if (_danmakuMaster is not { } master || _canvas is not { } canvas || _playerViewModel is not { } player) return;
+        if (!HasHoverRenderer || _playerViewModel is not { } player) return;
 
-        master.FreezeItem(hit.SourceId);
+        _compositionRenderer?.FreezeItem(hit.SourceId);
+        _danmakuMaster?.FreezeItem(hit.SourceId);
         // Read the bounds again: they are now the place where the item was frozen.
-        if (!master.TryHitTest(_hoverPoint.X, _hoverPoint.Y, out var frozen) || frozen.SourceId != hit.SourceId)
+        if (!TryHitHoverItem(out var frozen) || frozen.SourceId != hit.SourceId)
         {
-            master.ReleaseFrozenItem();
+            ReleaseHoverItem();
             return;
         }
 
         var bounds = frozen.Bounds;
-        var toPanel = canvas.TransformToVisual(this);
+        var toPanel = RootGrid.TransformToVisual(this);
         var x = Math.Clamp(_hoverPoint.X, bounds.Left, bounds.Right);
         var isBelow = toPanel.TransformPoint(new Point(x, bounds.Top)).Y < HoverBarReserve;
         // The zone is the danmaku plus the strip the pointer crosses to reach the bar.
@@ -340,7 +356,7 @@ public sealed partial class VideoDanmakuPanel
         ++_hoverSession;
         _hoverPointerInBar = false;
         _hoverLeftAt = 0;
-        _danmakuMaster?.ReleaseFrozenItem();
+        ReleaseHoverItem();
         if (HoverFlyout.IsOpen) HoverFlyout.Hide();
     }
 

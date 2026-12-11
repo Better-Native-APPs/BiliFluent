@@ -33,6 +33,7 @@ namespace Richasy.Danmaku.Legacy
         private volatile bool _isTopEnabled;
         private volatile bool _isBottomEnabled;
         private volatile bool _isRollingEnabled;
+        private volatile bool _isAdvancedEnabled = true;
 
         public bool DebugMode
         {
@@ -54,14 +55,13 @@ namespace Richasy.Danmaku.Legacy
             var canvas = new CanvasAnimatedControl();
             canvas.UseSharedDevice = true;
             canvas.ForceSoftwareRenderer = useSoftwareRender;
-            canvas.DpiScale = (float)rootGrid.XamlRoot.RasterizationScale;
             canvas.ClearColor = Colors.Transparent;
             canvas.Background = new SolidColorBrush(Colors.Transparent);
             canvas.Paused = true;
             Logger.SetLogger(logger);
 
             _render = new DanmakuRender(canvas, rootGrid);
-            _render.SetRefreshRate(refreshRate);
+            _render.SetRefreshRate(refreshRate, useSoftwareRender);
             rootGrid.Children.Add(canvas);
             canvas.Invalidate();
 
@@ -91,6 +91,13 @@ namespace Richasy.Danmaku.Legacy
         public void SetAutoControlDensity(bool value)
         {
             _render?.SetAutoControlDensity(value);
+        }
+
+        public void SetAdvancedEnabled(bool enabled)
+        {
+            if (_isAdvancedEnabled == enabled) return;
+            _isAdvancedEnabled = enabled;
+            if (!enabled) _render?.ClearLayer(DanmakuDefaultLayerDef.AdvancedLayerId);
         }
 
         /// <summary>
@@ -160,7 +167,7 @@ namespace Richasy.Danmaku.Legacy
             _render?.SetNoOverlapSubtitle(value);
         }
 
-        public void SetRefreshRate(int fps) => _render?.SetRefreshRate(fps);
+        public void SetRefreshRate(int fps, bool isSoftware = false) => _render?.SetRefreshRate(fps, isSoftware);
 
         public void ForceSoftwareRenderer(bool value)
         {
@@ -415,6 +422,7 @@ namespace Richasy.Danmaku.Legacy
                                 {
                                     DanmakuMode.Bottom => _isBottomEnabled,
                                     DanmakuMode.Top => _isTopEnabled,
+                                    DanmakuMode.Advanced => _isAdvancedEnabled,
                                     _ => _isRollingEnabled
                                 };
 
