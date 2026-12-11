@@ -222,56 +222,54 @@
                         HorizontalAlignment="Left"
                         Style="{StaticResource SubtitleTextBlockStyle}" />
 
-                    <!--  Category 1: 外观与导航  -->
-                    <TextBlock
-                        x:Name="AppearanceLayoutHeader"
-                        Margin="0,0,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupAppearanceLayout}" />
-                    <settings:ThemeSettingControl x:Name="ThemeSetting" HorizontalAlignment="Stretch" />
-                    <settings:LayoutSettingSection x:Name="LayoutSetting" HorizontalAlignment="Stretch" />
-                    <settings:NavigationSettingControl x:Name="NavigationSetting" HorizontalAlignment="Stretch" />
-                    <TextBlock
-                        x:Name="FeedSearchHeader"
-                        Margin="0,16,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupFeedSearch}" />
-                    <settings:RecommendationFeedSettingSection x:Name="RecommendationFeedSetting" HorizontalAlignment="Stretch" />
-                    <settings:SearchRecommendSettingSection x:Name="SearchRecommendSetting" HorizontalAlignment="Stretch" />
+                    <!--  Category 1: 外观与导航（默认分类，首屏同步加载）  -->
+                    <StackPanel
+                        x:Name="AppearanceAndNavigationPanel"
+                        HorizontalAlignment="Stretch"
+                        Spacing="4">
+                        <TextBlock
+                            x:Name="AppearanceLayoutHeader"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupAppearanceLayout}" />
+                        <settings:ThemeSettingControl x:Name="ThemeSetting" HorizontalAlignment="Stretch" />
+                        <settings:LayoutSettingSection x:Name="LayoutSetting" HorizontalAlignment="Stretch" />
+                        <settings:NavigationSettingControl x:Name="NavigationSetting" HorizontalAlignment="Stretch" />
+                        <TextBlock
+                            x:Name="FeedSearchHeader"
+                            Margin="0,16,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupFeedSearch}" />
+                        <settings:RecommendationFeedSettingSection x:Name="RecommendationFeedSetting" HorizontalAlignment="Stretch" />
+                        <settings:SearchRecommendSettingSection x:Name="SearchRecommendSetting" HorizontalAlignment="Stretch" />
+                    </StackPanel>
 
-                    <!--  Category 2: 播放与画质  -->
-                    <TextBlock
-                        x:Name="PlaybackBehaviorHeader"
-                        Margin="0,0,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupPlaybackBehavior}"
-                        Visibility="Collapsed" />
-                    <settings:PlayerControlSettingControl
-                        x:Name="PlayerControlSetting"
+                    <!--  Category 2: 播放与画质（首次切换时按需物化）  -->
+                    <StackPanel
+                        x:Name="PlaybackAndQualityPanel"
+                        x:Load="False"
                         HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
-                    <settings:PlayerBehaviorSettingControl
-                        x:Name="PlayerBehaviorSetting"
-                        HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
-                    <TextBlock
-                        x:Name="MpvScreenshotHeader"
-                        Margin="0,16,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupMpvScreenshot}"
-                        Visibility="Collapsed" />
-                    <settings:MpvExtraSettingControl
-                        x:Name="MpvExtraSetting"
-                        HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
-                    <settings:ScreenshotSettingControl
-                        x:Name="ScreenshotSetting"
-                        HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
+                        Spacing="4"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="PlaybackBehaviorHeader"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupPlaybackBehavior}" />
+                        <settings:PlayerControlSettingControl x:Name="PlayerControlSetting" HorizontalAlignment="Stretch" />
+                        <settings:PlayerBehaviorSettingControl x:Name="PlayerBehaviorSetting" HorizontalAlignment="Stretch" />
+                        <TextBlock
+                            x:Name="MpvScreenshotHeader"
+                            Margin="0,16,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupMpvScreenshot}" />
+                        <settings:MpvExtraSettingControl x:Name="MpvExtraSetting" HorizontalAlignment="Stretch" />
+                        <settings:ScreenshotSettingControl x:Name="ScreenshotSetting" HorizontalAlignment="Stretch" />
+                    </StackPanel>
 
                     <!--  Category 3: 空降助手（仅在宿主通过 BindSponsorSettings 提供已绑定的视图模型后显示并按需加载）  -->
                     <sponsor:SponsorSettingsSection
@@ -280,63 +278,62 @@
                         HorizontalAlignment="Stretch"
                         Visibility="Collapsed" />
 
-                    <!--  Category 4: 通知与系统集成  -->
-                    <TextBlock
-                        x:Name="NotificationsFavoritesHeader"
-                        Margin="0,0,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupNotificationsFavorites}"
-                        Visibility="Collapsed" />
-                    <settings:NotificationSettingControl
-                        x:Name="NotificationSetting"
+                    <!--  Category 4: 通知与系统集成（首次切换时按需物化）  -->
+                    <StackPanel
+                        x:Name="NotificationsAndSystemPanel"
+                        x:Load="False"
                         HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
-                    <settings:InvalidFavoriteRestoreSettingSection
-                        x:Name="InvalidFavoriteRestoreSetting"
-                        HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
-                    <TextBlock
-                        x:Name="SystemIntegrationHeader"
-                        Margin="0,16,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupSystemIntegration}"
-                        Visibility="Collapsed" />
-                    <settings:AppLinkSettingControl
-                        x:Name="AppLinkSetting"
-                        HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
+                        Spacing="4"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="NotificationsFavoritesHeader"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupNotificationsFavorites}" />
+                        <settings:NotificationSettingControl x:Name="NotificationSetting" HorizontalAlignment="Stretch" />
+                        <settings:InvalidFavoriteRestoreSettingSection x:Name="InvalidFavoriteRestoreSetting" HorizontalAlignment="Stretch" />
+                        <TextBlock
+                            x:Name="SystemIntegrationHeader"
+                            Margin="0,16,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupSystemIntegration}" />
+                        <settings:AppLinkSettingControl x:Name="AppLinkSetting" HorizontalAlignment="Stretch" />
+                    </StackPanel>
 
-                    <!--  Category 5: 缓存与日志  -->
-                    <TextBlock
-                        x:Name="CacheHeader"
-                        Margin="0,0,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupCache}"
-                        Visibility="Collapsed" />
-                    <settings:CacheSettingControl
-                        x:Name="CacheSetting"
+                    <!--  Category 5: 缓存与日志（首次切换时按需物化）  -->
+                    <StackPanel
+                        x:Name="CacheAndLoggingPanel"
+                        x:Load="False"
                         HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
-                    <TextBlock
-                        x:Name="LoggingHeader"
-                        Margin="0,16,0,4"
-                        HorizontalAlignment="Left"
-                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                        Text="{ext:Locale Name=SettingsGroupLogging}"
-                        Visibility="Collapsed" />
-                    <settings:LoggerSettingControl
-                        x:Name="LoggerSetting"
-                        HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
+                        Spacing="4"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="CacheHeader"
+                            Margin="0,0,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupCache}" />
+                        <settings:CacheSettingControl x:Name="CacheSetting" HorizontalAlignment="Stretch" />
+                        <TextBlock
+                            x:Name="LoggingHeader"
+                            Margin="0,16,0,4"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{ext:Locale Name=SettingsGroupLogging}" />
+                        <settings:LoggerSettingControl x:Name="LoggerSetting" HorizontalAlignment="Stretch" />
+                    </StackPanel>
 
-                    <!--  Category 6: 关于与更新  -->
-                    <settings:AboutSettingControl
-                        x:Name="AboutSetting"
+                    <!--  Category 6: 关于与更新（首次切换时按需物化）  -->
+                    <StackPanel
+                        x:Name="AboutAndUpdatesPanel"
+                        x:Load="False"
                         HorizontalAlignment="Stretch"
-                        Visibility="Collapsed" />
+                        Spacing="4"
+                        Visibility="Collapsed">
+                        <settings:AboutSettingControl x:Name="AboutSetting" HorizontalAlignment="Stretch" />
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

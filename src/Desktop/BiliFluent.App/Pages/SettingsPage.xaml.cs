@@ -24,8 +24,7 @@ public sealed partial class SettingsPage : SettingsPageBase
     private bool _pageLoaded;
     private SettingsCategory _activeCategory = SettingsCategory.AppearanceAndNavigation;
     private bool _isSyncingCategory;
-    private readonly SettingItemEntry[] _settingEntries;
-    private readonly CategoryGroupHeaderEntry[] _groupHeaders;
+    private readonly CategoryPanelEntry[] _categoryPanels;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsPage"/> class.
@@ -34,36 +33,14 @@ public sealed partial class SettingsPage : SettingsPageBase
     {
         InitializeComponent();
 
-        _groupHeaders =
+        _categoryPanels =
         [
-            new(SettingsCategory.AppearanceAndNavigation, AppearanceLayoutHeader),
-            new(SettingsCategory.AppearanceAndNavigation, FeedSearchHeader),
-            new(SettingsCategory.PlaybackAndQuality, PlaybackBehaviorHeader),
-            new(SettingsCategory.PlaybackAndQuality, MpvScreenshotHeader),
-            new(SettingsCategory.NotificationsAndSystem, NotificationsFavoritesHeader),
-            new(SettingsCategory.NotificationsAndSystem, SystemIntegrationHeader),
-            new(SettingsCategory.CacheAndLogging, CacheHeader),
-            new(SettingsCategory.CacheAndLogging, LoggingHeader),
-        ];
-
-        _settingEntries =
-        [
-            new(SettingsCategory.AppearanceAndNavigation, () => ThemeSetting),
-            new(SettingsCategory.AppearanceAndNavigation, () => LayoutSetting),
-            new(SettingsCategory.AppearanceAndNavigation, () => NavigationSetting),
-            new(SettingsCategory.AppearanceAndNavigation, () => RecommendationFeedSetting),
-            new(SettingsCategory.AppearanceAndNavigation, () => SearchRecommendSetting),
-            new(SettingsCategory.PlaybackAndQuality, () => PlayerControlSetting),
-            new(SettingsCategory.PlaybackAndQuality, () => PlayerBehaviorSetting),
-            new(SettingsCategory.PlaybackAndQuality, () => MpvExtraSetting),
-            new(SettingsCategory.PlaybackAndQuality, () => ScreenshotSetting),
-            new(SettingsCategory.SponsorBlock, () => SponsorSettings, IsSponsorEntry: true),
-            new(SettingsCategory.NotificationsAndSystem, () => NotificationSetting),
-            new(SettingsCategory.NotificationsAndSystem, () => InvalidFavoriteRestoreSetting),
-            new(SettingsCategory.NotificationsAndSystem, () => AppLinkSetting),
-            new(SettingsCategory.CacheAndLogging, () => CacheSetting),
-            new(SettingsCategory.CacheAndLogging, () => LoggerSetting),
-            new(SettingsCategory.AboutAndUpdates, () => AboutSetting),
+            new(SettingsCategory.AppearanceAndNavigation, nameof(AppearanceAndNavigationPanel), () => AppearanceAndNavigationPanel),
+            new(SettingsCategory.PlaybackAndQuality, nameof(PlaybackAndQualityPanel), () => PlaybackAndQualityPanel),
+            new(SettingsCategory.SponsorBlock, nameof(SponsorSettings), () => SponsorSettings, IsSponsorEntry: true),
+            new(SettingsCategory.NotificationsAndSystem, nameof(NotificationsAndSystemPanel), () => NotificationsAndSystemPanel),
+            new(SettingsCategory.CacheAndLogging, nameof(CacheAndLoggingPanel), () => CacheAndLoggingPanel),
+            new(SettingsCategory.AboutAndUpdates, nameof(AboutAndUpdatesPanel), () => AboutAndUpdatesPanel),
         ];
 
         SizeChanged += OnSettingsPageSizeChanged;
@@ -81,14 +58,11 @@ public sealed partial class SettingsPage : SettingsPageBase
         AboutAndUpdates,
     }
 
-    private sealed record SettingItemEntry(
+    private sealed record CategoryPanelEntry(
         SettingsCategory Category,
-        Func<FrameworkElement?> GetControl,
+        string ElementName,
+        Func<FrameworkElement?> GetLoadedContainer,
         bool IsSponsorEntry = false);
-
-    private sealed record CategoryGroupHeaderEntry(
-        SettingsCategory Category,
-        FrameworkElement Header);
 
     /// <summary>
     /// Shows the SponsorBlock settings group for a view model that the composer has already bound.
@@ -334,14 +308,7 @@ public sealed partial class SettingsPage : SettingsPageBase
     {
         var sponsorViewModel = _pageLoaded ? _sponsorSettings : null;
 
-        foreach (var group in _groupHeaders)
-        {
-            group.Header.Visibility = group.Category == _activeCategory
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-        }
-
-        foreach (var entry in _settingEntries)
+        foreach (var entry in _categoryPanels)
         {
             if (entry.IsSponsorEntry)
             {
@@ -352,7 +319,7 @@ public sealed partial class SettingsPage : SettingsPageBase
                 {
                     if (SponsorSettings is null)
                     {
-                        _ = FindName(nameof(SponsorSettings));
+                        _ = FindName(entry.ElementName);
                     }
 
                     if (SponsorSettings is not null)
@@ -379,10 +346,22 @@ public sealed partial class SettingsPage : SettingsPageBase
             }
 
             var isVisible = entry.Category == _activeCategory;
-            var control = entry.GetControl();
-            if (control is not null)
+            var container = entry.GetLoadedContainer();
+            if (isVisible)
             {
-                control.Visibility = isVisible ? Visibility.Visible : Visibility.Collapsed;
+                if (container is null)
+                {
+                    container = FindName(entry.ElementName) as FrameworkElement ?? entry.GetLoadedContainer();
+                }
+
+                if (container is not null)
+                {
+                    container.Visibility = Visibility.Visible;
+                }
+            }
+            else if (container is not null)
+            {
+                container.Visibility = Visibility.Collapsed;
             }
         }
 

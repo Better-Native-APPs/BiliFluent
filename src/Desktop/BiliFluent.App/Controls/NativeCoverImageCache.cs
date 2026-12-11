@@ -177,6 +177,24 @@ internal static class NativeCoverImageCache
         }
     }
 
+    private static void ForgetResolvedFilePath(string filePath)
+    {
+        lock (_resolvedLock)
+        {
+            for (var node = _resolvedLru.First; node is not null;)
+            {
+                var next = node.Next;
+                if (string.Equals(node.Value.Path, filePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    _resolvedPaths.Remove(node.Value.Key);
+                    _resolvedLru.Remove(node);
+                }
+
+                node = next;
+            }
+        }
+    }
+
     private static async Task<byte[]> ReadBoundedAsync(Stream stream)
     {
         using var result = new MemoryStream();
@@ -259,7 +277,7 @@ internal static class NativeCoverImageCache
             {
                 await Task.Delay(delay).ConfigureAwait(false);
                 Interlocked.Exchange(ref _bytesWrittenSinceCleanup, 0);
-                CleanupCache(folderPath);
+                await CleanupCacheAsync(folderPath).ConfigureAwait(false);
             }
             catch (Exception ex) when (IsCacheAccessFailure(ex))
             {
@@ -277,78 +295,15 @@ internal static class NativeCoverImageCache
         });
     }
 
-    private static void CleanupCache(string folderPath)
-    {
-        if (!Directory.Exists(folderPath)) return;
-        lock (_resolvedLock)
-        {
-            _resolvedPaths.Clear();
-            _resolvedLru.Clear();
-        }
-        var files = new List<(string Path, long Length, DateTime Accessed, DateTime Created)>();
-        var now = DateTime.UtcNow;
-        long totalBytes = 0;
-        foreach (var path in Directory.EnumerateFiles(folderPath))
-        {
-            try
-            {
-                var file = new FileInfo(path);
-                var partialIndex = file.Name.IndexOf(".partial-", StringComparison.Ordinal);
-                if (partialIndex >= 0)
-                {
-                    var destination = Path.Combine(folderPath, file.Name[..partialIndex]);
-                    if (now - file.CreationTimeUtc > CleanupInterval && _activeCacheFiles.TryAdd(destination, 0))
-                    {
-                        try
-                        {
-                            file.Delete();
-                        }
-                        finally
-                        {
-                            _activeCacheFiles.TryRemove(destination, out _);
-                        }
-                    }
-
-                    continue;
-                }
-
-                files.Add((path, file.Length, file.LastAccessTimeUtc, file.CreationTimeUtc));
-                totalBytes += file.Length;
-            }
-            catch (Exception ex) when (IsCacheAccessFailure(ex))
-            {
-            }
-        }
-
-        foreach (var file in files.OrderBy(file => file.Accessed))
-        {
-            if (totalBytes <= CacheBudgetBytes && now - file.Created <= WinUIKernelShareExtensions.ImageCacheTime) continue;
-            if (!_activeCacheFiles.TryAdd(file.Path, 0)) continue;
-            try
-            {
-                var current = new FileInfo(file.Path);
-                if (!current.Exists)
-                {
-                    totalBytes -= file.Length;
-                    continue;
-                }
-
-                // A completed read or replacement after the scan makes this snapshot stale.
-                var currentLength = current.Length;
-                totalBytes += currentLength - file.Length;
-                if (current.LastAccessTimeUtc != file.Accessed || current.CreationTimeUtc != file.Created || currentLength != file.Length) continue;
-                current.Delete();
-                totalBytes -= currentLength;
-            }
-            catch (Exception ex) when (IsCacheAccessFailure(ex))
-            {
-            }
-            finally
-            {
-                _activeCacheFiles.TryRemove(file.Path, out _);
-            }
-        }
-    }
+    private static Task CleanupCacheAsync(string folderPath)
+        => CoverImageCacheCleaner.CleanupAsync(
+            folderPath,
+            CacheBudgetBytes,
+            WinUIKernelShareExtensions.ImageCacheTime,
+            CleanupInterval,
+            _activeCacheFiles,
+            ForgetResolvedFilePath,
+            IsCacheAccessFailure);
 
     private static string NormalizeKey(string key)
     {
