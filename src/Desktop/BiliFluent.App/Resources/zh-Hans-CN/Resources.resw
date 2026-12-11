@@ -1824,6 +1824,12 @@
   <data name="PreferQualityDescription" xml:space="preserve">
     <value>播放时手动选的清晰度会一直沿用，在播放器里选回“自动”后恢复按这里的偏好播放。</value>
   </data>
+  <data name="DanmakuSmartBlockLevel" xml:space="preserve">
+    <value>智能屏蔽等级</value>
+  </data>
+  <data name="DanmakuSmartBlockOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
   <data name="DanmakuHoverActions" xml:space="preserve">
     <value>悬停时显示弹幕操作</value>
   </data>

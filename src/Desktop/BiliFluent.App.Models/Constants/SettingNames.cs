@@ -164,4 +164,5 @@ public enum SettingNames
     DanmakuFilterRules = 158,
     PlaybackLoopMode = 159,
     VideoCardDensity = 160,
+    DanmakuBlockLevel = 161,
 }

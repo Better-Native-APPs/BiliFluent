@@ -51,6 +51,9 @@ internal sealed class DanmakuFilterPolicy
         _senderHashes = hashes.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    internal static bool IsWeightBlocked(int weight, int blockLevel)
+        => weight > 0 && weight < blockLevel;
+
     internal bool IsBlocked(string text, string? senderHash = null)
     {
         if (senderHash is not null && _senderHashes.Contains(senderHash)) return true;
