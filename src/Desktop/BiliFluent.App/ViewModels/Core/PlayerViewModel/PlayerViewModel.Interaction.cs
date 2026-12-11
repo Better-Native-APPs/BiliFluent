@@ -36,7 +36,9 @@ public sealed partial class PlayerViewModel
 
     internal InteractivePrompt? InteractionPrompt => _interactiveGraph?.Prompt;
     internal InteractiveEdgeInfo? InteractionEdge => _interactiveGraph?.Edge;
+    internal InteractiveSkin? CurrentSkin => _interactiveGraph?.CurrentSkin;
     internal IReadOnlyList<StoryNodeEntry> InteractionRoute => _interactiveGraph?.LocalRouteHistory ?? [];
+    internal IReadOnlyList<InteractiveVisibleVariable> VisibleVariables => _interactiveGraph?.VisibleVariables ?? [];
     internal double InteractionCountdown { get; private set; }
 
     private void ResetInteractiveVideo()
@@ -316,8 +318,10 @@ public sealed partial class PlayerViewModel
         _interactionEofCheckStarted = false;
         _interactionEofReached = false;
         OnPropertyChanged(nameof(InteractionEdge));
+        OnPropertyChanged(nameof(CurrentSkin));
         OnPropertyChanged(nameof(InteractionPrompt));
         OnPropertyChanged(nameof(InteractionRoute));
+        OnPropertyChanged(nameof(VisibleVariables));
     }
 
     private void ReportInteractionFailure(Exception ex)

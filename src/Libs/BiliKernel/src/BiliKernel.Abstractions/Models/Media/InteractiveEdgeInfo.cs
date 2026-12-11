@@ -27,6 +27,8 @@ public sealed class InteractiveEdgeInfo
 
     /// <summary>The coordinate basis for this edge's hotspots.</summary>
     [JsonIgnore] public InteractiveDimension? Dimension => Edges?.Dimension;
+    /// <summary>The optional authored skin for this edge.</summary>
+    [JsonIgnore] public InteractiveSkin? Skin => Edges?.Skin;
     /// <summary>Questions on this edge in authored order.</summary>
     [JsonIgnore] public IReadOnlyList<InteractiveQuestion> Questions => Edges?.Questions ?? [];
     /// <summary>Segments suggested for preload by the server.</summary>
@@ -40,6 +42,23 @@ public sealed class InteractiveEdgeQuestions
     [JsonPropertyName("dimension")] public InteractiveDimension? Dimension { get; set; }
     /// <summary>The questions scheduled for the current segment.</summary>
     [JsonPropertyName("questions")] public IReadOnlyList<InteractiveQuestion>? Questions { get; set; }
+    /// <summary>The optional authored visual skin.</summary>
+    [JsonPropertyName("skin")] public InteractiveSkin? Skin { get; set; }
+}
+
+/// <summary>Optional authored visual skin for Stein choices and HUD.</summary>
+public sealed class InteractiveSkin
+{
+    /// <summary>The optional 619x372 sprite sheet image URL.</summary>
+    [JsonPropertyName("choice_image")] public string? ChoiceImage { get; set; }
+    /// <summary>The optional choice text color in RRGGBBAA hex format.</summary>
+    [JsonPropertyName("title_text_color")] public string? TitleTextColor { get; set; }
+    /// <summary>The optional choice text shadow color in RRGGBBAA hex format.</summary>
+    [JsonPropertyName("title_shadow_color")] public string? TitleShadowColor { get; set; }
+    /// <summary>The optional countdown bar color in RRGGBBAA hex format.</summary>
+    [JsonPropertyName("progressbar_color")] public string? ProgressbarColor { get; set; }
+    /// <summary>The optional countdown bar shadow color in RRGGBBAA hex format.</summary>
+    [JsonPropertyName("progressbar_shadow_color")] public string? ProgressbarShadowColor { get; set; }
 }
 
 /// <summary>Coordinate basis of authored on-video choices.</summary>

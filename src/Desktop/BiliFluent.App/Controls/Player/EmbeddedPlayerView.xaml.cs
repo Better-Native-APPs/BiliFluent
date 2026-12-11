@@ -191,6 +191,7 @@ public sealed partial class EmbeddedPlayerView : PlayerControlBase
         RefreshHeaderRegistrations();
         QueueHeaderRefresh();
         UpdateSponsorEntries();
+        UpdateStoryTreeEntries();
     }
 
     /// <summary>
@@ -207,6 +208,7 @@ public sealed partial class EmbeddedPlayerView : PlayerControlBase
         var epoch = ++_attachmentEpoch;
         SubscribeViewModel(null);
         UpdateSponsorEntries();
+        UpdateStoryTreeEntries();
         ClearBoundTargets(owner, epoch, () =>
         {
             _mode = PlayerPresentationMode.Normal;

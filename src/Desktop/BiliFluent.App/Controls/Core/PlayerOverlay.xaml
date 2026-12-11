@@ -858,6 +858,21 @@
                                         Visibility="{x:Bind ViewModel.IsTopMost, Mode=OneWay}" />
                                 </Grid>
                             </Button>
+                            <!--  剧情树入口（独立播放窗口标题栏）：位于空降助手左侧  -->
+                            <Button
+                                x:Name="HeaderStoryTreeButton"
+                                Width="32"
+                                Height="32"
+                                Margin="8,0,0,0"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{ext:Locale Name=InteractiveStoryTree}"
+                                Click="OnStoryTreeButtonClick"
+                                IsEnabled="{x:Bind IsStoryTreeEntryEnabled, Mode=OneWay}"
+                                ToolTipService.ToolTip="{ext:Locale Name=InteractiveStoryTree}"
+                                Visibility="{x:Bind StoryTreeEntryVisibility, Mode=OneWay}">
+                                <ic:SymbolIcon FontSize="14" Symbol="BranchFork" />
+                            </Button>
                             <!--  空降助手入口（独立播放窗口标题栏）：面板由宿主代码在下方打开  -->
                             <Button
                                 Width="32"
@@ -1038,6 +1053,17 @@
                                     </Flyout>
                                 </DropDownButton.Flyout>
                             </DropDownButton>
+                            <!--  剧情树入口（内嵌主窗口全屏标题区）：位于空降助手左侧  -->
+                            <Button
+                                x:Name="EmbeddedStoryTreeButton"
+                                AutomationProperties.Name="{ext:Locale Name=InteractiveStoryTree}"
+                                Click="OnStoryTreeButtonClick"
+                                IsEnabled="{x:Bind IsStoryTreeEntryEnabled, Mode=OneWay}"
+                                Style="{StaticResource EmbeddedHeaderButtonStyle}"
+                                ToolTipService.ToolTip="{ext:Locale Name=InteractiveStoryTree}"
+                                Visibility="{x:Bind StoryTreeEntryVisibility, Mode=OneWay}">
+                                <ic:SymbolIcon FontSize="14" Symbol="BranchFork" />
+                            </Button>
                             <!--  空降助手入口（内嵌主窗口全屏标题区）：面板由宿主代码在下方打开  -->
                             <Button
                                 AutomationProperties.Name="{x:Bind local:PlayerOverlay.SponsorEntryName}"

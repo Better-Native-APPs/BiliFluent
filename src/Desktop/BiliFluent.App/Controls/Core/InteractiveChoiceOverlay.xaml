@@ -7,84 +7,327 @@
     xmlns:community="using:CommunityToolkit.WinUI.Controls"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
     IsTabStop="False"
+    RequestedTheme="Dark"
     Visibility="Collapsed">
     <UserControl.Resources>
-        <Style x:Key="ChoiceButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
-            <Setter Property="MinHeight" Value="36" />
+        <!--  High-contrast Fluent Dark choice button (fallback when no official skin sprite is loaded)  -->
+        <Style x:Key="ChoiceButtonStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="Foreground" Value="#FFFFFFFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Background" Value="#DC1D1D22" />
+            <Setter Property="BorderBrush" Value="#3DFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="RootBorder"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}">
+                            <Border.BackgroundTransition>
+                                <BrushTransition Duration="0:0:0.1" />
+                            </Border.BackgroundTransition>
+                            <ContentPresenter
+                                x:Name="ContentPresenter"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Foreground="{TemplateBinding Foreground}" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <Storyboard>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="#EB2A2A33" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="BorderBrush">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="#75FFFFFF" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="Background">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="#F2151519" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="RootBorder" Storyboard.TargetProperty="BorderBrush">
+                                                <DiscreteObjectKeyFrame KeyTime="0" Value="#52FFFFFF" />
+                                            </ObjectAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootBorder"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.48"
+                                                Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
-        <Style x:Key="DefaultChoiceButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
-            <Setter Property="MinHeight" Value="36" />
+
+        <!--  Default-branch Fluent Dark choice button with theme accent border highlight  -->
+        <Style
+            x:Key="DefaultChoiceButtonStyle"
+            BasedOn="{StaticResource ChoiceButtonStyle}"
+            TargetType="Button">
+            <Setter Property="Background" Value="#E31E222B" />
             <Setter Property="BorderBrush" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1.5" />
         </Style>
-        <Style x:Key="ReplayButtonStyle" BasedOn="{StaticResource AccentButtonStyle}" TargetType="Button">
-            <Setter Property="MinHeight" Value="36" />
+
+        <!--  Primary accent CTA for ending replay  -->
+        <Style
+            x:Key="ReplayButtonStyle"
+            BasedOn="{StaticResource AccentButtonStyle}"
+            TargetType="Button">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="18,9" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!--  Chromeless interactive wrapper used for skinned buttons and on-video hotspot composites  -->
+        <Style x:Key="InteractiveChromeFreeButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="RootHost" Background="Transparent">
+                            <ContentPresenter
+                                x:Name="ContentPresenter"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            <Border
+                                x:Name="HoverSheen"
+                                Background="#1EFFFFFF"
+                                CornerRadius="8"
+                                IsHitTestVisible="False"
+                                Opacity="0" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="HoverSheen"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="1"
+                                                Duration="0:0:0.1" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootHost"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.82"
+                                                Duration="0:0:0.06" />
+                                        </Storyboard>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <Storyboard>
+                                            <DoubleAnimation
+                                                Storyboard.TargetName="RootHost"
+                                                Storyboard.TargetProperty="Opacity"
+                                                To="0.45"
+                                                Duration="0" />
+                                        </Storyboard>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
 
-    <Grid>
-        <Canvas x:Name="HotspotCanvas" Visibility="Collapsed" />
-        <Grid x:Name="ChoiceCard" MaxWidth="610" HorizontalAlignment="Center" VerticalAlignment="Bottom" Visibility="Collapsed">
+    <Grid x:Name="OverlayRoot">
+        <!--  Invisible shadow receiver for ThemeShadow elevation  -->
+        <Grid x:Name="ShadowReceiver" IsHitTestVisible="False" />
+
+        <!--  Soft vertical scrim under active choices / endings to guarantee crisp readability on bright frames  -->
+        <Border
+            x:Name="ChoiceScrim"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
             <animations:Implicit.ShowAnimations>
-                <animations:OpacityAnimation From="0.0" To="1.0" Duration="0:0:0.18" />
-                <animations:TranslationAnimation From="0,6,0" To="0,0,0" Duration="0:0:0.18" />
+                <animations:OpacityAnimation
+                    From="0.0"
+                    To="1.0"
+                    Duration="0:0:0.2" />
             </animations:Implicit.ShowAnimations>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                    <GradientStop Offset="0.0" Color="#00000000" />
+                    <GradientStop Offset="0.32" Color="#14000000" />
+                    <GradientStop Offset="0.7" Color="#59000000" />
+                    <GradientStop Offset="1.0" Color="#C2000000" />
+                </LinearGradientBrush>
+            </Border.Background>
+        </Border>
+
+        <!--  Top-left visible variables HUD (hidden_vars where is_show == 1)  -->
+        <Grid
+            x:Name="VariableHud"
+            MinWidth="164"
+            MaxWidth="264"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            IsHitTestVisible="False"
+            Translation="0,0,16"
+            Visibility="Collapsed">
+            <Grid.Shadow>
+                <ThemeShadow x:Name="VariableHudShadow" />
+            </Grid.Shadow>
+            <animations:Implicit.ShowAnimations>
+                <animations:OpacityAnimation
+                    From="0.0"
+                    To="1.0"
+                    Duration="0:0:0.18" />
+            </animations:Implicit.ShowAnimations>
+
+            <!--  Fluent Dark fallback HUD surface  -->
+            <Grid x:Name="HudFluentSurface" IsHitTestVisible="False">
+                <Border
+                    Background="#C816161B"
+                    CornerRadius="10"
+                    IsHitTestVisible="False" />
+                <Border
+                    Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                    BorderBrush="#33FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    IsHitTestVisible="False" />
+            </Grid>
+
+            <!--  Official Stein skin HUD surface (0, 224, 240, 148)  -->
+            <Grid
+                x:Name="HudSkinSurface"
+                IsHitTestVisible="False"
+                Visibility="Collapsed">
+                <Border
+                    Margin="3"
+                    Background="#960A0D14"
+                    CornerRadius="6"
+                    IsHitTestVisible="False" />
+                <Image
+                    x:Name="HudSkinImage"
+                    IsHitTestVisible="False"
+                    Stretch="Fill" />
+            </Grid>
+
+            <StackPanel
+                x:Name="VariableList"
+                Padding="16,12"
+                IsHitTestVisible="False"
+                Spacing="5" />
+        </Grid>
+
+        <!--  On-video positioned hotspot choices (type == 2)  -->
+        <Canvas x:Name="HotspotCanvas" Visibility="Collapsed" />
+
+        <!--  Bottom Fluent acrylic choice / ending card (or compact countdown bar when hotspots are timed)  -->
+        <Grid
+            x:Name="ChoiceCard"
+            MaxWidth="640"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            Translation="0,0,24"
+            Visibility="Collapsed">
+            <Grid.Shadow>
+                <ThemeShadow x:Name="ChoiceCardShadow" />
+            </Grid.Shadow>
+            <animations:Implicit.ShowAnimations>
+                <animations:OpacityAnimation
+                    From="0.0"
+                    To="1.0"
+                    Duration="0:0:0.18" />
+                <animations:TranslationAnimation
+                    From="0,8,0"
+                    To="0,0,0"
+                    Duration="0:0:0.18" />
+            </animations:Implicit.ShowAnimations>
+
+            <!--  Dual-layer Fluent dark acrylic surface prevents washout on bright/white video frames  -->
             <Border
-                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="12"
+                x:Name="ChoiceCardBackdrop"
+                Background="#CC16161B"
+                CornerRadius="14"
                 IsHitTestVisible="False" />
-            <StackPanel Padding="12" Spacing="8">
+            <Border
+                x:Name="ChoiceCardAcrylic"
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="#33FFFFFF"
+                BorderThickness="1"
+                CornerRadius="14"
+                IsHitTestVisible="False" />
+
+            <StackPanel
+                x:Name="ChoiceCardContent"
+                Padding="20,16"
+                Spacing="12">
                 <ProgressBar
                     x:Name="ChoiceCountdown"
-                    Height="3"
+                    Height="4"
+                    MinWidth="220"
                     AutomationProperties.Name="{ext:Locale Name=InteractiveCountdown}"
+                    Background="#33FFFFFF"
+                    CornerRadius="2"
                     IsHitTestVisible="False"
                     Maximum="1"
                     Visibility="Collapsed" />
                 <TextBlock
                     x:Name="ChoiceTitle"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Foreground="#FFFFFFFF"
                     IsHitTestVisible="False"
                     MaxLines="2"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"
                     TextAlignment="Center"
                     TextWrapping="Wrap"
                     Visibility="Collapsed" />
-                <ScrollViewer x:Name="ChoiceScroller" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer
+                    x:Name="ChoiceScroller"
+                    HorizontalScrollBarVisibility="Disabled"
+                    HorizontalScrollMode="Disabled"
+                    VerticalScrollBarVisibility="Auto">
                     <community:WrapPanel
                         x:Name="ChoiceList"
                         HorizontalAlignment="Center"
-                        HorizontalSpacing="8"
-                        VerticalSpacing="8" />
+                        HorizontalSpacing="10"
+                        VerticalSpacing="10" />
                 </ScrollViewer>
-                <Button
-                    x:Name="ModeButton"
-                    HorizontalAlignment="Center"
-                    Click="OnChoiceModeClick"
-                    Visibility="Collapsed" />
             </StackPanel>
         </Grid>
-        <Button
-            x:Name="StoryButton"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top"
-            AutomationProperties.Name="{ext:Locale Name=InteractiveStoryTree}"
-            Content="{ext:Locale Name=InteractiveStoryTree}"
-            ToolTipService.ToolTip="{ext:Locale Name=InteractiveStoryTree}">
-            <Button.Flyout>
-                <Flyout x:Name="StoryFlyout" Opening="OnStoryOpening" Placement="BottomEdgeAlignedRight">
-                    <StackPanel Spacing="8">
-                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{ext:Locale Name=InteractiveStoryTree}" />
-                        <Button
-                            Click="OnRestartClick"
-                            Content="{ext:Locale Name=InteractiveReplayFromStart}"
-                            x:Name="StoryReplayButton" />
-                        <ScrollViewer x:Name="StoryScroller" MaxHeight="360" VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="StoryRoute" Spacing="4" />
-                        </ScrollViewer>
-                    </StackPanel>
-                </Flyout>
-            </Button.Flyout>
-        </Button>
     </Grid>
 </UserControl>
