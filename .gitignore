@@ -363,7 +363,6 @@ tools/Prompt.txt
 /.nuget-http-clean/
 /src/_build/
 /src/Desktop/BiliFluent.App/Assets/libmpv/
-/src/Desktop/BiliFluent.App/Assets/visor/
 /src/App/Assets/AppCenterSecret.txt
 /src/Desktop/BiliFluent.App/Assets/libmpv/libmpv-2.dll
 

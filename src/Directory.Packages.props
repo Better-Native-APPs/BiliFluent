@@ -33,14 +33,17 @@
     <PackageVersion Include="Serilog" Version="4.4.0" />
     <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
     <PackageVersion Include="DevWinUI" Version="10.9.1" />
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.AI" Version="2.6.5" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.ML" Version="2.6.5" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Search" Version="2.6.5" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Widgets" Version="2.6.5" />
+    <PackageVersion Include="Microsoft.Windows.AI.MachineLearning" Version="2.4.89" />
     <PackageVersion Include="QRCoder" Version="1.8.1" />
     <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="11.0.0" />
     <PackageVersion Include="System.Drawing.Common" Version="11.0.0" />
-    <PackageVersion Include="System.Management" Version="11.0.0" />
     <PackageVersion Include="System.Numerics.Tensors" Version="11.0.0" />
     <PackageVersion Include="System.Text.Json" Version="11.0.0" />
     <PackageVersion Include="System.Threading.Tasks.Extensions" Version="4.6.3" />

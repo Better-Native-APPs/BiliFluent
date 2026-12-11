@@ -50,24 +50,6 @@ foreach ($pin in $native.downloads) {
     Write-Host "Provisioned $($pin.targetPath) ($actual)"
 }
 
-# Visor (AOT helper). Prefer the copy tracked in git; otherwise build it with Native AOT.
-$visorRelative = 'src/Desktop/BiliFluent.App/Assets/visor/x64/BiliCopilot.Visor.exe'
-$visor = Join-Path $root $visorRelative
-Push-Location $root
-try { $tracked = [bool](& git ls-files -- $visorRelative) } finally { Pop-Location }
-if ($tracked -and (Test-Path -LiteralPath $visor)) {
-    Write-Host "Using tracked Visor: $visorRelative ($(Get-Sha $visor))"
-} else {
-    $publishDir = Join-Path $work 'visor-publish'
-    & dotnet publish (Join-Path $root 'src/Desktop/BiliFluent.Visor/BiliFluent.Visor.csproj') -c Release -r win-x64 -p:PublishAot=true -o $publishDir -nologo
-    if ($LASTEXITCODE) { throw "Visor publish failed ($LASTEXITCODE)" }
-    $built = Join-Path $publishDir 'BiliCopilot.Visor.exe'
-    if (-not (Test-Path -LiteralPath $built)) { throw "Visor publish produced no BiliCopilot.Visor.exe in $publishDir" }
-    New-Item -ItemType Directory -Force -Path (Split-Path $visor -Parent) | Out-Null
-    Copy-Item -LiteralPath $built -Destination $visor -Force
-    Write-Host "Built Visor with Native AOT ($(Get-Sha $visor))"
-}
-
 # Same check Build-Release.ps1 performs, so failures surface here with a clear message.
 foreach ($file in $native.files.PSObject.Properties) {
     if (-not (Test-Path (Join-Path $assets $file.Name))) { throw "Native asset still missing: $($file.Name)" }
