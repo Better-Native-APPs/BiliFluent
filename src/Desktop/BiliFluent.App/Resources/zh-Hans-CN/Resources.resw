@@ -2835,6 +2835,12 @@
   <data name="ViewAllRepliesFormat" xml:space="preserve">
     <value>查看全部 {0} 条回复</value>
   </data>
+  <data name="CollapseReplies" xml:space="preserve">
+    <value>收起回复</value>
+  </data>
+  <data name="ExpandReplies" xml:space="preserve">
+    <value>展开回复</value>
+  </data>
   <data name="PreferredQuality8K" xml:space="preserve">
     <value>8K 超高清</value>
   </data>

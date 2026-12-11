@@ -22,7 +22,19 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     /// <see cref="MaxLines"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty MaxLinesProperty =
-        DependencyProperty.Register(nameof(MaxLines), typeof(int), typeof(EmoteTextBlock), new PropertyMetadata(4));
+        DependencyProperty.Register(nameof(MaxLines), typeof(int), typeof(EmoteTextBlock), new PropertyMetadata(4, OnLayoutPropertyChanged));
+
+    /// <summary>
+    /// <see cref="TextLineHeight"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty TextLineHeightProperty =
+        DependencyProperty.Register(nameof(TextLineHeight), typeof(double), typeof(EmoteTextBlock), new PropertyMetadata(24d));
+
+    /// <summary>
+    /// <see cref="InlineExpandEnabled"/> 的依赖属性.
+    /// </summary>
+    public static readonly DependencyProperty InlineExpandEnabledProperty =
+        DependencyProperty.Register(nameof(InlineExpandEnabled), typeof(bool), typeof(EmoteTextBlock), new PropertyMetadata(false, OnLayoutPropertyChanged));
 
     /// <summary>
     /// <see cref="Text"/> 的依赖属性.
@@ -34,11 +46,14 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     public static readonly DependencyProperty EnableTimestampsProperty =
         DependencyProperty.Register(nameof(EnableTimestamps), typeof(bool), typeof(EmoteTextBlock), new PropertyMetadata(false, OnContentChanged));
 
+    private readonly PointerEventHandler _galleryWheelHandler;
     private bool _hasRenderedText;
     private string? _lastRenderedText;
     private Dictionary<string, BiliImage>? _lastRenderedEmotes;
     private IReadOnlyList<TextLink>? _lastRenderedLinks;
     private bool _lastRenderedTimestamps;
+    private bool _isExpanded;
+    private bool _galleryWheelHooked;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmoteTextBlock"/> class.
@@ -46,11 +61,22 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     public EmoteTextBlock()
     {
         InitializeComponent();
+        _galleryWheelHandler = OnGalleryPointerWheelChanged;
+        ApplyEffectiveMaxLines();
         Loaded += (_, _) => InitializeContent();
         Unloaded += (_, _) =>
         {
             DismissOverflow();
-            Gallery?.ItemsSource = null;
+            if (Gallery is not null)
+            {
+                Gallery.ItemsSource = null;
+            }
+
+            if (SingleImage is not null)
+            {
+                SingleImage.Source = null;
+                SingleImage.DataContext = null;
+            }
         };
     }
 
@@ -61,6 +87,24 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     {
         get => (int)GetValue(MaxLinesProperty);
         set => SetValue(MaxLinesProperty, value);
+    }
+
+    /// <summary>
+    /// 文本行高.
+    /// </summary>
+    public double TextLineHeight
+    {
+        get => (double)GetValue(TextLineHeightProperty);
+        set => SetValue(TextLineHeightProperty, value);
+    }
+
+    /// <summary>
+    /// 是否启用原位展开/收起全文（替代旧溢出弹窗按钮）.
+    /// </summary>
+    public bool InlineExpandEnabled
+    {
+        get => (bool)GetValue(InlineExpandEnabledProperty);
+        set => SetValue(InlineExpandEnabledProperty, value);
     }
 
     /// <summary>
@@ -85,6 +129,13 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
         FlyoutRichBlock?.Blocks.Clear();
     }
 
+    private static void OnLayoutPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var instance = (EmoteTextBlock)d;
+        instance.ApplyEffectiveMaxLines();
+        instance.CheckTextTrim();
+    }
+
     private static void OnContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var instance = (EmoteTextBlock)d;
@@ -105,13 +156,28 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
             && AreEmotesEquivalent(_lastRenderedEmotes, text.Emotes)
             && AreLinksEquivalent(_lastRenderedLinks, text.Links);
 
+    private void ApplyEffectiveMaxLines()
+    {
+        if (RichBlock is not null)
+        {
+            RichBlock.MaxLines = InlineExpandEnabled && _isExpanded ? 0 : MaxLines;
+        }
+    }
+
     private void InitializeContent()
     {
         if (RichBlock != null && (Text is null || !IsSameRenderedText(Text)))
         {
+            _isExpanded = false;
+            ApplyEffectiveMaxLines();
+            if (ExpandToggleButton is not null)
+            {
+                ExpandToggleButton.Visibility = Visibility.Collapsed;
+            }
+
             RichBlock.Blocks.Clear();
 
-            Paragraph para = null;
+            Paragraph? para = null;
             if (Text != null)
             {
                 _hasRenderedText = true;
@@ -142,23 +208,175 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
             DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, CheckTextTrim);
         }
 
-        if (Text?.Pictures?.Count > 0)
-        {
-            var gallery = FindName("Gallery") as ItemsRepeater;
-            if (gallery is not null)
-            {
-                if (!ReferenceEquals(gallery.ItemsSource, Text.Pictures))
-                {
-                    gallery.ItemsSource = Text.Pictures;
-                }
+        UpdatePictures();
+    }
 
-                gallery.Visibility = Visibility.Visible;
-            }
+    private void UpdatePictures()
+    {
+        var pictures = Text?.Pictures;
+        if (pictures is { Count: 1 })
+        {
+            HideMultiImageGallery();
+            ShowSingleImage(pictures[0]);
+            return;
         }
-        else if (Gallery is not null)
+
+        if (pictures is { Count: > 1 })
+        {
+            HideSingleImage();
+            ShowMultiImageGallery(pictures);
+            return;
+        }
+
+        HideSingleImage();
+        HideMultiImageGallery();
+    }
+
+    private void ShowSingleImage(BiliImage picture)
+    {
+        if (FindName("SingleImageHost") is not Border host || SingleImage is null)
+        {
+            return;
+        }
+
+        var (width, height) = CalculateSingleImageSize(picture);
+        SingleImage.Width = width;
+        SingleImage.Height = height;
+        SingleImage.DecodeWidth = Math.Ceiling(width * 2);
+        SingleImage.DataContext = picture;
+        SingleImage.Source = picture.Uri;
+        host.Visibility = Visibility.Visible;
+    }
+
+    private void HideSingleImage()
+    {
+        if (SingleImageHost is not null)
+        {
+            SingleImageHost.Visibility = Visibility.Collapsed;
+        }
+
+        if (SingleImage is not null)
+        {
+            SingleImage.Source = null;
+            SingleImage.DataContext = null;
+        }
+    }
+
+    private void ShowMultiImageGallery(IList<BiliImage> pictures)
+    {
+        if (FindName("GalleryScrollViewer") is not ScrollViewer scroller || Gallery is null)
+        {
+            return;
+        }
+
+        if (!_galleryWheelHooked)
+        {
+            scroller.AddHandler(UIElement.PointerWheelChangedEvent, _galleryWheelHandler, handledEventsToo: true);
+            _galleryWheelHooked = true;
+        }
+
+        if (!ReferenceEquals(Gallery.ItemsSource, pictures))
+        {
+            Gallery.ItemsSource = pictures;
+            scroller.ChangeView(0, null, null, disableAnimation: true);
+        }
+
+        scroller.Visibility = Visibility.Visible;
+    }
+
+    private void HideMultiImageGallery()
+    {
+        if (Gallery is not null)
         {
             Gallery.ItemsSource = default;
-            Gallery.Visibility = Visibility.Collapsed;
+        }
+
+        if (GalleryScrollViewer is not null)
+        {
+            GalleryScrollViewer.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private static (double Width, double Height) CalculateSingleImageSize(BiliImage picture)
+    {
+        const double maxWidth = 196;
+        const double maxHeight = 128;
+        const double minWidth = 84;
+        const double minHeight = 76;
+
+        if (picture.Width <= 0 || picture.Height <= 0)
+        {
+            return (168, 112);
+        }
+
+        var ratio = picture.Width / picture.Height;
+        double width;
+        double height;
+        if (ratio >= maxWidth / maxHeight)
+        {
+            width = maxWidth;
+            height = Math.Clamp(width / ratio, minHeight, maxHeight);
+        }
+        else
+        {
+            height = maxHeight;
+            width = Math.Clamp(height * ratio, minWidth, maxWidth);
+        }
+
+        return (Math.Round(width), Math.Round(height));
+    }
+
+    private void OnGalleryPointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        if (GalleryScrollViewer is null || GalleryScrollViewer.ScrollableWidth <= 0.5)
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(GalleryScrollViewer);
+        if (point.Properties.IsHorizontalMouseWheel)
+        {
+            return;
+        }
+
+        var delta = point.Properties.MouseWheelDelta;
+        if (delta == 0)
+        {
+            return;
+        }
+
+        // Negative vertical delta scrolls right; hand off to the outer vertical ScrollViewer once at the edge.
+        var current = GalleryScrollViewer.HorizontalOffset;
+        var max = GalleryScrollViewer.ScrollableWidth;
+        if ((delta < 0 && current >= max - 0.5) || (delta > 0 && current <= 0.5))
+        {
+            return;
+        }
+
+        var step = -delta * 0.9;
+        var target = Math.Clamp(current + step, 0, max);
+        GalleryScrollViewer.ChangeView(target, null, null, disableAnimation: false);
+        e.Handled = true;
+    }
+
+    private void OnExpandToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (!InlineExpandEnabled)
+        {
+            return;
+        }
+
+        _isExpanded = !_isExpanded;
+        ApplyEffectiveMaxLines();
+        if (_isExpanded)
+        {
+            ExpandToggleText.Text = ResourceToolkit.GetLocalizedString(StringNames.CollapseFullText);
+            ExpandToggleButton.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            ExpandToggleText.Text = ResourceToolkit.GetLocalizedString(StringNames.ExpandFullText);
+            DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, CheckTextTrim);
         }
     }
 
@@ -338,9 +556,58 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
 
     private void CheckTextTrim()
     {
+        if (RichBlock is null)
+        {
+            return;
+        }
+
+        var hasVisibleText = Text is not null && RichBlock.Visibility == Visibility.Visible;
+        if (InlineExpandEnabled)
+        {
+            if (OverflowButton is not null)
+            {
+                OverflowButton.Visibility = Visibility.Collapsed;
+            }
+
+            if (ExpandToggleButton is null || ExpandToggleText is null)
+            {
+                return;
+            }
+
+            if (!hasVisibleText)
+            {
+                ExpandToggleButton.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (_isExpanded)
+            {
+                ExpandToggleText.Text = ResourceToolkit.GetLocalizedString(StringNames.CollapseFullText);
+                ExpandToggleButton.Visibility = Visibility.Visible;
+                return;
+            }
+
+            if (RichBlock.IsTextTrimmed)
+            {
+                ExpandToggleText.Text = ResourceToolkit.GetLocalizedString(StringNames.ExpandFullText);
+                ExpandToggleButton.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ExpandToggleButton.Visibility = Visibility.Collapsed;
+            }
+
+            return;
+        }
+
+        if (ExpandToggleButton is not null)
+        {
+            ExpandToggleButton.Visibility = Visibility.Collapsed;
+        }
+
         if (OverflowButton is not null)
         {
-            OverflowButton.Visibility = Text is not null && RichBlock.Visibility == Visibility.Visible && RichBlock.IsTextTrimmed
+            OverflowButton.Visibility = hasVisibleText && RichBlock.IsTextTrimmed
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         }

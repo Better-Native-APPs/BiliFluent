@@ -1287,6 +1287,12 @@
   <data name="ViewAllRepliesFormat" xml:space="preserve">
     <value>View all replies ({0})</value>
   </data>
+  <data name="CollapseReplies" xml:space="preserve">
+    <value>Collapse replies</value>
+  </data>
+  <data name="ExpandReplies" xml:space="preserve">
+    <value>Expand replies</value>
+  </data>
   <data name="PreferQuality" xml:space="preserve">
     <value>Quality preference</value>
   </data>

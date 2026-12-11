@@ -53,8 +53,7 @@
             Foreground="{x:Bind Foreground, Mode=OneWay}"
             IsTextSelectionEnabled="True"
             IsTextTrimmedChanged="OnTextTrimChanged"
-            LineHeight="24"
-            MaxLines="{x:Bind MaxLines, Mode=OneWay}"
+            LineHeight="{x:Bind TextLineHeight, Mode=OneWay}"
             SizeChanged="OnRichBlockSizeChanged"
             TextTrimming="CharacterEllipsis"
             TextWrapping="Wrap" />
@@ -69,40 +68,23 @@
             Foreground="{ThemeResource AccentTextFillColorDisabledBrush}"
             Visibility="Collapsed" />
 
-        <ItemsRepeater
-            x:Name="Gallery"
+        <HyperlinkButton
+            x:Name="ExpandToggleButton"
             Grid.Row="1"
-            x:Load="False"
+            Margin="-4,2,0,0"
+            Padding="4,2"
+            HorizontalAlignment="Left"
+            Click="OnExpandToggleClick"
             Visibility="Collapsed">
-            <ItemsRepeater.ItemTemplate>
-                <DataTemplate x:DataType="appearance:BiliImage">
-                    <Grid>
-                        <controls:BasicCoverImage
-                            Width="120"
-                            Height="120"
-                            ContextRequested="OnImageContextRequested"
-                            CornerRadius="{StaticResource ControlCornerRadius}"
-                            DataContext="{x:Bind}"
-                            DecodeWidth="200"
-                            Source="{x:Bind Uri}"
-                            Tapped="OnImageTapped" />
-                    </Grid>
-                </DataTemplate>
-            </ItemsRepeater.ItemTemplate>
-            <ItemsRepeater.Layout>
-                <UniformGridLayout
-                    MaximumRowsOrColumns="3"
-                    MinColumnSpacing="4"
-                    MinItemHeight="120"
-                    MinItemWidth="120"
-                    MinRowSpacing="4"
-                    Orientation="Horizontal" />
-            </ItemsRepeater.Layout>
-        </ItemsRepeater>
+            <TextBlock
+                x:Name="ExpandToggleText"
+                FontSize="12"
+                FontWeight="SemiBold" />
+        </HyperlinkButton>
 
         <Button
             x:Name="OverflowButton"
-            Grid.Row="2"
+            Grid.Row="1"
             Margin="0,4,0,0"
             Padding="6,4"
             BorderThickness="0"
@@ -118,11 +100,75 @@
                         <RichTextBlock
                             x:Name="FlyoutRichBlock"
                             IsTextSelectionEnabled="True"
-                            LineHeight="24"
+                            LineHeight="{x:Bind TextLineHeight, Mode=OneWay}"
                             TextWrapping="Wrap" />
                     </ScrollViewer>
                 </Flyout>
             </Button.Flyout>
         </Button>
+
+        <!--  Single comment image: restrained, aspect-aware preview without scrollbar chrome  -->
+        <Border
+            x:Name="SingleImageHost"
+            Grid.Row="2"
+            Margin="0,6,0,0"
+            HorizontalAlignment="Left"
+            x:Load="False"
+            Background="{ThemeResource ControlFillColorSecondaryBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource ControlCornerRadius}"
+            Visibility="Collapsed">
+            <controls:BasicCoverImage
+                x:Name="SingleImage"
+                ContextRequested="OnImageContextRequested"
+                CornerRadius="{StaticResource ControlCornerRadius}"
+                Tapped="OnImageTapped" />
+        </Border>
+
+        <!--  Multi-image single-row strip using the native WinUI 3 ScrollViewer pattern (matching VideoCollaboratorsControl)  -->
+        <ScrollViewer
+            x:Name="GalleryScrollViewer"
+            Grid.Row="2"
+            Margin="0,6,0,0"
+            Padding="0,2,0,12"
+            x:Load="False"
+            HorizontalScrollBarVisibility="Auto"
+            HorizontalScrollMode="Auto"
+            IsHorizontalRailEnabled="True"
+            IsVerticalScrollChainingEnabled="True"
+            VerticalScrollBarVisibility="Disabled"
+            VerticalScrollMode="Disabled"
+            Visibility="Collapsed">
+            <ItemsRepeater
+                x:Name="Gallery"
+                HorizontalCacheLength="12"
+                TabFocusNavigation="Once">
+                <ItemsRepeater.Layout>
+                    <StackLayout Orientation="Horizontal" Spacing="6" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="appearance:BiliImage">
+                        <Border
+                            Width="112"
+                            Height="84"
+                            Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource ControlCornerRadius}">
+                            <controls:BasicCoverImage
+                                Width="112"
+                                Height="84"
+                                ContextRequested="OnImageContextRequested"
+                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                DataContext="{x:Bind}"
+                                DecodeWidth="224"
+                                Source="{x:Bind Uri}"
+                                Tapped="OnImageTapped" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
     </Grid>
 </base:LayoutUserControlBase>
