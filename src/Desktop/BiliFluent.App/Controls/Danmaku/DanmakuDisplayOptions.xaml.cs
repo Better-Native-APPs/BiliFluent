@@ -52,8 +52,7 @@ public sealed partial class DanmakuDisplayOptions : DanmakuControlBase
         // The settings page may never have been opened: bring the shared value up to date first,
         // so that flipping the switch here is always seen as a change.
         Settings.IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsCommandDanmakuEnabled, true);
-        var renderer = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, DanmakuRendererType.Mpv);
-        RendererComboBox.SelectedIndex = renderer == DanmakuRendererType.Win2D ? 0 : 1;
+        RendererComboBox.SelectedIndex = ViewModel.Renderer == DanmakuRendererType.Mpv ? 1 : 0;
         SynchronizeFontSelection();
     }
 

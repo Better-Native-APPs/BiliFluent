@@ -23,13 +23,13 @@ namespace Richasy.Danmaku.Legacy
         public const uint DefaultDanmakuLayerCount = DanmakuDefaultLayerDef.DefaultLayerCount;
 
         private readonly DanmakuRender _render;
+        private readonly object _danmakuLock = new object();
         private readonly Queue<uint> _updateTimeQueue = new Queue<uint>();
         private readonly AutoResetEvent _updateEvent = new AutoResetEvent(false);
         private List<DanmakuItem> _danmakuList = new List<DanmakuItem>();
-        private volatile bool _isSeeking;
         private volatile bool _isClosing;
-        private volatile int _lastIndex;
-        private volatile uint _lastTimeMs;
+        private int _lastIndex;
+        private uint _lastTimeMs;
         private volatile bool _isTopEnabled;
         private volatile bool _isBottomEnabled;
         private volatile bool _isRollingEnabled;
@@ -53,14 +53,17 @@ namespace Richasy.Danmaku.Legacy
 
             var canvas = new CanvasAnimatedControl();
             canvas.UseSharedDevice = true;
+            canvas.ForceSoftwareRenderer = useSoftwareRender;
             canvas.DpiScale = (float)rootGrid.XamlRoot.RasterizationScale;
             canvas.ClearColor = Colors.Transparent;
             canvas.Background = new SolidColorBrush(Colors.Transparent);
-            rootGrid.Children.Add(canvas);
+            canvas.Paused = true;
             Logger.SetLogger(logger);
 
             _render = new DanmakuRender(canvas, rootGrid);
             _render.SetRefreshRate(refreshRate);
+            rootGrid.Children.Add(canvas);
+            canvas.Invalidate();
 
             Windows.System.Threading.ThreadPool.RunAsync(Updater_DoWork).AsTask();
 
@@ -220,10 +223,24 @@ namespace Richasy.Danmaku.Legacy
             _render?.Start();
         }
 
+        public void SetVisible(bool visible)
+        {
+            _render?.SetVisible(visible);
+            if (!visible) ClearPendingUpdates();
+        }
+
         public void Stop()
         {
-            Pause();
-            _render?.Stop();
+            lock (_danmakuLock)
+            {
+                _render?.Pause();
+                _render?.Stop();
+                ClearPendingUpdates();
+            }
+        }
+
+        private void ClearPendingUpdates()
+        {
             lock (_updateTimeQueue)
             {
                 _updateTimeQueue.Clear();
@@ -247,32 +264,22 @@ namespace Richasy.Danmaku.Legacy
                 return;
             }
 
-            _isSeeking = true;
-            Stop();
-            lock (_danmakuList)
+            lock (_danmakuLock)
             {
+                ClearPendingUpdates();
+                _render.Clear();
                 _lastIndex = 0;
-                if (_danmakuList.Count > 0)
+                while (_lastIndex < _danmakuList.Count && _danmakuList[_lastIndex].StartMs < targetMs)
                 {
-                    while (_danmakuList[_lastIndex].StartMs < targetMs)
-                    {
-                        _lastIndex++;
-                        if (_lastIndex >= _danmakuList.Count)
-                        {
-                            break;
-                        }
-                    }
+                    _lastIndex++;
                 }
                 _lastTimeMs = targetMs;
-                Resume();
-                _isSeeking = false;
             }
         }
 
         public void Clear()
         {
-            _danmakuList?.Clear();
-            _render?.Stop();
+            SetDanmakuList(null);
         }
 
         public void Close()
@@ -299,7 +306,7 @@ namespace Richasy.Danmaku.Legacy
             _render.RenderDanmakuItem(layerId, item);
             if (insertToList)
             {
-                lock (_danmakuList)
+                lock (_danmakuLock)
                 {
                     bool added = false;
                     for (int i = 0; i < _danmakuList.Count; i++)
@@ -326,20 +333,29 @@ namespace Richasy.Danmaku.Legacy
         /// <param name="danmakuList">Must be pre-ordered by StartMs</param>
         public void SetDanmakuList(List<DanmakuItem> danmakuList)
         {
-            Clear();
-            _danmakuList = danmakuList ?? new List<DanmakuItem>();
+            lock (_danmakuLock)
+            {
+                ClearPendingUpdates();
+                _render?.Clear();
+                _danmakuList = danmakuList ?? new List<DanmakuItem>();
+                _lastIndex = 0;
+                _lastTimeMs = 0;
+            }
         }
 
         public void AddDanmakuList(List<DanmakuItem> danmakuList)
         {
-            if (_danmakuList == null)
+            lock (_danmakuLock)
             {
-                _danmakuList = danmakuList;
-            }
-            else
-            {
-                var items = danmakuList.Where(p => !_danmakuList.Any(v => v.Id == p.Id));
-                _danmakuList = items.ToList();
+                if (_danmakuList == null)
+                {
+                    _danmakuList = danmakuList;
+                }
+                else
+                {
+                    var items = danmakuList.Where(p => !_danmakuList.Any(v => v.Id == p.Id));
+                    _danmakuList = items.ToList();
+                }
             }
         }
 
@@ -356,21 +372,18 @@ namespace Richasy.Danmaku.Legacy
                 {
                     _updateEvent.WaitOne();
 
-                    uint currentTimeMs = 0;
-                    lock (_updateTimeQueue)
+                    lock (_danmakuLock)
                     {
-                        if (_updateTimeQueue.Count > 0)
+                        uint currentTimeMs;
+                        lock (_updateTimeQueue)
                         {
-                            currentTimeMs = _updateTimeQueue.Dequeue();
+                            // AutoResetEvent may coalesce wake-ups. Process the newest pending
+                            // position, advancing over every item due since the previous one.
+                            currentTimeMs = _updateTimeQueue.LastOrDefault();
+                            _updateTimeQueue.Clear();
                         }
-                    }
-                    if (currentTimeMs == 0)
-                    {
-                        continue;
-                    }
+                        if (currentTimeMs == 0 || _isClosing) continue;
 
-                    lock (_danmakuList)
-                    {
                         // Check if app/thread has been suspended for a while or danmaku engine has been restarted
                         if (currentTimeMs < _lastTimeMs || currentTimeMs - _lastTimeMs > 5000)
                         {
@@ -388,11 +401,6 @@ namespace Richasy.Danmaku.Legacy
                             {
                                 return;
                             }
-                            if (_isSeeking)
-                            {
-                                break;
-                            }
-
                             bool skip = false;
 
                             if (_danmakuList[_lastIndex].IsRealtime)

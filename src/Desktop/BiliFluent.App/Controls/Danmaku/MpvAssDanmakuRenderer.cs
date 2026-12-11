@@ -268,7 +268,6 @@ internal sealed class MpvAssDanmakuRenderer : IAsyncDisposable
                 try
                 {
                     if (!CanBuild(epoch, token)) return;
-                    InitializeClient();
                     var addStartedAt = Stopwatch.GetTimestamp();
                     Command("sub-add", file, "auto", "Bili Danmaku", "");
                     addMilliseconds = Stopwatch.GetElapsedTime(addStartedAt).TotalMilliseconds;
@@ -280,8 +279,16 @@ internal sealed class MpvAssDanmakuRenderer : IAsyncDisposable
                         // must either cancel this commit or capture its newly selected file.
                         if (!CanBuild(epoch, token)) return;
                         var selectStartedAt = Stopwatch.GetTimestamp();
+                        if (_native.StyleOwnerPath is null)
+                        {
+                            _native.PreviousAssOverride = _client.GetPropertyString("secondary-sub-ass-override");
+                            _native.PreviousVisibility = _client.GetPropertyString("secondary-sub-visibility");
+                            _native.StyleOwnerPath = file;
+                        }
+                        SetProperty("secondary-sub-ass-override", "no");
                         SetProperty("secondary-sub-visibility", "yes");
                         SetProperty("secondary-sid", id);
+                        _native.StyleOwnerPath = file;
                         selectMilliseconds = Stopwatch.GetElapsedTime(selectStartedAt).TotalMilliseconds;
                         previous = _currentFile;
                         _currentFile = file;
@@ -358,11 +365,13 @@ internal sealed class MpvAssDanmakuRenderer : IAsyncDisposable
         await _native.Gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            bool visible;
-            lock (_sync) visible = _visible;
-            if (_client.IsDisposed) return;
-            InitializeClient();
-            SetProperty("secondary-sub-visibility", visible ? "yes" : "no");
+            lock (_sync)
+            {
+                if (_disposed || _client.IsDisposed || _currentFile is not { } file || _native.StyleOwnerPath != file
+                    || FindTrack(file) is not { } id || _client.GetPropertyString("secondary-sid") != id) return;
+
+                SetProperty("secondary-sub-visibility", _visible ? "yes" : "no");
+            }
         }
         finally { _native.Gate.Release(); }
     }
@@ -417,14 +426,6 @@ internal sealed class MpvAssDanmakuRenderer : IAsyncDisposable
         finally { _native.Gate.Release(); }
     }
 
-    private void InitializeClient()
-    {
-        if (_native.Initialized) return;
-        SetProperty("secondary-sub-ass-override", "no");
-        SetProperty("secondary-sub-visibility", "yes");
-        _native.Initialized = true;
-    }
-
     private void RemoveTrack(string file)
     {
         var id = FindTrack(file);
@@ -433,11 +434,19 @@ internal sealed class MpvAssDanmakuRenderer : IAsyncDisposable
             // Confirm ownership immediately before touching secondary selection or removing a track.
             if (_client.GetPropertyString("secondary-sid") == id)
             {
-                SetProperty("secondary-sub-visibility", "no");
                 SetProperty("secondary-sid", "no");
             }
 
             Command("sub-remove", id);
+        }
+
+        if (_native.StyleOwnerPath == file)
+        {
+            if (_native.PreviousAssOverride is { } assOverride)
+                SetProperty("secondary-sub-ass-override", assOverride);
+            if (_native.PreviousVisibility is { } visibility)
+                SetProperty("secondary-sub-visibility", visibility);
+            _native.StyleOwnerPath = null;
         }
 
         DeleteFile(file);
@@ -522,6 +531,10 @@ internal sealed class MpvAssDanmakuRenderer : IAsyncDisposable
         // Shared across renderer switches; no wait handle is allocated or exposed.
         internal SemaphoreSlim Gate { get; } = new(1, 1);
 
-        internal bool Initialized { get; set; }
+        // Protected by Gate, so disposal of an old renderer cannot reset the
+        // subtitle style after a replacement renderer takes ownership.
+        internal string? StyleOwnerPath { get; set; }
+        internal string? PreviousAssOverride { get; set; }
+        internal string? PreviousVisibility { get; set; }
     }
 }
