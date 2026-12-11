@@ -32,5 +32,18 @@
             Content="{x:Bind ViewModel.CurrentSection, Mode=OneWay}"
             ContentTemplateSelector="{StaticResource Selector}"
             Style="{StaticResource AppContentControlStyle}" />
+        <InfoBar
+            MaxWidth="480"
+            Margin="14"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasVideoFolderLoadError, Mode=OneWay}"
+            Message="{ext:Locale Name=FavoriteFoldersLoadFailed}"
+            Severity="Error">
+            <InfoBar.ActionButton>
+                <Button Command="{x:Bind ViewModel.RefreshCommand}" Content="{ext:Locale Name=Retry}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
     </Grid>
 </local:FavoritesPageControlBase>

@@ -21,6 +21,12 @@ internal sealed class FavoriteDetailListResponse
     /// </summary>
     [JsonPropertyName("list")]
     public IList<FavoriteListDetail>? List { get; set; }
+
+    /// <summary>
+    /// 是否有更多（未返回时以总数判断）.
+    /// </summary>
+    [JsonPropertyName("has_more")]
+    public bool? HasMore { get; set; }
 }
 
 /// <summary>

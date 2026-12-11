@@ -1065,4 +1065,7 @@
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>Highlight frequently sought moments above the video progress bar.</value>
   </data>
+  <data name="FavoriteFoldersLoadFailed" xml:space="preserve">
+    <value>Couldn't load video favorites.</value>
+  </data>
 </root>

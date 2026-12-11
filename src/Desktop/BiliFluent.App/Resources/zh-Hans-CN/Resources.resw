@@ -2667,4 +2667,7 @@
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>在视频进度条上方标出观众常跳转到的位置。</value>
   </data>
+  <data name="FavoriteFoldersLoadFailed" xml:space="preserve">
+    <value>无法加载视频收藏夹。</value>
+  </data>
 </root>

@@ -72,7 +72,6 @@ public sealed partial class CinemaPageViewModel : LayoutPageViewModelBase
     [RelayCommand]
     private void ShowMyFavoriteCinema()
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.LastSelectedFavoriteSection, $"pgc_{PgcFavoriteType.Cinema}");
-        this.Get<NavigationViewModel>().NavigateToOver(typeof(FavoritesPage));
+        this.Get<NavigationViewModel>().NavigateToOver(typeof(FavoritesPage), PgcFavoriteType.Cinema);
     }
 }
