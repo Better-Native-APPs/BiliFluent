@@ -70,6 +70,7 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         if (owner is not { IsInteractiveVideo: true, IsPlaybackClosing: false, IsWindowDeactivated: false,
             IsExtraPanelVisible: false, IsSubtitleSettingsVisible: false, IsPopupVisible: false })
         {
+            UpdateVariableHud(null, []);
             Visibility = Visibility.Collapsed;
             return;
         }
@@ -85,11 +86,10 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         BottomDock.Margin = new Thickness(16, topInset + 12, 16, bottomInset + 16);
 
         UpdateSkin(owner.IsInteractiveVideoUnavailable ? null : owner.CurrentSkin);
-        var hudVisibilityChanged = UpdateVariableHud(owner.IsInteractiveVideoUnavailable ? [] : owner.VisibleVariables);
-
         var prompt = owner.IsInteractiveVideoUnavailable ? null : owner.InteractionPrompt;
-        if (placementChanged || hudVisibilityChanged) PlaceChoices();
-        SetPrompt(prompt);
+        var hudVisibilityChanged = UpdateVariableHud(prompt, owner.VisibleVariables);
+        if (!ReferenceEquals(_prompt, prompt)) SetPrompt(prompt);
+        else if (placementChanged || hudVisibilityChanged) PlaceChoices();
 
         ChoiceCard.IsHitTestVisible = enabled;
         HotspotCanvas.IsHitTestVisible = enabled;
@@ -185,14 +185,18 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         }
     }
 
-    private bool UpdateVariableHud(IReadOnlyList<InteractiveVisibleVariable> variables)
+    private bool UpdateVariableHud(InteractivePrompt? prompt, IReadOnlyList<InteractiveVisibleVariable> variables)
     {
         var previousVisibility = VariableHud.Visibility;
-        if (variables.Count == 0)
+        var showHud = prompt is not null && (prompt.Choices.Count > 0 || prompt.IsEnding) && variables.Count > 0;
+        if (!showHud)
         {
             VariableHud.Visibility = Visibility.Collapsed;
-            VariableList.Children.Clear();
-            _renderedVariables = null;
+            if (_renderedVariables is not null)
+            {
+                VariableList.Children.Clear();
+                _renderedVariables = null;
+            }
             return previousVisibility != Visibility.Collapsed;
         }
 

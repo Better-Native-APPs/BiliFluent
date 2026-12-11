@@ -129,6 +129,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         PreviewKeyDown += OnPlayerPreviewKeyDown;
         Loaded += OnLocalLoaded;
         Unloaded += OnLocalUnloaded;
+        BottomHighEnergyTrack.AttachProgressBar(BottomProgressBar);
         BottomProgressBar.SizeChanged += OnBottomProgressSizeChanged;
         BottomProgressBar.RegisterPropertyChangedCallback(ProgressBar.MaximumProperty, OnBottomProgressMaximumChanged);
     }
@@ -411,6 +412,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             viewModel.RequestHideNextTip += OnRequestHideNextTip;
         }
         SubscribeBottomProgressPlayer(viewModel);
+        BottomHighEnergyTrack.SetOwner(viewModel);
         SynchronizeBottomProgress(viewModel?.Player?.Position ?? 0, true);
     }
 
@@ -458,7 +460,11 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             subscription.Element.Visibility == Visibility.Visible && subscription.Element.Opacity > 0);
         var becameVisible = visible && !_isBottomProgressVisible;
         _isBottomProgressVisible = visible;
-        if (becameVisible) SynchronizeBottomProgress(ViewModel?.Player?.Position ?? 0, true);
+        if (becameVisible)
+        {
+            SynchronizeBottomProgress(ViewModel?.Player?.Position ?? 0, true);
+            BottomHighEnergyTrack.RefreshLayout();
+        }
     }
 
     private void OnBottomProgressMaximumChanged(DependencyObject sender, DependencyProperty property)
@@ -1402,15 +1408,9 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         return !isControlVisible && isVolumeChanging ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    internal static Visibility IsBottomProgressShouldDisplay(bool isAot, bool isFullScreen, bool isLoading, MpvPlayerState state)
-    {
-        if ((isAot || isFullScreen) && !IsLoading(state, isLoading))
-        {
-            return Visibility.Collapsed;
-        }
-
-        return Visibility.Visible;
-    }
+    internal static Visibility IsBottomProgressShouldDisplay(PlayerPresentationMode presentation, bool isLoading, MpvPlayerState state)
+        => presentation == PlayerPresentationMode.CompactOverlay && !IsLoading(state, isLoading)
+            ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>
     /// 全屏与小窗（CompactOverlay）使用新版 <see cref="OverlayTransportControls"/>；常规呈现保留 Store 岛式控件.

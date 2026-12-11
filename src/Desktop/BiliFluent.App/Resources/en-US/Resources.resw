@@ -1077,6 +1077,12 @@
   <data name="ShowHighEnergyBar" xml:space="preserve">
     <value>Show high-energy progress curve</value>
   </data>
+  <data name="HighEnergyBar" xml:space="preserve">
+    <value>High-energy progress curve</value>
+  </data>
+  <data name="PlaybackOptions" xml:space="preserve">
+    <value>Playback options</value>
+  </data>
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>Highlight frequently sought moments above the video progress bar.</value>
   </data>

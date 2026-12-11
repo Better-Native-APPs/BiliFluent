@@ -663,15 +663,28 @@
             <Grid
                 Grid.Row="1"
                 VerticalAlignment="Bottom"
-                Visibility="{x:Bind local:PlayerOverlay.IsBottomProgressShouldDisplay(ViewModel.Player.IsCompactOverlay, ViewModel.Player.IsFullScreen, ViewModel.Player.IsLoading, ViewModel.Player.PlaybackState), Mode=OneWay}">
-                <ProgressBar
-                    x:Name="BottomProgressBar"
-                    HorizontalAlignment="Stretch"
-                    Background="Transparent"
-                    IsIndeterminate="{x:Bind local:PlayerOverlay.IsLoading(ViewModel.Player.PlaybackState, ViewModel.Player.IsLoading), Mode=OneWay}"
-                    Maximum="{x:Bind ViewModel.Player.Duration, Mode=OneWay}"
-                    ShowPaused="{x:Bind local:PlayerOverlay.IsPaused(ViewModel.Player.PlaybackState), Mode=OneWay}"
-                    Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.IsBottomProgressBarVisible, ViewModel.CanSeek, ViewModel.HasAdmittedMedia), Mode=OneWay}" />
+                IsHitTestVisible="False"
+                Visibility="{x:Bind local:PlayerOverlay.IsBottomProgressShouldDisplay(ViewModel.Presentation, ViewModel.Player.IsLoading, ViewModel.Player.PlaybackState), Mode=OneWay}">
+                <Grid Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.IsBottomProgressBarVisible, ViewModel.CanSeek, ViewModel.HasAdmittedMedia), Mode=OneWay}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Visibility="{x:Bind ViewModel.IsFullScreen, Mode=OneWay}">
+                        <local:HighEnergyTrackBar
+                            x:Name="BottomHighEnergyTrack"
+                            Height="12"
+                            RequestedTheme="Dark" />
+                    </Grid>
+                    <ProgressBar
+                        x:Name="BottomProgressBar"
+                        Grid.Row="1"
+                        HorizontalAlignment="Stretch"
+                        Background="Transparent"
+                        IsIndeterminate="{x:Bind local:PlayerOverlay.IsLoading(ViewModel.Player.PlaybackState, ViewModel.Player.IsLoading), Mode=OneWay}"
+                        Maximum="{x:Bind ViewModel.Player.Duration, Mode=OneWay}"
+                        ShowPaused="{x:Bind local:PlayerOverlay.IsPaused(ViewModel.Player.PlaybackState), Mode=OneWay}" />
+                </Grid>
             </Grid>
             <Grid Height="60" Visibility="{x:Bind local:PlayerOverlay.IsOverlayHeaderVisible(ViewModel.IsControlsVisible, ViewModel.IsEmbedded, ViewModel.Presentation), Mode=OneWay}">
                 <Grid.Background>

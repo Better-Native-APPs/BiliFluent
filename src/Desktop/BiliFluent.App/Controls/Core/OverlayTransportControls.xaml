@@ -484,10 +484,11 @@
                     x:Name="SpeedButton"
                     Margin="0,0,8,0"
                     VerticalAlignment="Center"
+                    AutomationProperties.Name="{ext:Locale Name=PlaybackOptions}"
                     Style="{StaticResource BasicPlayerIconButtonStyle}"
-                    ToolTipService.ToolTip="{x:Bind GetSpeedText(ViewModel.Player.PlaybackRate), Mode=OneWay}"
+                    ToolTipService.ToolTip="{ext:Locale Name=PlaybackOptions}"
                     Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanChangePlaybackRate, ViewModel.HasAdmittedMedia), Mode=OneWay}">
-                    <ic:SymbolIcon FontSize="14" Symbol="TopSpeed" />
+                    <ic:SymbolIcon FontSize="14" Symbol="Options" />
                     <Button.Flyout>
                         <Flyout
                             Opened="OnDisplayFlyoutOpened"
@@ -584,6 +585,9 @@
                                     StepFrequency="0.05"
                                     ValueChanged="OnSpeedValueChanged"
                                     Value="{x:Bind ViewModel.Player.PlaybackRate, Mode=OneWay}" />
+                                <ToggleSwitch
+                                    Header="{ext:Locale Name=HighEnergyBar}"
+                                    IsOn="{x:Bind ViewModel.IsHighEnergyBarVisible, Mode=TwoWay}" />
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
@@ -808,7 +812,8 @@
         <Grid
             x:Name="TimelineRow"
             Grid.Row="1"
-            Margin="16,-32,16,12"
+            MinHeight="32"
+            Margin="16,0,16,12"
             ColumnSpacing="12"
             Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ProgressBarVisible, ViewModel.CanSeek, ViewModel.HasAdmittedMedia), Mode=OneWay}">
             <Grid.ColumnDefinitions>
@@ -866,10 +871,6 @@
                     VerticalAlignment="Center"
                     IsHitTestVisible="False" />
             </Grid>
-            <local:HighEnergyTrackBar
-                x:Name="HighEnergyTrack"
-                Grid.Column="1"
-                RequestedTheme="Dark" />
             <Slider
                 x:Name="ProgressSlider"
                 Grid.Column="1"
@@ -892,6 +893,10 @@
                 ThumbToolTipValueConverter="{StaticResource PlayerPositionConverter}"
                 Visibility="{x:Bind ViewModel.IsPreviewProgressChanging, Mode=OneWay}"
                 Value="{x:Bind ViewModel.PreviewPosition, Mode=OneWay}" />
+            <local:HighEnergyTrackBar
+                x:Name="HighEnergyTrack"
+                Grid.Column="1"
+                RequestedTheme="Dark" />
             <!--
                 章节分段画在两个 Slider 各自的轨道里（轨道与已播放填充之上、Thumb 之下），由代码挂入，不在这里占位。
                 章节预览气泡：悬停、拖动进度条或手势预览进度时，在位置上方显示所在章节名与时间；
