@@ -71,6 +71,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
         RegisterPropertyChangedCallback(ProgressBarVisibleProperty, OnProgressVisibilityChanged);
         DanmakuOptionsTip.RegisterPropertyChangedCallback(TeachingTip.IsOpenProperty, OnDanmakuOptionsOpenChanged);
         InitializeChapters();
+        HighEnergyTrack.AttachSliders(ProgressSlider, ProgressSliderFake);
         AddHandler(PointerPressedEvent, new PointerEventHandler(OnContactStarted), true);
         AddHandler(PointerReleasedEvent, new PointerEventHandler(OnContactEnded), true);
         AddHandler(PointerCanceledEvent, new PointerEventHandler(OnContactEnded), true);
@@ -161,6 +162,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
         _subscribedViewModel = viewModel;
         SubscribePlayer(viewModel?.Player);
         SubscribeChapters(viewModel);
+        HighEnergyTrack.SetOwner(viewModel);
         if (viewModel is not null)
         {
             viewModel.ProgressChanged += OnViewModelProgressChanged;

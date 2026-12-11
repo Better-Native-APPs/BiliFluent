@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Canvas
+    x:Class="BiliCopilot.UI.Controls.Core.HighEnergyTrackBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsHitTestVisible="False"
+    Visibility="Collapsed">
+    <Canvas x:Name="WaveLayer" Height="14">
+        <Path
+            x:Name="UnplayedArea"
+            Fill="{ThemeResource TextFillColorPrimaryBrush}"
+            Opacity="0.14" />
+        <Path
+            x:Name="UnplayedRidge"
+            Opacity="0.28"
+            Stroke="{ThemeResource TextFillColorPrimaryBrush}"
+            StrokeLineJoin="Round"
+            StrokeThickness="1" />
+        <Canvas x:Name="PlayedLayer" Height="14">
+            <Canvas.Clip>
+                <RectangleGeometry x:Name="PlayedClip" />
+            </Canvas.Clip>
+            <Path
+                x:Name="PlayedArea"
+                Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                Opacity="0.28" />
+            <Path
+                x:Name="PlayedRidge"
+                Opacity="0.72"
+                Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                StrokeLineJoin="Round"
+                StrokeThickness="1" />
+        </Canvas>
+    </Canvas>
+</Canvas>

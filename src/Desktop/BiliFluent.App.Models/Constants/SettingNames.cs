@@ -160,4 +160,5 @@ public enum SettingNames
     PauseBackgroundNotificationOnBatterySaver = 154,
     AppLogLevel = 155,
     IsErrorTelemetryEnabled = 156,
+    IsHighEnergyBarVisible = 157,
 }

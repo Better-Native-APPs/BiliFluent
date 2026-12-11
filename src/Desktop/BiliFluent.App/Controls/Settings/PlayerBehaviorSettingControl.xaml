@@ -93,6 +93,11 @@
             <community:SettingsCard Description="{ext:Locale Name=StopWhenEndOfPlaylistDescription}" Header="{ext:Locale Name=StopWhenEndOfPlaylist}">
                 <ToggleSwitch IsOn="{x:Bind ViewModel.EndWithPlaylist, Mode=TwoWay}" />
             </community:SettingsCard>
+            <community:SettingsCard
+                Description="{ext:Locale Name=ShowHighEnergyBarDescription}"
+                Header="{ext:Locale Name=ShowHighEnergyBar}">
+                <ToggleSwitch IsOn="{x:Bind ViewModel.IsHighEnergyBarVisible, Mode=TwoWay}" />
+            </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=NoP2PDescription}" Header="{ext:Locale Name=NoP2P}">
                 <ToggleSwitch IsOn="{x:Bind ViewModel.NoP2P, Mode=TwoWay}" />
             </community:SettingsCard>

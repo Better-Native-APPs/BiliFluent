@@ -26,6 +26,9 @@ public interface IPlayerService
     /// </summary>
     Task<IReadOnlyList<VideoChapter>> GetVideoChaptersAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken = default);
 
+    /// <summary>Gets the anonymous seek activity curve, or null when unavailable.</summary>
+    Task<VideoHighEnergyCurve?> GetVideoHighEnergyCurveAsync(string aid, long cid, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// 获取直播页面详情.
     /// </summary>
