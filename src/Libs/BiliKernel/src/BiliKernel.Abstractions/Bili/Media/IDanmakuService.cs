@@ -12,6 +12,12 @@ namespace Richasy.BiliKernel.Bili.Media;
 public interface IDanmakuService
 {
     /// <summary>
+    /// Gets the account's cloud blocklist. A null result means the list is unavailable;
+    /// an empty list means the account has no cloud rules.
+    /// </summary>
+    Task<IReadOnlyList<DanmakuFilterRule>?> GetDanmakuFilterRulesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 获取弹幕元信息.
     /// </summary>
     Task<DanmakuMeta> GetDanmakuMetaAsync(string aid, string cid, CancellationToken cancellationToken = default);

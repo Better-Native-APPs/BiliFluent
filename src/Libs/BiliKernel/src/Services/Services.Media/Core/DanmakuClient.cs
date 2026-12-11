@@ -29,6 +29,34 @@ internal sealed class DanmakuClient
         _tokenResolver = tokenResolver;
     }
 
+    public async Task<IReadOnlyList<DanmakuFilterRule>?> GetDanmakuFilterRulesAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_tokenResolver.GetToken() is null) return null;
+        using var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri("https://api.bilibili.com/x/dm/filter/user"));
+        _authenticator.AuthorizeRestRequest(request, settings: new BiliAuthorizeExecutionSettings
+        {
+            ApiType = BiliApiType.None,
+            RequireCookie = true,
+            ForceNoToken = true,
+        });
+        if (!request.Headers.Contains("Cookie")) return null;
+
+        try
+        {
+            using var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            return DanmakuFilterRuleParser.Parse(content);
+        }
+        catch (KernelException)
+        {
+            // The shared HTTP client wraps cancellation as well as request/response failures.
+            cancellationToken.ThrowIfCancellationRequested();
+            return null;
+        }
+    }
+
     public async Task<DanmakuMeta> GetDanmakuMetaAsync(string aid, string cid, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(aid) || string.IsNullOrEmpty(cid))
@@ -107,7 +135,8 @@ internal sealed class DanmakuClient
             p.Mode,
             p.Progress / 1000.0,
             (uint)p.Color,
-            p.Fontsize)).ToList();
+            p.Fontsize,
+            p.MidHash)).ToList();
     }
 
     public async Task<IReadOnlyList<DanmakuInformation>> GetSegmentDanmakusWithGrpcAsync(string aid, string cid, int segmentIndex, CancellationToken cancellationToken)
@@ -154,7 +183,8 @@ internal sealed class DanmakuClient
             p.Mode,
             p.Progress / 1000.0,
             (uint)p.Color,
-            p.Fontsize)).ToList();
+            p.Fontsize,
+            p.MidHash)).ToList();
     }
 
     public async Task LikeDanmakuAsync(string danmakuId, string cid, bool isLike, CancellationToken cancellationToken = default)

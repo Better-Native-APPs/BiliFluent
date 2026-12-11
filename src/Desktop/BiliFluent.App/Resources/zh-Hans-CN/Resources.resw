@@ -2667,4 +2667,49 @@
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>在视频进度条上方标出观众常跳转到的位置。</value>
   </data>
+  <data name="DanmakuBlocklistTitle" xml:space="preserve">
+    <value>弹幕屏蔽词</value>
+  </data>
+  <data name="DanmakuBlocklistInput" xml:space="preserve">
+    <value>输入关键词或正则表达式</value>
+  </data>
+  <data name="DanmakuBlocklistRegex" xml:space="preserve">
+    <value>正则</value>
+  </data>
+  <data name="DanmakuBlocklistAdd" xml:space="preserve">
+    <value>添加</value>
+  </data>
+  <data name="DanmakuBlocklistRemove" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="DanmakuBlocklistSync" xml:space="preserve">
+    <value>同步云端屏蔽词</value>
+  </data>
+  <data name="DanmakuBlocklistEmpty" xml:space="preserve">
+    <value>请输入关键词或正则表达式。</value>
+  </data>
+  <data name="DanmakuBlocklistInvalidRegex" xml:space="preserve">
+    <value>请输入有效的正则表达式。</value>
+  </data>
+  <data name="DanmakuBlocklistDuplicate" xml:space="preserve">
+    <value>本地已存在这条规则。</value>
+  </data>
+  <data name="DanmakuBlocklistSaveFailed" xml:space="preserve">
+    <value>无法保存屏蔽词，请重试。</value>
+  </data>
+  <data name="DanmakuBlocklistSignIn" xml:space="preserve">
+    <value>请登录后同步</value>
+  </data>
+  <data name="DanmakuBlocklistSyncing" xml:space="preserve">
+    <value>正在同步…</value>
+  </data>
+  <data name="DanmakuBlocklistNotSynced" xml:space="preserve">
+    <value>尚未同步</value>
+  </data>
+  <data name="DanmakuBlocklistSyncCount" xml:space="preserve">
+    <value>已同步 {0:N0} 条云端规则</value>
+  </data>
+  <data name="DanmakuBlocklistSyncFailed" xml:space="preserve">
+    <value>无法同步云端屏蔽词，请重试。</value>
+  </data>
 </root>

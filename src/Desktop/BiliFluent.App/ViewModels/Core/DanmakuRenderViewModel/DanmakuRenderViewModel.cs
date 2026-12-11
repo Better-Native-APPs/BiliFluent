@@ -1,4 +1,5 @@
 ﻿using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Controls.Danmaku;
 using BiliCopilot.UI.Toolkits;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -132,7 +133,10 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
 
     public void AddDanmaku(string text)
     {
-        if (!IsSponsorCategoryHidden(_position)) RequestAddSingleDanmaku?.Invoke(this, text);
+        if (!DanmakuFilterSettings.Store.Policy.IsBlocked(text) && !IsSponsorCategoryHidden(_position))
+        {
+            RequestAddSingleDanmaku?.Invoke(this, text);
+        }
     }
 
     private void ResetOptions()

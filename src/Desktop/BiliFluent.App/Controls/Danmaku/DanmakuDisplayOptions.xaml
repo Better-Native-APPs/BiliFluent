@@ -154,6 +154,85 @@
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                     Text="{x:Bind ViewModel.DanmakuCountText, Mode=OneWay}" />
             </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="{ext:Locale Name=DanmakuBlocklistTitle}" />
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox
+                        x:Name="BlocklistInput"
+                        KeyDown="OnBlocklistInputKeyDown"
+                        PlaceholderText="{ext:Locale Name=DanmakuBlocklistInput}"
+                        TextChanged="OnBlocklistInputChanged" />
+                    <ToggleButton
+                        x:Name="BlocklistRegex"
+                        Grid.Column="1"
+                        Content="{ext:Locale Name=DanmakuBlocklistRegex}" />
+                    <Button Grid.Column="2" Click="OnAddBlocklistRule" Content="{ext:Locale Name=DanmakuBlocklistAdd}" />
+                </Grid>
+                <TextBlock
+                    x:Name="BlocklistFeedback"
+                    AutomationProperties.LiveSetting="Polite"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
+                <ItemsRepeater x:Name="BlocklistRules">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Spacing="4" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="local:DanmakuFilterEntry">
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Text}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind Text}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{ext:Locale Name=DanmakuBlocklistRegex}"
+                                    Visibility="{x:Bind IsRegex, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <Button
+                                    Grid.Column="2"
+                                    Padding="6,2"
+                                    Click="OnRemoveBlocklistRule"
+                                    Content="{ext:Locale Name=DanmakuBlocklistRemove}"
+                                    Tag="{x:Bind}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        x:Name="CloudSyncButton"
+                        Click="OnSyncBlocklistAsync"
+                        Content="{ext:Locale Name=DanmakuBlocklistSync}" />
+                    <TextBlock
+                        x:Name="CloudSyncStatus"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </StackPanel>
         </StackPanel>
     </Grid>
 </local:DanmakuControlBase>
