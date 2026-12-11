@@ -48,6 +48,10 @@ public sealed class VideoCategorySource : DependencyObject
     private IEnumerable? _boundRaw;
     private INotifyPropertyChanged? _boundModel;
     private PageCoordinator? _page;
+    private XamlRoot? _watchedRoot;
+    private UIElement? _watchedRootContent;
+    private bool _watchedHostVisible;
+    private VideoCategoryActivationState _activationState;
     private object? _owner;
     private bool _loaded, _dirty, _wasActive;
     private object? _rawTicket;
@@ -84,6 +88,7 @@ public sealed class VideoCategorySource : DependencyObject
             }
             if (ReferenceEquals(state.Frame, frame)) { _page = state; state.Add(this); }
         }
+        _activationState.OnLoaded(_page is not null);
         BindInputs();
         WatchVisibility();
         _host.LayoutUpdated += OnLayout;
@@ -97,11 +102,11 @@ public sealed class VideoCategorySource : DependencyObject
     {
         if (!_loaded) return;
         _loaded = false; _owner = null; _pending = null; _wasActive = false;
+        _activationState.OnUnloaded();
         ++_rawGeneration; _rawTicket = null; _dirty = false;
         _host.LayoutUpdated -= OnLayout;
         _host.EffectiveViewportChanged -= OnHostViewport;
-        foreach (var watch in _visibility) watch.Node.UnregisterPropertyChangedCallback(watch.Property, watch.Token);
-        _visibility.Clear();
+        UnwatchVisibility();
         DetachInputs();
         var page = _page; _page = null;
         page?.Remove(this);
@@ -197,29 +202,120 @@ public sealed class VideoCategorySource : DependencyObject
         if (!active) _pending = null;
         else if (entered) RequestSample();
     }
-    private void OnLayout(object? sender, object args) => GeometryChanged();
-    private void OnHostViewport(FrameworkElement sender, EffectiveViewportChangedEventArgs args) => GeometryChanged();
-    private void GeometryChanged()
+    private void OnLayout(object? sender, object args) => OnViewportOrLayoutChanged();
+    private void OnHostViewport(FrameworkElement sender, EffectiveViewportChangedEventArgs args) => OnViewportOrLayoutChanged();
+    private void OnViewportOrLayoutChanged()
     {
-        if (!_loaded) return;
-        _page?.CheckActivation();
-        if (_pending is not null) _page?.QueuePass(); // Geometry can finish an existing sample, not create one.
+        if (!_activationState.TryHandleVerifiedViewport(_pending is not null, out var action))
+        {
+            var page = _page;
+            action = _activationState.OnUnverifiedViewportOrLayoutChanged(
+                pageIsActive: page is { IsActive: true },
+                wasActive: _wasActive);
+        }
+
+        switch (action)
+        {
+            case ViewportNotificationAction.QueueActivationCheck:
+                _page?.QueueActivationCheck();
+                break;
+            case ViewportNotificationAction.QueueSamplePass:
+                _page?.QueuePass(); // Geometry can finish an existing sample, not create one.
+                break;
+        }
     }
     private void WatchVisibility()
     {
+        UnwatchVisibility();
+        var root = _host.XamlRoot;
+        _watchedRoot = root;
+        _watchedRootContent = root?.Content;
+        _watchedHostVisible = root?.IsHostVisible == true;
+        if (root is not null)
+        {
+            root.Changed += OnHostRootChanged;
+        }
+
         var remaining = 128;
         for (DependencyObject? node = _host; node is not null && remaining-- > 0; node = VisualTreeHelper.GetParent(node))
         {
-            if (node is not UIElement) continue;
-            foreach (var property in new[] { UIElement.VisibilityProperty, UIElement.OpacityProperty })
-                _visibility.Add((node, property, node.RegisterPropertyChangedCallback(property, (_, _) => GeometryChanged())));
+            if (node is UIElement)
+            {
+                _visibility.Add((node, UIElement.VisibilityProperty,
+                    node.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, OnAncestorVisibilityOrOpacityChanged)));
+                _visibility.Add((node, UIElement.OpacityProperty,
+                    node.RegisterPropertyChangedCallback(UIElement.OpacityProperty, OnAncestorVisibilityOrOpacityChanged)));
+            }
+
+            if (_watchedRootContent is not null && ReferenceEquals(node, _watchedRootContent))
+            {
+                break;
+            }
         }
+    }
+    private void UnwatchVisibility()
+    {
+        foreach (var watch in _visibility) watch.Node.UnregisterPropertyChangedCallback(watch.Property, watch.Token);
+        _visibility.Clear();
+        if (_watchedRoot is not null)
+        {
+            _watchedRoot.Changed -= OnHostRootChanged;
+            _watchedRoot = null;
+        }
+
+        _watchedRootContent = null;
+        _watchedHostVisible = false;
+    }
+    private void OnAncestorVisibilityOrOpacityChanged(DependencyObject sender, DependencyProperty dp)
+    {
+        if (!_loaded) return;
+        if (_activationState.InvalidateTreeForCoalescedCheck())
+        {
+            _page?.QueueActivationCheck();
+        }
+    }
+    private void OnHostRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        if (!_loaded) return;
+        var isHostVisible = sender.IsHostVisible;
+        var rootContent = sender.Content;
+        if (isHostVisible == _watchedHostVisible && ReferenceEquals(rootContent, _watchedRootContent))
+        {
+            return;
+        }
+
+        _watchedHostVisible = isHostVisible;
+        if (!ReferenceEquals(rootContent, _watchedRootContent))
+        {
+            WatchVisibility();
+        }
+
+        _activationState.InvalidateTreeImmediate();
+        _page?.CheckActivation();
     }
     private bool IsActive()
     {
-        if (!_loaded || _page is null || !_page.IsActive || !TreeVisible(_host)) return false;
-        return PageActivation.TryFindHost(_host, out var frame, out var page)
-            && ReferenceEquals(frame, _page.Frame) && ReferenceEquals(page, _page.Page);
+        if (!_loaded || _page is null || !_page.IsActive) return false;
+        return EnsureHostTreeActive();
+    }
+    private bool EnsureHostTreeActive()
+    {
+        var root = _host.XamlRoot;
+        if (!_activationState.IsTreeCacheValid || !ReferenceEquals(root, _watchedRoot))
+        {
+            if (!ReferenceEquals(root, _watchedRoot))
+            {
+                WatchVisibility();
+            }
+
+            var treeActive = TreeVisible(_host)
+                && PageActivation.TryFindHost(_host, out var frame, out var page)
+                && ReferenceEquals(frame, _page!.Frame) && ReferenceEquals(page, _page.Page);
+            _activationState.RecordTreeEvaluation(treeActive, canCache: _watchedRoot is not null && _watchedRootContent is not null);
+            return treeActive;
+        }
+
+        return _activationState.CachedTreeActive;
     }
     private static bool TreeVisible(FrameworkElement element)
     {
@@ -331,7 +427,7 @@ public sealed class VideoCategorySource : DependencyObject
         private void ViewportChanged(FrameworkElement sender, EffectiveViewportChangedEventArgs args)
         {
             Viewport = args.EffectiveViewport; Root = sender.XamlRoot;
-            Source?.GeometryChanged();
+            Source?.OnViewportOrLayoutChanged();
         }
         public void Dispose()
         {
@@ -404,12 +500,14 @@ public sealed class VideoCategorySource : DependencyObject
         private bool _accountCanceled, _initializing;
         private List<Sample> _samples = [];
         private XamlRoot? _root;
+        private bool _lastRootVisible;
         private long _generation, _pass, _preference = -1;
         private string? _storeVersion;
         private bool _savedNetwork, _savedContent;
         private ImmutableArray<string> _savedCategories = [];
         private bool _applying;
         private object? _queueTicket;
+        private object? _activationTicket;
         private sealed record Sample(VideoCategorySource Source, long Generation, SponsorVideoListRow Row);
 
         internal PageCoordinator(UIElement page, IPageActivationHost frame, FrameworkElement anchor)
@@ -423,6 +521,7 @@ public sealed class VideoCategorySource : DependencyObject
             if (_sources.Count != 1) return;
             Frame.ActivationScope.ActivationChanged += ActivationChanged;
             _root = (Page as FrameworkElement)?.XamlRoot;
+            _lastRootVisible = _root?.IsHostVisible == true;
             if (_root is not null) _root.Changed += RootChanged;
             try
             {
@@ -443,29 +542,86 @@ public sealed class VideoCategorySource : DependencyObject
             _sources.Remove(source);
             if (_sources.Count != 0) { InvalidateScope(); return; }
             var adapter = _adapter;
-            var old = _scope; _scope = null; _submitted = null; _samples.Clear(); _queueTicket = null;
+            var old = _scope; _scope = null; _submitted = null; _samples.Clear(); _queueTicket = null; _activationTicket = null;
             Frame.ActivationScope.ActivationChanged -= ActivationChanged;
             if (_root is not null) _root.Changed -= RootChanged;
-            _root = null;
+            _root = null; _lastRootVisible = false;
             if (_adapter is not null) _adapter.Changed -= AdapterChanged;
             if (_runtime is not null) _runtime.Coordinator.Updated -= ApplicationChanged;
             _account = null; _accountRegistration.Dispose(); _accountRegistration = default;
             _adapter = null; _runtime = null;
             if (old is not null) adapter?.Deactivate(old.Id, old.Generation);
         }
-        private void ActivationChanged(object? sender, EventArgs args) => CheckActivation();
-        private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => CheckActivation();
+        private void ActivationChanged(object? sender, EventArgs args)
+        {
+            foreach (var source in _sources) source._activationState.InvalidateTreeImmediate();
+            CheckActivation();
+        }
+        private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+        {
+            var visible = sender.IsHostVisible;
+            if (visible == _lastRootVisible)
+            {
+                foreach (var source in _sources)
+                {
+                    if (source._pending is not null) { QueuePass(); break; }
+                }
+                return;
+            }
+
+            _lastRootVisible = visible;
+            foreach (var source in _sources) source._activationState.InvalidateTreeImmediate();
+            CheckActivation();
+        }
+        internal void QueueActivationCheck()
+        {
+            if (_activationTicket is not null) return;
+            var ticket = new object(); _activationTicket = ticket;
+            try
+            {
+                _dispatch.Post(() =>
+                {
+                    if (!ReferenceEquals(_activationTicket, ticket)) return;
+                    _activationTicket = null;
+                    CheckActivation();
+                });
+            }
+            catch (InvalidOperationException)
+            {
+                _activationTicket = null;
+                foreach (var source in _sources) source._activationState.ConsumeQueuedActivationCheck();
+            }
+        }
         internal void CheckActivation()
         {
+            _activationTicket = null;
+            foreach (var source in _sources) source._activationState.ConsumeQueuedActivationCheck();
             RefreshPermissions();
             if (_samples.Count > 0 && !ValidSamples(_samples)) InvalidateScope();
-            foreach (var source in _sources.ToArray()) source.CheckActiveEntry();
-            if (!IsActive || !_sources.Any(source => source.IsActive()))
+            var snapshot = _sources.Count <= 1 ? null : _sources.ToArray();
+            if (snapshot is null)
+            {
+                if (_sources.Count == 1) _sources[0].CheckActiveEntry();
+            }
+            else
+            {
+                foreach (var source in snapshot) source.CheckActiveEntry();
+            }
+
+            var anyActive = false;
+            var anyPending = false;
+            foreach (var source in _sources)
+            {
+                if (!anyActive && source.IsActive()) anyActive = true;
+                if (!anyPending && source._pending is not null) anyPending = true;
+            }
+
+            if (!IsActive || !anyActive)
             {
                 foreach (var source in _sources) source._pending = null;
                 if (_scope is not null || _submitted is not null) InvalidateScope();
             }
-            else if (_sources.Any(source => source._pending is not null)) QueuePass();
+            else if (anyPending) QueuePass();
         }
         internal void InvalidateScope()
         {
@@ -524,10 +680,49 @@ public sealed class VideoCategorySource : DependencyObject
             _submitted = new(scope, context.Account, context.PreferenceRevision, ++_pass, selected.Select(sample => sample.Row).ToImmutableArray());
             _ = _adapter.RequestAsync(_submitted); // Backend owns/tracks the actual worker; Source never creates a waiter or refill loop.
         }
-        private bool ValidSamples(List<Sample> samples) => samples.All(sample => _sources.Contains(sample.Source)
-            && sample.Source.IsActive() && sample.Generation == sample.Source._rawGeneration
-            && sample.Source.ReadRaw().Any(item => ReferenceEquals(item, sample.Row.Original))
-            && ReferenceEquals(sample.Source._video(sample.Row.Original), sample.Row.Video));
+        private bool ValidSamples(List<Sample> samples)
+        {
+            if (samples.Count == 0) return true;
+            VideoCategorySource? singleSource = null;
+            HashSet<object>? singleRaw = null;
+            Dictionary<VideoCategorySource, HashSet<object>>? rawBySource = null;
+
+            foreach (var sample in samples)
+            {
+                var source = sample.Source;
+                if (!_sources.Contains(source) || !source.IsActive() || sample.Generation != source._rawGeneration)
+                    return false;
+
+                HashSet<object> rawSet;
+                if (ReferenceEquals(source, singleSource))
+                {
+                    rawSet = singleRaw!;
+                }
+                else if (singleSource is null && rawBySource is null)
+                {
+                    singleSource = source;
+                    singleRaw = new HashSet<object>(source.ReadRaw(), ReferenceEqualityComparer.Instance);
+                    rawSet = singleRaw;
+                }
+                else
+                {
+                    rawBySource ??= new Dictionary<VideoCategorySource, HashSet<object>>(ReferenceEqualityComparer.Instance)
+                    {
+                        [singleSource!] = singleRaw!,
+                    };
+                    if (!rawBySource.TryGetValue(source, out rawSet!))
+                    {
+                        rawSet = new HashSet<object>(source.ReadRaw(), ReferenceEqualityComparer.Instance);
+                        rawBySource[source] = rawSet;
+                    }
+                }
+
+                if (!rawSet.Contains(sample.Row.Original) || !ReferenceEquals(source._video(sample.Row.Original), sample.Row.Video))
+                    return false;
+            }
+
+            return true;
+        }
         private bool LoadFailed => _runtime?.LastLoadResult is { Status: not ApplicationStatus.Success };
         private static bool SettingsReady(SponsorApplicationView view) => !view.Closed && view.StoreVersion is not null
             && (view.Persistence is PersistenceStatus.Success or PersistenceStatus.Missing)
