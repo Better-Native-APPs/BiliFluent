@@ -103,7 +103,46 @@
     <value>Auto ({0} · {1})</value>
   </data>
   <data name="PreferQualityDescription" xml:space="preserve">
-    <value>A quality you pick while playing stays in use. Pick Auto in the player to follow this preference again.</value>
+    <value>If this quality is unavailable, the player picks the closest lower quality, or the lowest available. Pick Auto in the player to follow this preference again after choosing a quality manually.</value>
+  </data>
+  <data name="PreferQuality" xml:space="preserve">
+    <value>Quality preference</value>
+  </data>
+  <data name="PreferredQuality8K" xml:space="preserve">
+    <value>8K UHD</value>
+  </data>
+  <data name="PreferredQualityDolbyVision" xml:space="preserve">
+    <value>Dolby Vision</value>
+  </data>
+  <data name="PreferredQualityHDR" xml:space="preserve">
+    <value>HDR</value>
+  </data>
+  <data name="PreferredQuality4K" xml:space="preserve">
+    <value>4K UHD</value>
+  </data>
+  <data name="PreferredQuality1080P60" xml:space="preserve">
+    <value>1080p 60 FPS</value>
+  </data>
+  <data name="PreferredQuality1080PPlus" xml:space="preserve">
+    <value>1080p High Bitrate</value>
+  </data>
+  <data name="PreferredQuality1080P" xml:space="preserve">
+    <value>1080p</value>
+  </data>
+  <data name="PreferredQuality720P60" xml:space="preserve">
+    <value>720p 60 FPS</value>
+  </data>
+  <data name="PreferredQuality720P" xml:space="preserve">
+    <value>720p</value>
+  </data>
+  <data name="PreferredQuality480P" xml:space="preserve">
+    <value>480p</value>
+  </data>
+  <data name="PreferredQuality360P" xml:space="preserve">
+    <value>360p</value>
+  </data>
+  <data name="PreferredQuality240P" xml:space="preserve">
+    <value>240p</value>
   </data>
   <data name="DanmakuSmartBlockLevel" xml:space="preserve">
     <value>Smart block level</value>

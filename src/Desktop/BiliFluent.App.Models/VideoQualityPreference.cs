@@ -19,33 +19,37 @@ public static class VideoQualityPreference
     /// <returns>The quality to play, or null when there is none.</returns>
     public static PlayerFormatInformation? Pick(IEnumerable<PlayerFormatInformation> playable, int manualQuality, PreferQualityType preference)
     {
-        var formats = playable.OrderByDescending(format => format.Quality).ToList();
         if (manualQuality <= 0)
         {
-            return PickAutomatic(formats, preference);
+            return PickAutomatic(playable, preference);
         }
 
-        // A media without the chosen quality plays the nearest one below it.
-        return formats.Find(format => format.Quality <= manualQuality) ?? formats.LastOrDefault();
+        return PickUpTo(playable, manualQuality);
     }
 
     /// <summary>
     /// The automatic choice. This is the only place that decides what "automatic" plays.
-    /// For now it is the highest quality, or the highest one up to the tier the settings prefer.
+    /// It is the highest playable quality, or the highest one up to the preferred tier.
     /// </summary>
     /// <param name="playable">The qualities of the media that this account can play.</param>
     /// <param name="preference">The quality preference of the settings.</param>
     /// <returns>The quality to play, or null when there is none.</returns>
     public static PlayerFormatInformation? PickAutomatic(IEnumerable<PlayerFormatInformation> playable, PreferQualityType preference)
-    {
-        var formats = playable.OrderByDescending(format => format.Quality).ToList();
-        var limit = preference switch
+        => PickUpTo(playable, preference switch
         {
             PreferQualityType.UHD => 120,
-            PreferQualityType.HD => 116,
+            PreferQualityType.HD => 80,
+            PreferQualityType.UHD8K or PreferQualityType.DolbyVision or PreferQualityType.HDR
+                or PreferQualityType.HD1080P60 or PreferQualityType.HD1080PPlus
+                or PreferQualityType.HD720P60 or PreferQualityType.HD720P
+                or PreferQualityType.SD480P or PreferQualityType.SD360P or PreferQualityType.SD240P => (int)preference,
             _ => int.MaxValue,
-        };
+        });
 
+    private static PlayerFormatInformation? PickUpTo(IEnumerable<PlayerFormatInformation> playable, int limit)
+    {
+        var formats = playable.OrderByDescending(format => format.Quality).ToList();
+        // If every available tier is above the target, play the lowest one instead.
         return formats.Find(format => format.Quality <= limit) ?? formats.LastOrDefault();
     }
 }
