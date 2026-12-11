@@ -150,6 +150,9 @@
   <data name="DanmakuSmartBlockOff" xml:space="preserve">
     <value>Off</value>
   </data>
+  <data name="ScreenBrightness" xml:space="preserve">
+    <value>Screen brightness</value>
+  </data>
   <data name="DanmakuHoverActions" xml:space="preserve">
     <value>Show danmaku actions on hover</value>
   </data>

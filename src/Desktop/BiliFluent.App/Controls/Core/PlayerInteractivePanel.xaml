@@ -358,6 +358,45 @@
             VerticalAlignment="Stretch"
             Fill="Transparent" />
 
+        <Grid
+            x:Name="BrightnessIndicator"
+            Width="48"
+            Height="200"
+            Margin="12,0,0,0"
+            Padding="12,16"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="{ext:Locale Name=ScreenBrightness}"
+            Background="{ThemeResource AcrylicInAppFillColorCustomBrush}"
+            CornerRadius="24"
+            IsHitTestVisible="False"
+            RequestedTheme="Dark"
+            RowSpacing="8"
+            Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid
+                x:Name="BrightnessTrack"
+                Width="4"
+                HorizontalAlignment="Center"
+                Background="{ThemeResource ProgressBarBackgroundThemeBrush}"
+                CornerRadius="2"
+                SizeChanged="OnBrightnessTrackSizeChanged">
+                <Border
+                    x:Name="BrightnessFill"
+                    VerticalAlignment="Bottom"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    CornerRadius="2" />
+            </Grid>
+            <ic:FluentIcon
+                Grid.Row="1"
+                HorizontalAlignment="Center"
+                FontSize="16"
+                Icon="WeatherSunny" />
+        </Grid>
+
         <Border Visibility="{x:Bind ViewModel.Player.IsCompactOverlay, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}">
             <Border Visibility="{x:Bind ViewModel.IsControlsVisible, Mode=OneWay}">
                 <Button

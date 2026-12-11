@@ -1866,6 +1866,9 @@
   <data name="DanmakuSmartBlockOff" xml:space="preserve">
     <value>关闭</value>
   </data>
+  <data name="ScreenBrightness" xml:space="preserve">
+    <value>屏幕亮度</value>
+  </data>
   <data name="DanmakuHoverActions" xml:space="preserve">
     <value>悬停时显示弹幕操作</value>
   </data>

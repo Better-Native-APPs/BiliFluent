@@ -14,6 +14,7 @@ internal sealed class PlayerSurfaceGestureState
     private double _startX;
     private double _startY;
     private bool _isTouch;
+    private PlayerSurfaceGesture _verticalGesture;
 
     internal PlayerSurfaceGesture Phase { get; private set; }
 
@@ -21,11 +22,12 @@ internal sealed class PlayerSurfaceGestureState
 
     internal double DeltaY { get; private set; }
 
-    internal void Begin(double x, double y, bool isTouch)
+    internal void Begin(double x, double y, bool isTouch, double surfaceWidth)
     {
         _startX = x;
         _startY = y;
         _isTouch = isTouch;
+        _verticalGesture = x < surfaceWidth / 2 ? PlayerSurfaceGesture.Brightness : PlayerSurfaceGesture.Volume;
         DeltaX = 0;
         DeltaY = 0;
         Phase = PlayerSurfaceGesture.Pressed;
@@ -54,7 +56,7 @@ internal sealed class PlayerSurfaceGestureState
 
         Phase = !_isTouch ? PlayerSurfaceGesture.Cancelled
             : xDistance > yDistance ? PlayerSurfaceGesture.Horizontal
-            : yDistance > xDistance ? PlayerSurfaceGesture.Vertical
+            : yDistance > xDistance ? _verticalGesture
             : PlayerSurfaceGesture.Undecided;
     }
 
@@ -83,7 +85,8 @@ internal enum PlayerSurfaceGesture
     Pressed,
     Undecided,
     Horizontal,
-    Vertical,
+    Brightness,
+    Volume,
     Holding,
     Cancelled,
 }
