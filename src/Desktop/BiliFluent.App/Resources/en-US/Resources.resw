@@ -33,8 +33,23 @@
   <data name="AboutSourceRepository" xml:space="preserve">
     <value>BiliFluent source code</value>
   </data>
+  <data name="DanmakuRenderer" xml:space="preserve">
+    <value>Danmaku renderer</value>
+  </data>
   <data name="MpvDanmakuRenderer" xml:space="preserve">
-    <value>mpv (power saving)</value>
+    <value>MPV</value>
+  </data>
+  <data name="DanmakuRendererAuto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="DanmakuActiveRenderer" xml:space="preserve">
+    <value>Current renderer: {0}</value>
+  </data>
+  <data name="DanmakuAdvanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="DanmakuHoverActionsNativeOnly" xml:space="preserve">
+    <value>Available with Auto, Composition, and Win2D.</value>
   </data>
   <data name="SubtitleAIGeneratedTemplate" xml:space="preserve">
     <value>{0}, AI generated</value>

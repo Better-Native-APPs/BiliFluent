@@ -68,7 +68,13 @@ internal static class PlaybackStutterDiagnostics
         => milliseconds.ToString("0.0", CultureInfo.InvariantCulture);
 
     internal static string RendererName(DanmakuRendererType renderer)
-        => renderer == DanmakuRendererType.Win2D ? "win2d" : "mpv";
+        => renderer switch
+        {
+            DanmakuRendererType.Mpv => "mpv",
+            DanmakuRendererType.Composition => "composition",
+            DanmakuRendererType.Auto => "auto",
+            _ => "win2d",
+        };
 
     // Runs on the thread of the slow operation: the UI thread for hit tests, the render thread for draws.
     private static void OnSlowRender(string name, double milliseconds, double lockWaitMilliseconds, int itemCount)

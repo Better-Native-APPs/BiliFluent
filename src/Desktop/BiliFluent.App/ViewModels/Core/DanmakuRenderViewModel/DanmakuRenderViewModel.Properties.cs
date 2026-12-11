@@ -55,6 +55,9 @@ public sealed partial class DanmakuRenderViewModel
     public partial bool IsBottomEnabled { get; set; }
 
     [ObservableProperty]
+    public partial bool IsAdvancedEnabled { get; set; } = true;
+
+    [ObservableProperty]
     public partial string? DanmakuPoolName { get; set; }
 
     [ObservableProperty]
@@ -65,7 +68,18 @@ public sealed partial class DanmakuRenderViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsHoverActionsAvailable))]
+    [NotifyPropertyChangedFor(nameof(IsAutoDanmakuRenderer))]
+    [NotifyPropertyChangedFor(nameof(ActiveDanmakuRendererText))]
     public partial DanmakuRendererType Renderer { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActiveDanmakuRendererText))]
+    public partial DanmakuRendererType ActiveDanmakuRenderer { get; set; }
+
+    public bool IsAutoDanmakuRenderer => Renderer == DanmakuRendererType.Auto;
+
+    public string ActiveDanmakuRendererText => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+        Toolkits.ResourceToolkit.GetLocalizedString(StringNames.DanmakuActiveRenderer), ActiveDanmakuRenderer);
 
     /// <summary>
     /// Whether hovering a danmaku shows its actions.
@@ -74,9 +88,9 @@ public sealed partial class DanmakuRenderViewModel
     public partial bool IsHoverActionsEnabled { get; set; }
 
     /// <summary>
-    /// Only the Win2D renderer knows which danmaku is under the pointer.
+    /// MPV's secondary subtitle track does not expose per-item hit testing.
     /// </summary>
-    public bool IsHoverActionsAvailable => Renderer == DanmakuRendererType.Win2D;
+    public bool IsHoverActionsAvailable => Renderer != DanmakuRendererType.Mpv;
 
     [ObservableProperty]
     public partial IReadOnlyList<SystemFont> Fonts { get; set; } = [];

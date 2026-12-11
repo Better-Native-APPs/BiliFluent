@@ -40,7 +40,10 @@ internal sealed record MpvAssDanmakuStyle(
     bool Limit,
     double PanelWidth,
     double PanelHeight,
-    double RasterizationScale);
+    double RasterizationScale)
+{
+    internal bool Advanced { get; init; } = true;
+}
 
 /// <summary>
 /// Creates positioned ASS events using independent lane admission and linear collision tests.
@@ -96,6 +99,7 @@ internal static class MpvAssDanmakuDocument
             token.ThrowIfCancellationRequested();
             var advanced = item.Mode == 7;
             var rolling = item.Mode is 1 or 6;
+            if (advanced && !style.Advanced) continue;
             if (!advanced && (!rolling || !style.Rolling) && (item.Mode != 5 || !style.Top) && (item.Mode != 4 || !style.Bottom)) continue;
             var text = Escape(item.Text, advanced);
             if (text.Length == 0) continue;

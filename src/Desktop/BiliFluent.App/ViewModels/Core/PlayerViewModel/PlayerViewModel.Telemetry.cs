@@ -55,7 +55,7 @@ public sealed partial class PlayerViewModel
             ? qualityValue.Value.ToString(CultureInfo.InvariantCulture)
             : (IsQualityAuto ? "auto" : null);
 
-        var danmakuEngine = Danmaku.Renderer == DanmakuRendererType.Win2D ? "win2d" : "mpv";
+        var danmakuEngine = PlaybackStutterDiagnostics.RendererName(Danmaku.ActiveDanmakuRenderer);
         bool? relayOn = IsLiveMedia ? false : Player?.WillRelayNextOnDemandLoad();
 
         ErrorTelemetryContext.RecordActivePlayback(
