@@ -1317,4 +1317,52 @@
   <data name="ScreenBrightness" xml:space="preserve">
     <value>Screen brightness</value>
   </data>
+  <data name="Danmaku" xml:space="preserve">
+    <value>Danmaku</value>
+  </data>
+  <data name="DanmakuSettingDescription" xml:space="preserve">
+    <value>Toggle default danmaku display and configure renderer, style, and smart blocking</value>
+  </data>
+  <data name="DanmakuShowDefault" xml:space="preserve">
+    <value>Show danmaku by default</value>
+  </data>
+  <data name="DanmakuRendererDescription" xml:space="preserve">
+    <value>Auto picks the best native renderer for playback</value>
+  </data>
+  <data name="DanmakuSmartBlockLevelDescription" xml:space="preserve">
+    <value>0 disables filtering; higher levels filter more danmaku</value>
+  </data>
+  <data name="DanmakuFont" xml:space="preserve">
+    <value>Danmaku font</value>
+  </data>
+  <data name="DanmakuBold" xml:space="preserve">
+    <value>Bold danmaku</value>
+  </data>
+  <data name="DanmakuOpacity" xml:space="preserve">
+    <value>Danmaku opacity</value>
+  </data>
+  <data name="DanmakuFontSize" xml:space="preserve">
+    <value>Danmaku font scale</value>
+  </data>
+  <data name="DanmakuArea" xml:space="preserve">
+    <value>Display area</value>
+  </data>
+  <data name="DanmakuSpeed" xml:space="preserve">
+    <value>Scroll speed</value>
+  </data>
+  <data name="DanmakuOutlineSize" xml:space="preserve">
+    <value>Outline size</value>
+  </data>
+  <data name="EnabledDanmakuMode" xml:space="preserve">
+    <value>Enabled danmaku types</value>
+  </data>
+  <data name="RollingDanmaku" xml:space="preserve">
+    <value>Rolling</value>
+  </data>
+  <data name="TopDanmaku" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="BottomDanmaku" xml:space="preserve">
+    <value>Bottom</value>
+  </data>
 </root>

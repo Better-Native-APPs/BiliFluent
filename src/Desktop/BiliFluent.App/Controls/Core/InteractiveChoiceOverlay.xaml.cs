@@ -21,6 +21,7 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
 {
     private static readonly SolidColorBrush DefaultTitleBrush = new(Colors.White);
     private static readonly SolidColorBrush DefaultSecondaryBrush = new(Color.FromArgb(0xD6, 0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush VariableLabelBrush = new(Color.FromArgb(0xB8, 0xFF, 0xFF, 0xFF));
     private static readonly SolidColorBrush DefaultShadowTextBrush = new(Color.FromArgb(0xB8, 0x00, 0x00, 0x00));
     private static readonly SolidColorBrush SkinButtonBackingBrush = new(Color.FromArgb(0x94, 0x0A, 0x0D, 0x14));
     private static readonly SolidColorBrush HotspotHaloBrush = new(Color.FromArgb(0x88, 0x00, 0x00, 0x00));
@@ -37,7 +38,6 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
     private string? _requestedSkinUrl;
     private CancellationTokenSource? _skinLoadCts;
     private IReadOnlyList<InteractiveVisibleVariable>? _renderedVariables;
-    private string? _renderedVariablesSkinKey;
     private double _topInset;
     private double _bottomInset;
     private bool _usingPanscan;
@@ -63,7 +63,6 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         {
             _owner = owner;
             _renderedVariables = null;
-            _renderedVariablesSkinKey = null;
             SetPrompt(null);
             UpdateSkin(null);
         }
@@ -83,14 +82,13 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         _usingPanscan = owner.UsingPanscan;
         _topInset = topInset;
         _bottomInset = bottomInset;
-        VariableHud.Margin = new Thickness(16, topInset + 12, 16, 16);
-        ChoiceCard.Margin = new Thickness(16, 12, 16, bottomInset + 16);
+        BottomDock.Margin = new Thickness(16, topInset + 12, 16, bottomInset + 16);
 
         UpdateSkin(owner.IsInteractiveVideoUnavailable ? null : owner.CurrentSkin);
-        UpdateVariableHud(owner.IsInteractiveVideoUnavailable ? [] : owner.VisibleVariables);
+        var hudVisibilityChanged = UpdateVariableHud(owner.IsInteractiveVideoUnavailable ? [] : owner.VisibleVariables);
 
         var prompt = owner.IsInteractiveVideoUnavailable ? null : owner.InteractionPrompt;
-        if (placementChanged) PlaceChoices();
+        if (placementChanged || hudVisibilityChanged) PlaceChoices();
         SetPrompt(prompt);
 
         ChoiceCard.IsHitTestVisible = enabled;
@@ -159,12 +157,6 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         _skinBitmaps = bitmaps;
         if (bitmaps is null) return;
 
-        _renderedVariablesSkinKey = null;
-        if (_owner is not null && !_owner.IsInteractiveVideoUnavailable)
-        {
-            UpdateVariableHud(_owner.VisibleVariables);
-        }
-
         if (_prompt is not null)
         {
             RebuildPromptButtons();
@@ -193,71 +185,62 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         }
     }
 
-    private void UpdateVariableHud(IReadOnlyList<InteractiveVisibleVariable> variables)
+    private bool UpdateVariableHud(IReadOnlyList<InteractiveVisibleVariable> variables)
     {
+        var previousVisibility = VariableHud.Visibility;
         if (variables.Count == 0)
         {
             VariableHud.Visibility = Visibility.Collapsed;
             VariableList.Children.Clear();
             _renderedVariables = null;
-            _renderedVariablesSkinKey = null;
-            return;
+            return previousVisibility != Visibility.Collapsed;
         }
 
-        var skinKey = (_skinBitmaps?.SourceUrl ?? string.Empty) + "|" + (_skin?.TitleTextColor ?? string.Empty);
-        if (_renderedVariables is not null
-            && ReferenceEquals(_renderedVariables, variables)
-            && string.Equals(_renderedVariablesSkinKey, skinKey, StringComparison.Ordinal))
+        if (_renderedVariables is not null && ReferenceEquals(_renderedVariables, variables))
         {
             VariableHud.Visibility = Visibility.Visible;
-            return;
+            return previousVisibility != Visibility.Visible;
         }
 
         _renderedVariables = variables;
-        _renderedVariablesSkinKey = skinKey;
-
-        var hasSkin = _skinBitmaps?.HudCard is not null;
-        HudFluentSurface.Visibility = hasSkin ? Visibility.Collapsed : Visibility.Visible;
-        HudSkinSurface.Visibility = hasSkin ? Visibility.Visible : Visibility.Collapsed;
-        HudSkinImage.Source = hasSkin ? _skinBitmaps!.HudCard : null;
-
-        var valueBrush = ResolveTitleTextBrush();
-        var labelBrush = hasSkin ? ResolveTitleTextBrush(alphaScale: 0.82) : DefaultSecondaryBrush;
 
         VariableList.Children.Clear();
         foreach (var variable in variables)
         {
-            var row = new Grid { ColumnSpacing = 14 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var item = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false,
+            };
 
-            var nameText = new TextBlock
+            item.Children.Add(new TextBlock
             {
                 Text = variable.Name,
                 FontSize = 12,
-                Foreground = labelBrush,
+                Foreground = VariableLabelBrush,
                 VerticalAlignment = VerticalAlignment.Center,
                 MaxLines = 1,
+                MaxWidth = 180,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-            };
-            var valueText = new TextBlock
+                IsHitTestVisible = false,
+            });
+            item.Children.Add(new TextBlock
             {
                 Text = variable.FormattedValue,
                 FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = valueBrush,
+                Foreground = DefaultTitleBrush,
                 VerticalAlignment = VerticalAlignment.Center,
-                TextAlignment = TextAlignment.Right,
-            };
+                IsHitTestVisible = false,
+            });
 
-            Grid.SetColumn(nameText, 0);
-            Grid.SetColumn(valueText, 1);
-            row.Children.Add(nameText);
-            row.Children.Add(valueText);
-            VariableList.Children.Add(row);
+            VariableList.Children.Add(item);
         }
 
         VariableHud.Visibility = Visibility.Visible;
+        return previousVisibility != Visibility.Visible;
     }
 
     private void SetPrompt(InteractivePrompt? prompt)
@@ -369,7 +352,8 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
             var maxListButtonWidth = Math.Clamp(ActualWidth - 72, 120, 290);
             var maxHotspotWidth = Math.Clamp(ActualWidth - 48, 140, 320);
             foreach (var button in ChoiceList.Children.OfType<Button>()) button.MaxWidth = maxListButtonWidth;
-            ChoiceScroller.MaxHeight = Math.Max(48, ActualHeight - _topInset - _bottomInset - 130);
+            var hudReserve = VariableHud.Visibility == Visibility.Visible ? 46 : 0;
+            ChoiceScroller.MaxHeight = Math.Max(48, ActualHeight - _topInset - _bottomInset - 130 - hudReserve);
 
             var onVideo = false;
             if (prompt.Question?.Type == 2 && !_usingPanscan && HotspotCanvas.Children.Count == prompt.Choices.Count)
@@ -385,7 +369,7 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
                         button.DesiredSize.Height, choice.TextAlign);
                 }
 
-                var hotspotBottomReserve = prompt.Duration > 0 ? _bottomInset + 64 : _bottomInset + 24;
+                var hotspotBottomReserve = (prompt.Duration > 0 ? _bottomInset + 64 : _bottomInset + 24) + hudReserve;
                 if (InteractiveHotspotPlacement.TryPlace(ActualWidth, ActualHeight, _owner.InteractionEdge?.Dimension,
                     hotspots, out var placements, _topInset + 16, hotspotBottomReserve))
                 {

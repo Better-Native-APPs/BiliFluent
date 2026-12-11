@@ -2862,4 +2862,16 @@
   <data name="ScreenBrightness" xml:space="preserve">
     <value>屏幕亮度</value>
   </data>
+  <data name="DanmakuSettingDescription" xml:space="preserve">
+    <value>控制播放时默认显示弹幕，并调整渲染引擎、字体样式与屏蔽等级</value>
+  </data>
+  <data name="DanmakuShowDefault" xml:space="preserve">
+    <value>默认显示弹幕</value>
+  </data>
+  <data name="DanmakuRendererDescription" xml:space="preserve">
+    <value>自动模式会优先选择合适的本地渲染引擎</value>
+  </data>
+  <data name="DanmakuSmartBlockLevelDescription" xml:space="preserve">
+    <value>0 为关闭，等级越高过滤越多</value>
+  </data>
 </root>

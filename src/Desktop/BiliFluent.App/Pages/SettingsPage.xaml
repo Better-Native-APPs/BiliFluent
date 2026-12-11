@@ -261,6 +261,7 @@
                             Text="{ext:Locale Name=SettingsGroupPlaybackBehavior}" />
                         <settings:PlayerControlSettingControl x:Name="PlayerControlSetting" HorizontalAlignment="Stretch" />
                         <settings:PlayerBehaviorSettingControl x:Name="PlayerBehaviorSetting" HorizontalAlignment="Stretch" />
+                        <settings:DanmakuSettingControl x:Name="DanmakuSetting" HorizontalAlignment="Stretch" />
                         <TextBlock
                             x:Name="MpvScreenshotHeader"
                             Margin="0,16,0,4"
