@@ -16,7 +16,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
+using System.Threading;
 using Windows.Foundation;
 using Windows.System;
 using Windows.UI;
@@ -35,9 +35,13 @@ namespace Richasy.Danmaku.Legacy
 
         private CanvasAnimatedControl _canvas;
         private FrameworkElement _container;
-        private CanvasDevice _device;
+        private volatile CanvasDevice _device;
         private readonly RenderLayer[] _renderLayerList;
+        private readonly object _renderLoopLock = new object();
+        private int _activeItemCount;
+        private volatile int _renderGeneration;
         private volatile bool _isStopped;
+        private volatile bool _isVisible = true;
         private readonly float _dpi;
 
         private volatile bool _autoControlDensity = true;
@@ -48,7 +52,7 @@ namespace Richasy.Danmaku.Legacy
         private double _danmakuFontSizeScale = 1d;
         private volatile float _rollingAreaRatio = 0.8f;
         private volatile float _rollingSpeed = DefaultRollingSpeed; // 1 to 10
-        private volatile bool _isPaused;
+        private volatile bool _isPaused = true;
         private volatile uint _frozenItemId;
         private float _scale = 1.0f;
         private double _textOpacity = 1.0;
@@ -203,7 +207,7 @@ namespace Richasy.Danmaku.Legacy
         private bool TryHitTestCore(double x, double y, out DanmakuHitInfo info, bool measure, ref long lockWaitTicks)
         {
             info = default;
-            if (_canvas == null || _isStopped || !double.IsFinite(x) || !double.IsFinite(y))
+            if (_canvas == null || _isStopped || !_isVisible || !double.IsFinite(x) || !double.IsFinite(y))
             {
                 return false;
             }
@@ -290,6 +294,8 @@ namespace Richasy.Danmaku.Legacy
                         {
                             item.FrozenPosition = GetOrdinaryPosition(item);
                             _frozenItemId = item.Id;
+                            // Paused playback keeps its frame; hover changes need only one draw.
+                            if (_isPaused) _canvas?.Invalidate();
                             return;
                         }
                     }
@@ -299,7 +305,9 @@ namespace Richasy.Danmaku.Legacy
 
         public void ReleaseFrozenItem()
         {
+            if (_frozenItemId == 0) return;
             _frozenItemId = 0;
+            if (_isPaused) _canvas?.Invalidate();
         }
 
         private static bool IsOrdinaryMode(DanmakuMode mode)
@@ -329,7 +337,9 @@ namespace Richasy.Danmaku.Legacy
         /// <exception cref="System.ArgumentNullException">device is null</exception>
         public void RenderDanmakuItem(uint layerId, DanmakuItem danmakuItem)
         {
-            if (_device == null || _isStopped)
+            int generation = _renderGeneration;
+            CanvasDevice device = _device;
+            if (device == null || _isStopped || !_isVisible)
             {
                 return;
             }
@@ -417,36 +427,26 @@ namespace Richasy.Danmaku.Legacy
                         return;
                     }
 
-                    // Measure text size
-                    using (CanvasRenderTarget tempRenderTarget = new CanvasRenderTarget(_device, 0, 0, _dpi))
+                    // DirectWrite layout bounds are in DIPs. The same font size and width
+                    // constraints produce the same bounds without a DPI-bearing drawing session.
+                    using (CanvasTextLayout textLayout = new CanvasTextLayout(device, danmakuText, textFormat, CanvasWidth - 24f, 0))
                     {
-                        using (CanvasDrawingSession drawingSession = tempRenderTarget.CreateDrawingSession())
+                        renderItem.Width = (float)textLayout.LayoutBounds.Width + 8f; // Border padding
+                        renderItem.Height = (float)textLayout.LayoutBounds.Height;
+                        if (renderItem.HasOutline)
                         {
-                            using (CanvasTextLayout textLayout = new CanvasTextLayout(drawingSession, danmakuText, textFormat, CanvasWidth - 24f, 0))
-                            {
-                                // Leave padding space for border
-                                renderItem.Width = (float)textLayout.LayoutBounds.Width + 8f;
-                                renderItem.Height = (float)textLayout.LayoutBounds.Height;
-                                textLayout.Options = CanvasDrawTextOptions.EnableColorFont;
-                                if (renderItem.HasOutline)
-                                {
-                                    renderItem.Height += renderItem.OutlineSize;
-                                }
+                            renderItem.Height += renderItem.OutlineSize;
+                        }
 
-                                if (renderItem.Width <= 0 || renderItem.Height <= 0)
-                                {
-                                    return;
-                                }
-                                if (_maxDanmakuSize > 0 && (renderItem.Width >= _maxDanmakuSize || renderItem.Height >= _maxDanmakuSize))
-                                {
-                                    return;
-                                }
-                            }
+                        if (renderItem.Width <= 0 || renderItem.Height <= 0
+                            || (_maxDanmakuSize > 0 && (renderItem.Width >= _maxDanmakuSize || renderItem.Height >= _maxDanmakuSize)))
+                        {
+                            return;
                         }
                     }
 
                     // Do initial rendering
-                    renderItem.RenderTarget = new CanvasRenderTarget(_device, renderItem.Width, renderItem.Height, _dpi);
+                    renderItem.RenderTarget = new CanvasRenderTarget(device, renderItem.Width, renderItem.Height, _dpi);
                     using (CanvasDrawingSession drawingSession = renderItem.RenderTarget.CreateDrawingSession())
                     {
                         using (CanvasTextLayout textLayout = new CanvasTextLayout(drawingSession, danmakuText, textFormat, renderItem.Width, renderItem.Height))
@@ -463,14 +463,10 @@ namespace Richasy.Danmaku.Legacy
                                         break;
                                     }
                                 case DanmakuMode.Bottom:
-                                    {
-                                        renderItem.NeedToReleaseYSlot = ySlotManager.GetY(renderItem.Id, (uint)renderItem.Height, out uint y);
-                                        renderItem.StartY = y;
-                                        break;
-                                    }
                                 case DanmakuMode.Top:
                                     {
                                         renderItem.NeedToReleaseYSlot = ySlotManager.GetY(renderItem.Id, (uint)renderItem.Height, out uint y);
+                                        renderItem.StartX = (CanvasWidth - renderItem.Width) / 2;
                                         renderItem.StartY = y;
                                         break;
                                     }
@@ -593,22 +589,31 @@ namespace Richasy.Danmaku.Legacy
                     };
                 }
 
-                lock (_renderLayerList[layerId].RenderList)
+                lock (_renderLoopLock)
                 {
-                    _renderLayerList[layerId].RenderList.Add(renderItem);
+                    if (_isStopped || !_isVisible || generation != _renderGeneration)
+                    {
+                        if (renderItem.NeedToReleaseYSlot)
+                            ySlotManager.ReleaseYSlot(renderItem.Id, (uint)renderItem.StartY);
+                        renderItem.Dispose();
+                        return;
+                    }
+
+                    lock (_renderLayerList[layerId].RenderList)
+                    {
+                        _renderLayerList[layerId].RenderList.Add(renderItem);
+                        Interlocked.Increment(ref _activeItemCount);
+                    }
+                    UpdateRenderLoop(invalidate: _isPaused);
                 }
             }
             catch (Exception ex)
             {
                 Logger.Log(ex.Message);
-                if (_device.IsDeviceLost(ex.HResult))
+                if (device.IsDeviceLost(ex.HResult))
                 {
-                    _device.RaiseDeviceLost();
-                    // Remove all item referencing old device
-                    for (uint i = 0; i < _renderLayerList.Length; i++)
-                    {
-                        _renderLayerList[i].Clear();
-                    }
+                    device.RaiseDeviceLost();
+                    Clear();
                 }
             }
         }
@@ -621,6 +626,7 @@ namespace Richasy.Danmaku.Legacy
             }
 
             _renderLayerList[layerId].IsEnabled = render;
+            _canvas?.Invalidate();
         }
 
         public void SetSubtitleLayer(uint layerId)
@@ -635,83 +641,120 @@ namespace Richasy.Danmaku.Legacy
 
         public void ClearLayer(uint layerId)
         {
-            if (_renderLayerList is null)
+            lock (_renderLoopLock)
             {
-                return;
+                _renderGeneration++;
+                ClearLayerItems(_renderLayerList[layerId]);
+                UpdateRenderLoop(invalidate: true);
             }
-
-            _renderLayerList[layerId].Clear();
         }
 
         public void Clear()
         {
-            ReleaseFrozenItem();
-            if (_renderLayerList is null)
+            lock (_renderLoopLock)
             {
-                return;
+                ClearAllItems();
+                UpdateRenderLoop(invalidate: true);
             }
+        }
 
-            for (int i = 0; i < _renderLayerList.Length; i++)
+        private void ClearAllItems()
+        {
+            _renderGeneration++;
+            _frozenItemId = 0;
+            foreach (RenderLayer layer in _renderLayerList)
             {
-                _renderLayerList[i].Clear();
+                ClearLayerItems(layer);
             }
+        }
 
-            Debug.WriteLine("DanmakuRender is cleared");
+        private void ClearLayerItems(RenderLayer layer)
+        {
+            lock (layer.RenderList)
+            {
+                Interlocked.Add(ref _activeItemCount, -layer.RenderList.Count);
+                layer.Clear();
+            }
+        }
+
+        public void SetVisible(bool visible)
+        {
+            lock (_renderLoopLock)
+            {
+                if (_isVisible == visible) return;
+                _isVisible = visible;
+                if (!visible) ClearAllItems();
+                UpdateRenderLoop(invalidate: true);
+            }
         }
 
         public void Start()
         {
-            Debug.WriteLine("DanmakuRender is started");
-
-            if (_canvas != null)
+            lock (_renderLoopLock)
             {
+                _isStopped = false;
                 _isPaused = false;
+                UpdateRenderLoop();
             }
-
-            _isStopped = false;
         }
 
         public void Pause()
         {
-            if (_canvas != null)
+            lock (_renderLoopLock)
             {
                 _isPaused = true;
-                _canvas.Invalidate();
+                UpdateRenderLoop(invalidate: true);
             }
-
-            Debug.WriteLine("DanmakuRender is paused");
         }
 
         public void Stop()
         {
-            _isStopped = true;
-            Clear();
-
-            Logger.Log("DanmakuRender is stopped");
+            lock (_renderLoopLock)
+            {
+                _isStopped = true;
+                ClearAllItems();
+                UpdateRenderLoop(invalidate: true);
+            }
         }
 
         public void Close()
         {
-            Stop();
+            CanvasAnimatedControl canvas;
+            lock (_renderLoopLock)
+            {
+                Stop();
+                canvas = _canvas;
+                _canvas = null;
+            }
             if (_container != null)
             {
                 _container.SizeChanged -= OnContainerSizeChanged;
                 _container = null;
             }
 
-            if (_canvas != null)
+            if (canvas != null)
             {
-                _isPaused = true;
-                _canvas.Paused = true;
-                _canvas.CreateResources -= OnCanvasCreateResources;
-                _canvas.Update -= OnCanvasUpdate;
-                _canvas.Draw -= OnCanvasDraw;
-                _canvas.RemoveFromVisualTree();
-                _canvas = null;
+                canvas.CreateResources -= OnCanvasCreateResources;
+                canvas.Update -= OnCanvasUpdate;
+                canvas.Draw -= OnCanvasDraw;
+                canvas.RemoveFromVisualTree();
             }
 
             Logger.Log("DanmakuRender is closed");
         }
+
+        // Caller holds _renderLoopLock. Win2D supports Paused and Invalidate from
+        // the game loop and producer threads; Invalidate presents one frame while paused.
+        private void UpdateRenderLoop(bool invalidate = false)
+        {
+            if (_canvas is null) return;
+            _canvas.Paused = !ShouldRunRenderLoop(_isVisible, _isStopped, _isPaused,
+                CanvasWidth > 0 && CanvasHeight > 0, Volatile.Read(ref _activeItemCount));
+            if (invalidate) _canvas.Invalidate();
+        }
+
+        internal static bool ShouldRunRenderLoop(bool visible, bool stopped, bool playbackPaused, bool hasSize, int readyItems)
+            => visible && !stopped && !playbackPaused && hasSize && readyItems > 0;
 
         private void OnContainerSizeChanged(object sender, SizeChangedEventArgs e)
         {
@@ -725,6 +768,10 @@ namespace Richasy.Danmaku.Legacy
             for (int i = 0; i < _renderLayerList.Length; i++)
             {
                 _renderLayerList[i].UpdateYSlotManagerLength((uint)(e.NewSize.Height * _scale), _rollingAreaRatio);
+            }
+            lock (_renderLoopLock)
+            {
+                UpdateRenderLoop();
             }
             Logger.Log($"Update canvas size: {CanvasWidth}x{CanvasHeight}");
         }
@@ -749,7 +796,7 @@ namespace Richasy.Danmaku.Legacy
 
         private void OnCanvasUpdate(ICanvasAnimatedControl sender, CanvasAnimatedUpdateEventArgs args)
         {
-            if (_canvas is null || CanvasWidth <= 0 || CanvasHeight <= 0 || _isPaused)
+            if (_canvas is null || CanvasWidth <= 0 || CanvasHeight <= 0 || _isPaused || !_isVisible)
             {
                 return;
             }
@@ -763,7 +810,7 @@ namespace Richasy.Danmaku.Legacy
                 {
                     for (int i = renderList.Count - 1; i >= 0; i--)
                     {
-                        if (_isStopped)
+                        if (_isStopped || _isPaused || !_isVisible)
                         {
                             return;
                         }
@@ -867,6 +914,7 @@ namespace Richasy.Danmaku.Legacy
                         {
                             renderItem.Dispose();
                             renderList.RemoveAt(i);
+                            Interlocked.Decrement(ref _activeItemCount);
                         }
                     }
                 }
@@ -875,21 +923,28 @@ namespace Richasy.Danmaku.Legacy
 
         private void OnCanvasDraw(ICanvasAnimatedControl sender, CanvasAnimatedDrawEventArgs args)
         {
-            if (!DanmakuRenderDiagnostics.IsEnabled)
-            {
-                DrawCanvas(args, out _);
-                return;
-            }
-
-            long start = Stopwatch.GetTimestamp();
+            bool diagnostics = DanmakuRenderDiagnostics.IsEnabled;
+            long start = diagnostics ? Stopwatch.GetTimestamp() : 0;
             DrawCanvas(args, out int itemCount);
-            DanmakuRenderDiagnostics.Report("OnCanvasDraw", Stopwatch.GetTimestamp() - start, -1, itemCount);
+            if (Volatile.Read(ref _activeItemCount) == 0)
+            {
+                // Win2D clears to ClearColor before Draw, and presents this frame
+                // after the callback returns. Recheck under the wake/stop lock.
+                lock (_renderLoopLock)
+                {
+                    UpdateRenderLoop();
+                }
+            }
+            if (diagnostics)
+            {
+                DanmakuRenderDiagnostics.Report("OnCanvasDraw", Stopwatch.GetTimestamp() - start, -1, itemCount);
+            }
         }
 
         private void DrawCanvas(CanvasAnimatedDrawEventArgs args, out int totalCount)
         {
             totalCount = 0;
-            if (_canvas is null || CanvasWidth <= 0 || CanvasHeight <= 0)
+            if (_canvas is null || !_isVisible || _isStopped || CanvasWidth <= 0 || CanvasHeight <= 0)
             {
                 return;
             }
@@ -913,19 +968,13 @@ namespace Richasy.Danmaku.Legacy
                             // First come first render
                             for (int i = 0; i < renderList.Count; i++)
                             {
-                                if (_isStopped)
+                                if (_isStopped || !_isVisible)
                                 {
                                     return;
                                 }
 
                                 DanmakuRenderItem renderItem = renderList[i];
                                 totalCount++;
-
-                                if (!renderItem.IsFirstRenderTimeSet)
-                                {
-                                    // Wait for Update event for this item before rendering
-                                    continue;
-                                }
 
                                 switch (renderItem.Mode)
                                 {
@@ -960,12 +1009,6 @@ namespace Richasy.Danmaku.Legacy
                         }
                     }
                 }
-                if (totalCount == 0)
-                {
-                    // Draw an empty frame to keep the animation running.
-                    args.DrawingSession.Clear(Colors.Transparent);
-                }
-
                 if (DebugMode)
                 {
                     if (args.Timing.ElapsedTime.TotalMilliseconds > 0)

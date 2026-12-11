@@ -5,6 +5,7 @@ using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.Extensions.Logging;
+using Microsoft.Graphics.Canvas.UI;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -45,6 +46,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private AppWindow? _appWindow;
     private XamlRoot? _observedRoot;
     private int _displayRefreshRate;
+    private bool _isWin2DSoftwareAdapter;
 
     public VideoDanmakuPanel() => InitializeComponent();
 
@@ -68,20 +70,16 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void ReloadRenderer()
     {
-        var type = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, DanmakuRendererType.Mpv);
-        if (type == DanmakuRendererType.DirectX)
-        {
-            // The DirectX renderer was removed; move its users to the default renderer.
-            type = DanmakuRendererType.Mpv;
-            SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, type);
-        }
+        var type = ViewModel?.Renderer == DanmakuRendererType.Mpv ? DanmakuRendererType.Mpv : DanmakuRendererType.Win2D;
 
         _rendererType = type;
         if (type == DanmakuRendererType.Win2D && _danmakuMaster == null)
         {
+            _isWin2DSoftwareAdapter = false;
             _displayRefreshRate = GetDisplayRefreshRate();
-            _danmakuMaster = new DanmakuFrostMaster(RootGrid, _displayRefreshRate);
+            _danmakuMaster = new DanmakuFrostMaster(RootGrid, GetWin2DRefreshRate(_displayRefreshRate, _isWin2DSoftwareAdapter));
             _canvas = RootGrid.Children.OfType<CanvasAnimatedControl>().FirstOrDefault();
+            if (_canvas is not null) _canvas.CreateResources += OnWin2DCreateResources;
         }
         else if (type == DanmakuRendererType.Mpv && _mpvRenderer is null)
         {
@@ -106,11 +104,9 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         }
 
         DetachPlaybackHost();
-        _danmakuMaster?.Close();
+        CloseWin2DRenderer();
         if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
         _mpvRenderer = null;
-        _danmakuMaster = null;
-        _canvas = null;
         _hasDanmakuList = false;
         _isRendererRunning = false;
         RootGrid.Children.Clear();
@@ -189,11 +185,9 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                 if (_rendererType != ViewModel.Renderer)
                 {
                     CancelRedraw();
-                    _danmakuMaster?.Close();
+                    CloseWin2DRenderer();
                     if (_mpvRenderer is not null) _ = _mpvRenderer.DisposeAsync().AsTask();
                     _mpvRenderer = null;
-                    _danmakuMaster = null;
-                    _canvas = null;
                     _hasDanmakuList = false;
                     _isRendererRunning = false;
                     RootGrid.Children.Clear();
@@ -600,18 +594,42 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         return DisplayRefreshRateHelper.GetRefreshRate(hwnd);
     }
 
+    private void CloseWin2DRenderer()
+    {
+        if (_canvas is not null) _canvas.CreateResources -= OnWin2DCreateResources;
+        _danmakuMaster?.Close();
+        _danmakuMaster = null;
+        _canvas = null;
+    }
+
+    private void OnWin2DCreateResources(CanvasAnimatedControl sender, CanvasCreateResourcesEventArgs args)
+    {
+        _isWin2DSoftwareAdapter = DxgiRenderAdapterQuery.IsWin2DSoftwareAdapter(sender.Device);
+        _danmakuMaster?.SetRefreshRate(GetWin2DRefreshRate(_displayRefreshRate, _isWin2DSoftwareAdapter));
+    }
+
+    internal static int GetWin2DRefreshRate(int displayHz, bool isSoftware)
+    {
+        var hz = Math.Clamp(displayHz, 24, 480);
+        return isSoftware ? Math.Min(hz, 60) : hz;
+    }
+
     private void UpdateDisplayRefreshRate()
     {
         if (_danmakuMaster is null) return;
         var hz = GetDisplayRefreshRate();
         if (hz == _displayRefreshRate) return;
-        _danmakuMaster.SetRefreshRate(hz);
+        _danmakuMaster.SetRefreshRate(GetWin2DRefreshRate(hz, _isWin2DSoftwareAdapter));
         _displayRefreshRate = hz;
     }
 
     private void OnHostVisibilityChanged()
     {
-        if (!CanShowDanmaku()) CancelRedraw();
+        if (!CanShowDanmaku())
+        {
+            CancelRedraw();
+            if (_danmakuMaster is not null) _redrawPending = true;
+        }
         else if (_redrawPending) Redraw();
         // Package renderers resize themselves; ASS geometry is rebuilt without reparsing the pool.
         UpdateMpvStyle(500);
@@ -627,14 +645,17 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void UpdateRendererPlaybackState(bool force = false)
     {
+        var canShow = CanShowDanmaku();
         if (_mpvRenderer is not null)
         {
-            _mpvRenderer.SetVisible(CanShowDanmaku());
+            _mpvRenderer.SetVisible(canShow);
             return;
         }
 
+        _danmakuMaster?.SetVisible(canShow);
+        if (!canShow) _hasDanmakuList = false;
         var isPlaying = _observedPlayer is not null ? _observedPlayer.PlaybackState == MpvPlayerState.Playing : ViewModel?.IsPaused == false;
-        var shouldRun = CanShowDanmaku() && _hasDanmakuList && isPlaying;
+        var shouldRun = canShow && _hasDanmakuList && isPlaying;
         if (!force && shouldRun == _isRendererRunning) return;
         if (!shouldRun)
         {
@@ -643,17 +664,14 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         }
 
         _isRendererRunning = true;
-        UpdateDanmakuTime(_lastProgress);
         _danmakuMaster?.Resume();
-        if (_canvas is not null) _canvas.Paused = false;
+        UpdateDanmakuTime(_lastProgress);
     }
 
     private void PauseRendering()
     {
         _isRendererRunning = false;
         _danmakuMaster?.Pause();
-        // Legacy Pause freezes items but does not stop CanvasAnimatedControl's per-frame Draw callbacks.
-        if (_canvas is not null) _canvas.Paused = true;
     }
 
     private void UpdateDanmakuTime(double pos)

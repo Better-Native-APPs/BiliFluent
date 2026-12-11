@@ -1,6 +1,7 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Resolvers;
+using Microsoft.Graphics.Canvas;
 using System.Runtime.InteropServices;
 
 namespace BiliCopilot.UI.Toolkits;
@@ -17,6 +18,37 @@ internal static partial class DxgiRenderAdapterQuery
 
     internal static Task<DxgiAdapterEntry?> GetDefaultAdapterEntryAsync()
         => Task.Run(() => _adapters.Value.Length > 0 ? SelectDefaultAdapter(_adapters.Value) : (DxgiAdapterEntry?)null);
+
+    internal static unsafe bool IsWin2DSoftwareAdapter(CanvasDevice device)
+    {
+        if (device.ForceSoftwareRenderer) return true;
+
+        // A Win2D device can fall back to WARP even when the system enumerates a hardware
+        // adapter. Query the actual device rather than the adapter we would choose for mpv.
+        var accessId = new Guid("a9b3d012-3df2-4ee3-b8d1-8695f457d3c1"); // IDirect3DDxgiInterfaceAccess
+        var deviceId = new Guid("54ec77fa-1377-44e6-8c32-88fd5f44c84c"); // IDXGIDevice
+        var adapterId = new Guid("29038f61-3839-4626-91fd-086879011a05"); // IDXGIAdapter1
+        nint access = 0, dxgiDevice = 0, adapter = 0, adapter1 = 0;
+        try
+        {
+            var reference = ((WinRT.IWinRTObject)device).NativeObject;
+            if (Marshal.QueryInterface(reference.ThisPtr, in accessId, out access) < 0) return false;
+            var getInterface = (delegate* unmanaged[Stdcall]<nint, in Guid, out nint, int>)(*(nint**)access)[3];
+            if (getInterface(access, in deviceId, out dxgiDevice) < 0) return false;
+            var getAdapter = (delegate* unmanaged[Stdcall]<nint, out nint, int>)(*(nint**)dxgiDevice)[7];
+            return getAdapter(dxgiDevice, out adapter) >= 0
+                && Marshal.QueryInterface(adapter, in adapterId, out adapter1) >= 0
+                && TryReadAdapterDescription(adapter1, out var entry)
+                && entry.IsSoftware;
+        }
+        finally
+        {
+            Release(adapter1);
+            Release(adapter);
+            Release(dxgiDevice);
+            Release(access);
+        }
+    }
 
     internal static RenderAdapterSelection TryQueryAdapter(string? preferredAdapterName)
         => SelectAdapter(_adapters.Value, preferredAdapterName);
@@ -155,10 +187,13 @@ internal static partial class DxgiRenderAdapterQuery
         var span = new ReadOnlySpan<char>(description.Description, 128);
         var nullIndex = span.IndexOf('\0');
         var name = (nullIndex >= 0 ? span[..nullIndex] : span).Trim().ToString();
-        var isSoftware = (description.Flags & DxgiAdapterFlagSoftware) != 0 || description.VendorId == MicrosoftBasicVendorId;
+        var isSoftware = IsSoftwareAdapter(description.VendorId, description.Flags);
         entry = new(name, description.VendorId, (ulong)description.DedicatedVideoMemory, isSoftware);
         return true;
     }
+
+    internal static bool IsSoftwareAdapter(uint vendorId, uint flags)
+        => vendorId == MicrosoftBasicVendorId || (flags & DxgiAdapterFlagSoftware) != 0;
 
     private static unsafe void Release(nint instance)
     {

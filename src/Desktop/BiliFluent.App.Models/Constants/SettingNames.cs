@@ -168,4 +168,5 @@ public enum SettingNames
     HiddenPlayerSideSections = 163,
     StartupPage = 164,
     DanmakuBlockLevel = 161,
+    DanmakuRendererWin2DMigrated = 165,
 }

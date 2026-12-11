@@ -23,11 +23,11 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
     {
         IsShowDanmaku = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsShowDanmaku, true);
 
-        // The old view model persisted its Win2D default on startup, so switch once to the mpv renderer.
-        if (!SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuRendererMpvMigrated, false))
+        // Move the old MPV default to Win2D once. Later manual choices are kept.
+        if (!SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRendererWin2DMigrated, false))
         {
-            SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, DanmakuRendererType.Mpv);
-            SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuRendererMpvMigrated, true);
+            SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Win2D);
+            SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRendererWin2DMigrated, true);
         }
 
         // The old default was persisted on first use, so a stored legacy default is moved once.
@@ -42,7 +42,8 @@ public sealed partial class DanmakuRenderViewModel : ViewModelBase
             SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.DanmakuDefaultFontMigrated, true);
         }
 
-        Renderer = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuRenderer, DanmakuRendererType.Mpv);
+        var renderer = SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Win2D);
+        Renderer = renderer == DanmakuRendererType.Mpv ? DanmakuRendererType.Mpv : DanmakuRendererType.Win2D;
         DanmakuFontFamily = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuFontFamily, DefaultDanmakuFontFamily);
         IsHoverActionsEnabled = this.Get<ISettingsToolkit>().ReadLocalSetting(HoverActionsSettingKey, true);
         _isInitializingVisibility = false;
