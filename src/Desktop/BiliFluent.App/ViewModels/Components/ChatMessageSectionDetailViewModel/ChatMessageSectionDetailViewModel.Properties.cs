@@ -17,7 +17,7 @@ public sealed partial class ChatMessageSectionDetailViewModel
     private readonly IMessageService _service;
     private readonly ILogger<ChatMessageSectionDetailViewModel> _logger;
 
-    private bool _preventLoadMore;
+    private ulong? _olderCursor;
     private readonly AccountViewModel _account;
     private MessageRequestOwner? _operation;
     private MessageRequestOwner? _sendOwner;

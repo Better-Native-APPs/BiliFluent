@@ -127,15 +127,21 @@ internal sealed class MyClient
         return new(responseObj.Data.At, responseObj.Data.Reply, responseObj.Data.Like, responseObj.Data.Chat);
     }
 
-    public async Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, bool HasMore)> GetChatMessagesAsync(UserProfile user, int messageCount, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, ulong MinNumber, bool HasMore)> GetChatMessagePageAsync(
+        UserProfile user, ulong? beforeSequence, int messageCount, CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>
         {
             { "sender_device_id", "1" },
             { "talker_id", user.Id },
             { "session_type", "1" },
-            { "size", messageCount.ToString() },
+            { "size", messageCount.ToString(CultureInfo.InvariantCulture) },
         };
+
+        if (beforeSequence is { } cursor)
+        {
+            parameters.Add("end_seqno", cursor.ToString(CultureInfo.InvariantCulture));
+        }
 
         var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Account.ChatMessages));
         _authenticator.AuthorizeRestRequest(request, parameters, new BiliAuthorizeExecutionSettings { ForceNoToken = true, NeedRID = true, RequireCookie = true });
@@ -144,7 +150,7 @@ internal sealed class MyClient
         var data = responseObj.Data ?? throw new KernelException("无法获取用户聊天消息数据");
         var messages = data.MessageList?.Select(p => p.ToChatMessage(data.EmoteInfos)).Reverse().ToList()
             ?? [];
-        return (messages, data.MaxSeqNo, data.HasMore == 1);
+        return (messages, data.MaxSeqNo, data.MinSeqNo, data.HasMore == 1);
     }
 
     public async Task MarkChatMessagesAsReadAsync(UserProfile user, long maxSeqNo, CancellationToken cancellationToken)

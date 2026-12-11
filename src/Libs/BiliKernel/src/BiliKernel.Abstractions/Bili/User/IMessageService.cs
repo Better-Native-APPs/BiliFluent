@@ -29,6 +29,12 @@ public interface IMessageService
     Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, bool HasMore)> GetChatMessagesAsync(UserProfile user, int messageCount = 100, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// 获取一页聊天消息；使用上一页返回的最小序号读取更早的消息.
+    /// </summary>
+    Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, ulong MinNumber, bool HasMore)> GetChatMessagePageAsync(
+        UserProfile user, ulong? beforeSequence = null, int messageCount = 100, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// 标记聊天消息为已读.
     /// </summary>
     /// <remarks>
