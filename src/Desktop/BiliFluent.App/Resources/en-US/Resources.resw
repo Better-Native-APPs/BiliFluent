@@ -1065,4 +1065,28 @@
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>Highlight frequently sought moments above the video progress bar.</value>
   </data>
+  <data name="PlaybackLoop" xml:space="preserve">
+    <value>Repeat playback</value>
+  </data>
+  <data name="SingleLoop" xml:space="preserve">
+    <value>Repeat one</value>
+  </data>
+  <data name="ListLoop" xml:space="preserve">
+    <value>Repeat list</value>
+  </data>
+  <data name="NoLoop" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="OnlineViewerCountTemplate" xml:space="preserve">
+    <value>Watching now: {0}</value>
+  </data>
+  <data name="PlaybackRequiresCreatorSupport" xml:space="preserve">
+    <value>Support this creator to watch this video.</value>
+  </data>
+  <data name="PlaybackRequiresPurchase" xml:space="preserve">
+    <value>Purchase this content to watch it.</value>
+  </data>
+  <data name="PlaybackRequiresVip" xml:space="preserve">
+    <value>A Bilibili VIP membership is required to watch this content.</value>
+  </data>
 </root>

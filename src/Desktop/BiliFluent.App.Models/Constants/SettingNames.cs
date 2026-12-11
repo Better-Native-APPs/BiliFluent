@@ -161,4 +161,5 @@ public enum SettingNames
     AppLogLevel = 155,
     IsErrorTelemetryEnabled = 156,
     IsHighEnergyBarVisible = 157,
+    PlaybackLoopMode = 159,
 }

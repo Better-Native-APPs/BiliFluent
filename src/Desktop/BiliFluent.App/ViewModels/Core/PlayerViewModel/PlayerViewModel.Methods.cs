@@ -373,6 +373,7 @@ public sealed partial class PlayerViewModel
             await AwaitInitializationStepAsync(() => Client.SetAutoCreatePlaylistAsync(AutoCreatePlaylistKind.No));
             ConfigureSponsorCacheClient(Client, !IsLiveMedia && string.IsNullOrEmpty(configPath) && decodeType != PreferDecodeType.Custom);
             _clientConfigured = true;
+            await ApplySessionScreensaverAsync();
         }
 
         RefreshPlaybackDiagnostics(startCurrentPlayback: false);
@@ -820,6 +821,13 @@ public sealed partial class PlayerViewModel
             if (CanNavigatePlaylist && Player.Duration > 5)
             {
                 IsEnd = false;
+                if (!IsPlaybackLoopOff)
+                {
+                    if (Player.PlaybackState == MpvPlayerState.Playing) _isTlsFailed = false;
+                    _prevPosition = Player.Position;
+                    return;
+                }
+
                 var isShowTip = !_playNextWithoutTip;
                 var endSec = isShowTip ? 2 : 0.1;
                 if (Math.Abs(Player.Position - Player.Duration) < endSec)
@@ -828,7 +836,7 @@ public sealed partial class PlayerViewModel
 
                     // The same Player object is reused for another media. A reference
                     // check alone cannot reject a delayed end-of-media continuation.
-                    if (!IsCurrentPlayback(mediaVersion) || IsConnecting)
+                    if (!IsCurrentPlayback(mediaVersion) || IsConnecting || !IsPlaybackLoopOff)
                     {
                         return;
                     }
@@ -882,6 +890,10 @@ public sealed partial class PlayerViewModel
             {
                 return;
             }
+        }
+        else if (e.PropertyName == nameof(Player.PlaybackState) && Player.PlaybackState == MpvPlayerState.End)
+        {
+            await HandlePlaybackLoopAsync(mediaVersion);
         }
         else if (e.PropertyName == nameof(Player.Duration))
         {

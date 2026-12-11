@@ -218,7 +218,7 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
             return;
         }
 
-        this.Get<AppViewModel>().OpenPlayerCommand.Execute(new MediaSnapshot(Data));
+        this.Get<AppViewModel>().OpenPlayerCommand.Execute(CreatePlaybackSnapshot(isPrivate: false));
     }
 
     [RelayCommand]
@@ -236,7 +236,20 @@ public sealed partial class VideoItemViewModel : ViewModelBase<VideoInformation>
             return;
         }
 
-        this.Get<AppViewModel>().OpenPlayerCommand.Execute(new MediaSnapshot(Data, true));
+        this.Get<AppViewModel>().OpenPlayerCommand.Execute(CreatePlaybackSnapshot(isPrivate: true));
+    }
+
+    private MediaSnapshot CreatePlaybackSnapshot(bool isPrivate)
+    {
+        var snapshot = new MediaSnapshot(Data, isPrivate);
+        var progress = Data.GetExtensionIfNotNull<int?>(VideoExtensionDataId.Progress);
+        if (Style == VideoCardStyle.History && progress is > 0
+            && (Data.Duration is not > 0 || progress < Data.Duration))
+        {
+            snapshot.SetHistoryStartPosition(progress);
+        }
+
+        return snapshot;
     }
 
     [RelayCommand]

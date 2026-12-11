@@ -387,13 +387,13 @@ internal static class VideoAdapter
         var history = reply.History;
         var status = history.Progress switch
         {
-            0 => PlayerProgressStatus.NotStarted,
             -1 => PlayerProgressStatus.Finish,
+            <= 0 => PlayerProgressStatus.NotStarted,
             _ => PlayerProgressStatus.Playing,
         };
 
         var progress = status == PlayerProgressStatus.Playing ? history.Progress : 0;
-        var id = history.Cid.ToString();
+        var id = history.Cid.ToString(CultureInfo.InvariantCulture);
         return new PlayerProgress(progress, status, id);
     }
 
@@ -401,13 +401,13 @@ internal static class VideoAdapter
     {
         var status = response.last_play_time switch
         {
-            0 => PlayerProgressStatus.NotStarted,
             -1 => PlayerProgressStatus.Finish,
+            <= 0 => PlayerProgressStatus.NotStarted,
             _ => PlayerProgressStatus.Playing,
         };
 
-        var progress = status == PlayerProgressStatus.Playing ? response.last_play_time : 0;
-        var id = response.last_play_cid.ToString();
+        var progress = status == PlayerProgressStatus.Playing ? response.last_play_time / 1000d : 0d;
+        var id = response.last_play_cid.ToString(CultureInfo.InvariantCulture);
         return new PlayerProgress(progress, status, id);
     }
 
@@ -415,7 +415,7 @@ internal static class VideoAdapter
     {
         var reqUser = reply.ReqUser;
         var isLiked = reqUser.Like == 1;
-        var isCoined = reqUser.Coin == 1;
+        var isCoined = reqUser.Coin > 0;
         var isFavorited = reqUser.Favorite == 1;
         return new VideoOperationInformation(
             reply.Arc.Aid.ToString(),

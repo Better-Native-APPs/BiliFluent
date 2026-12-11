@@ -158,12 +158,61 @@ internal sealed class PlayerClient
             queryParameters.Add("cur_language", curLanguage);
         }
 
-        var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Video.PlayInformation));
+        using var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Video.PlayInformation));
         _authenticator.AuthorizeRestRequest(request, queryParameters);
-        var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await SendPlaybackRequestAsync(request, cancellationToken).ConfigureAwait(false);
         var responseObj = await BiliHttpClient.ParseAsync(response, SourceGenerationContext.Default.BiliDataResponsePlayerInformation).ConfigureAwait(false)
             ?? throw new KernelException("解析视频播放详情失败");
-        return responseObj.Data.ToDashMediaInformation(includeAudioLanguages: true, requestedLanguage: curLanguage);
+        var info = responseObj.Data?.ToDashMediaInformation(includeAudioLanguages: true, requestedLanguage: curLanguage);
+        if (!HasStream(info?.Videos) && !HasStream(info?.Audios)
+            && info?.AudioQualities?.Any(quality => HasAddress(quality.Segment)) != true
+            && responseObj.Data?.FlvInformation?.Any(item => !string.IsNullOrWhiteSpace(item.Url)
+                || item.BackupUrls?.Any(url => !string.IsNullOrWhiteSpace(url)) == true) != true)
+        {
+            // Consult Web metadata only on an empty response; already-served streams and previews
+            // are not blocked merely because access to the full video is restricted.
+            var restriction = await GetEmptyVideoRestrictionAsync(videoId, cancellationToken).ConfigureAwait(false);
+            if (restriction is { } reason) throw new PlaybackRestrictionException(reason);
+        }
+
+        return info;
+    }
+
+    private static bool HasStream(IList<DashSegmentInformation>? segments) => segments?.Any(HasAddress) == true;
+
+    private static bool HasAddress(DashSegmentInformation? segment)
+        => segment is not null && (!string.IsNullOrWhiteSpace(segment.BaseUrl)
+            || segment.BackupUrls?.Any(url => !string.IsNullOrWhiteSpace(url)) == true);
+
+    private async Task<PlaybackRestriction?> GetEmptyVideoRestrictionAsync(string aid, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var page = await GetWebVideoPageResponseAsync(aid, cancellationToken).ConfigureAwait(false);
+            var video = page.View;
+            return PlaybackRestrictionPolicy.FromVideoDetail(video.is_upower_exclusive,
+                video.ugc_pay > 0 || video.rights?.ugc_pay > 0 || video.ugc_season?.is_pay_season == true);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Failure to fetch metadata doesn't establish a restriction.
+            return null;
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendPlaybackRequestAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (KernelException ex)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (PlaybackRestrictionPolicy.FromApiMessage(ex.Message) is { } reason)
+                throw new PlaybackRestrictionException(reason);
+            throw;
+        }
     }
 
     public async Task<DashMediaInformation> GetVideoPlayDetailWithGrpcAsync(MediaIdentifier video, long cid, CancellationToken cancellationToken)
@@ -278,13 +327,13 @@ internal sealed class PlayerClient
             { "ep_id", episodeId },
         };
 
-        var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Pgc.PlayInformation()));
+        using var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Pgc.PlayInformation()));
         _authenticator.AuthorizeRestRequest(request, parameters, new BiliAuthorizeExecutionSettings { ApiType = BiliApiType.Web });
-        var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        using var response = await SendPlaybackRequestAsync(request, cancellationToken).ConfigureAwait(false);
         var responseObj = await BiliHttpClient.ParseAsync(response, SourceGenerationContext.Default.BiliResultResponsePlayerInformation).ConfigureAwait(false)
             ?? throw new KernelException("解析PGC播放详情失败");
 
-        return responseObj.Result.ToDashMediaInformation();
+        return responseObj.Result?.ToDashMediaInformation();
     }
 
     public async Task<OnlineViewer> GetOnlineViewerAsync(string aid, string cid, CancellationToken cancellationToken)

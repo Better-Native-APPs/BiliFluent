@@ -6,6 +6,16 @@ namespace Richasy.MpvKernel.Core;
 
 public sealed partial class MpvClient
 {
+    /// <summary>Controls whether active playback prevents the display from sleeping.</summary>
+    public Task<MpvResult> SetStopScreensaverAsync(bool enabled)
+        => Task.Run(() =>
+        {
+            using var work = _callbackWork.TryEnter();
+            var error = !work.IsActive || IsDisposed ? MpvError.Uninitialized
+                : _handle.SetPropertyString("stop-screensaver", enabled ? "yes" : "no");
+            return WrapAsResult(error, "Mpv | set stop-screensaver failed");
+        });
+
     /// <summary>
     /// 设置视频输出类型.
     /// </summary>

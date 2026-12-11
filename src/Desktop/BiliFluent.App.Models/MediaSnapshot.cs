@@ -10,6 +10,8 @@ namespace BiliCopilot.UI.Models;
 /// </summary>
 public sealed class MediaSnapshot
 {
+    private double? _startPosition;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MediaSnapshot"/> class.
     /// </summary>
@@ -125,7 +127,24 @@ public sealed class MediaSnapshot
     /// <summary>
     /// 偏好的起始位置（秒）.
     /// </summary>
-    public double? StartPosition { get; set; }
+    public double? StartPosition
+    {
+        get => _startPosition;
+        set
+        {
+            _startPosition = value;
+            IsHistoryStartPosition = false;
+        }
+    }
+
+    /// <summary>Whether the initial position came from a history card rather than an explicit seek.</summary>
+    public bool IsHistoryStartPosition { get; private set; }
+
+    public void SetHistoryStartPosition(double? position)
+    {
+        _startPosition = position;
+        IsHistoryStartPosition = position.HasValue;
+    }
 
     /// <summary>
     /// 偏好的分P.

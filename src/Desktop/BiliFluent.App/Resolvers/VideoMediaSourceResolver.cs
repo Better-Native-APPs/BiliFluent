@@ -280,7 +280,7 @@ internal sealed partial class VideoMediaSourceResolver(IPlayerService playerServ
             lock (InitializationSync)
             {
                 ThrowIfInitializationInvalid(request);
-                _playbackInfo = info;
+                _playbackInfo = info ?? throw new InvalidOperationException(ResourceToolkit.GetLocalizedString(StringNames.MpvErrorNotingToPlay));
                 _servedLanguage = servedLanguage;
             }
         }

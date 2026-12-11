@@ -19,12 +19,13 @@ public sealed partial class PlayerViewModel
         if (!CanSeek && preferPosition.HasValue) return Task.CompletedTask;
         if (IsLiveMedia) return RefreshLiveAsync();
         var player = Player;
+        var restartFromEnd = player?.PlaybackState == MpvPlayerState.End;
         if (preferPosition is { } position)
         {
             if (!double.IsFinite(position) || position < 0) return Task.CompletedTask;
             NoteUserPosition(position);
         }
-        else if (player?.PlaybackState == MpvPlayerState.End)
+        else if (restartFromEnd)
         {
             // The explicit replay of an ended file is a new request for the beginning.
             preferPosition = 0;
@@ -32,7 +33,7 @@ public sealed partial class PlayerViewModel
         }
         CancelSeamlessSelection();
         return player is null ? Task.CompletedTask
-            : RunWithoutPlayerInputAsync(() => ReplayWithSubtitleRestoreAsync(player, preferPosition), nativeReplay: true);
+            : RunWithoutPlayerInputAsync(() => ReplayWithSubtitleRestoreAsync(player, preferPosition, restartFromEnd), nativeReplay: true);
     }
 
     private Task SelectSourceAsync(SourceItemViewModel source)
@@ -71,7 +72,7 @@ public sealed partial class PlayerViewModel
             _ => default,
         };
 
-    private async Task<bool> ReplayWithSubtitleRestoreAsync(MpvPlayer player, double? preferPosition)
+    private async Task<bool> ReplayWithSubtitleRestoreAsync(MpvPlayer player, double? preferPosition, bool restartFromEnd = false)
     {
         var version = _mediaVersion;
         var token = _activeMediaToken;
@@ -80,8 +81,8 @@ public sealed partial class PlayerViewModel
         var observation = await ReadPlaybackObservationAsync(player);
         if (!IsCurrentPlayback(version)) return false;
         preferPosition = _playbackPosition.Resolve(observation?.Position, preferPosition ?? player.Position);
-        _reloadState = (preferPosition, observation?.Paused ?? player.PlaybackState == MpvPlayerState.Paused,
-            observation?.Speed ?? player.PlaybackRate);
+        var paused = !restartFromEnd && (observation?.Paused ?? player.PlaybackState == MpvPlayerState.Paused);
+        _reloadState = (preferPosition, paused, observation?.Speed ?? player.PlaybackRate);
         _onDemandReplayNeedsLoad = true;
         _lastOnDemandReplayIssued = false;
 
@@ -106,7 +107,7 @@ public sealed partial class PlayerViewModel
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Playback | reload-start position={Position} user-seek-pending={Pending}",
                     preferPosition, _playbackPosition.PendingPosition is not null);
-            if (!await player.ReplayAsync(preferPosition, resume: observation is not { Paused: true }, speed: observation?.Speed))
+            if (!await player.ReplayAsync(preferPosition, resume: !paused, speed: observation?.Speed))
             {
                 OnDemandResolver?.AbandonSelectionLoad();
                 if (OnDemandResolver is { } previous) ApplyCurrentOnDemandSelection(previous);

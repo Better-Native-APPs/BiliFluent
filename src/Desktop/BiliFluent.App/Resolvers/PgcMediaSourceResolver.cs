@@ -218,7 +218,7 @@ internal sealed partial class PgcMediaSourceResolver(IPlayerService playerServic
             lock (InitializationSync)
             {
                 ThrowIfInitializationInvalid(request);
-                _playbackInfo = info;
+                _playbackInfo = info ?? throw new InvalidOperationException(ResourceToolkit.GetLocalizedString(StringNames.MpvErrorNotingToPlay));
             }
         }
         catch (OperationCanceledException)

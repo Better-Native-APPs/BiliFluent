@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
+using Richasy.BiliKernel.Models.Media;
 using Richasy.WinUIKernel.Share.ViewModels;
 using WinUIEx;
 
@@ -31,6 +32,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
 
     private async Task DisposeCoreAsync()
     {
+        StopWatchingWindowsSession();
         if (HasOwnedLiveResources || IsLiveMedia)
         {
             await DisposeLiveCoreAsync();
@@ -359,6 +361,8 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             adaptive.WillRelayNextLoad = Player.WillRelayNextOnDemandLoad;
             ConfigureAdaptiveCaps(adaptive);
         }
+        await ResolvePlaybackAccessAsync();
+        CheckMediaAdmission();
         await Player.InitializeAsync();
 
         CheckMediaAdmission();
@@ -376,6 +380,29 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         LoadAudioSelections();
 
         await LoadSubtitlesAsync();
+    }
+
+    private async Task ResolvePlaybackAccessAsync()
+    {
+        // Ask the resolver before mpv translates a source exception to a generic native error.
+        // Both calls share the same cached playurl result with the real load.
+        try
+        {
+            if (_sourceResolver is VideoMediaSourceResolver video)
+                await video.LoadMediaInfoAsync();
+            else if (_sourceResolver is PgcMediaSourceResolver pgc)
+                await pgc.LoadMediaInfoAsync();
+        }
+        catch (PlaybackRestrictionException ex)
+        {
+            var key = ex.Restriction switch
+            {
+                PlaybackRestriction.CreatorSupport => StringNames.PlaybackRequiresCreatorSupport,
+                PlaybackRestriction.Purchase => StringNames.PlaybackRequiresPurchase,
+                _ => StringNames.PlaybackRequiresVip,
+            };
+            throw new InvalidOperationException(ResourceToolkit.GetLocalizedString(key), ex);
+        }
     }
 
     partial void ConfigureAdaptiveCaps(IAdaptiveQualityResolver resolver);
@@ -458,6 +485,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
     private void BindHost()
     {
         if (_uiElementSetted) return;
+        WatchWindowsSession(Window!.OwnerHwnd);
         Window!.SetActiveAction(OnPlayerWindowActiveChanged);
         Window.SizeChanged += OnWindowSizeChanged;
         Window.CloseRequested += OnHostCloseRequested;
