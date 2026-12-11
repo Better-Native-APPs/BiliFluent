@@ -332,7 +332,7 @@ internal static class VideoAdapter
         var nodeId = interaction.HistoryNode?.NodeId.ToString();
         var graphVersion = interaction.GraphVersion.ToString();
 
-        return new InteractiveVideoSnapshot(graphVersion);
+        return new InteractiveVideoSnapshot(graphVersion, partId, nodeId);
     }
 
     public static Partition ToPartition(this VideoPartition partition)

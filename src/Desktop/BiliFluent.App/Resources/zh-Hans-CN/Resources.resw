@@ -17,15 +17,6 @@
     <resheader name="version">2.0</resheader>
     <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
     <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
-    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
-    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
-    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
-        <value>[base64 mime encoded serialized .NET Framework object]</value>
-    </data>
-    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
-        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
-        <comment>This is a comment</comment>
-    </data>
                 
     There are any number of "resheader" rows that contain simple 
     name/value pairs.
@@ -1132,7 +1123,40 @@
     <value>无痕播放模式，该模式下不会上报播放进度</value>
   </data>
   <data name="InteractionNotSupportTip" xml:space="preserve">
-    <value>对于互动视频的支持，开发者表示心累，暂时不处理，请先使用网页把玩吧~</value>
+    <value>暂时无法加载互动剧情，可在浏览器中继续。</value>
+  </data>
+  <data name="InteractiveReplayFromStart" xml:space="preserve">
+    <value>从头重玩</value>
+  </data>
+  <data name="InteractiveBackToBranch" xml:space="preserve">
+    <value>回到上一分支</value>
+  </data>
+  <data name="InteractiveStoryTree" xml:space="preserve">
+    <value>剧情树</value>
+  </data>
+  <data name="InteractiveCurrentNode" xml:space="preserve">
+    <value>当前节点</value>
+  </data>
+  <data name="InteractiveChoiceList" xml:space="preserve">
+    <value>选项列表</value>
+  </data>
+  <data name="InteractiveShowHotspots" xml:space="preserve">
+    <value>在画面上显示选项</value>
+  </data>
+  <data name="InteractiveEnding" xml:space="preserve">
+    <value>结局</value>
+  </data>
+  <data name="InteractiveChoiceNumber" xml:space="preserve">
+    <value>选项 {0}</value>
+  </data>
+  <data name="InteractiveNodeNumber" xml:space="preserve">
+    <value>节点 {0}</value>
+  </data>
+  <data name="InteractiveCountdown" xml:space="preserve">
+    <value>选择剩余时间</value>
+  </data>
+  <data name="InteractiveGraphRestarted" xml:space="preserve">
+    <value>剧情已更新，已从起点重新开始。</value>
   </data>
   <data name="Reload" xml:space="preserve">
     <value>重载</value>

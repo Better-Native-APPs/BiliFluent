@@ -100,6 +100,15 @@ public sealed partial class BiliHttpClient : IDisposable
         return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
     }
 
+    /// <summary>Reads a JSON envelope without discarding its nonzero API status code.</summary>
+    public async Task<T?> ReadApiEnvelopeAsync<T>(HttpRequestMessage request, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
+    {
+        using var response = await _client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+        return await JsonSerializer.DeserializeAsync(stream, typeInfo, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// 从响应中获取数据.
     /// </summary>

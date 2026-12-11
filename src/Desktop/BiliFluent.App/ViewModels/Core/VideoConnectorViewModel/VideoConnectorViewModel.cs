@@ -205,7 +205,9 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
             ThrowIfRequestInvalid(generation, cancellationToken);
 
             _view = view;
-            _part = FindInitialPart(snapshot.PreferPart?.Identifier.Id, snapshot.PreferPart is null ? snapshot.PreferPartNumber : null);
+            _part = view.IsInteractiveVideo
+                ? view.Parts?.FirstOrDefault()
+                : FindInitialPart(snapshot.PreferPart?.Identifier.Id, snapshot.PreferPart is null ? snapshot.PreferPartNumber : null);
             UpdateProperties();
             ThrowIfRequestInvalid(generation, cancellationToken);
             InitializeView(_view);

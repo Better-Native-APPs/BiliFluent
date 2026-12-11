@@ -74,7 +74,7 @@ public sealed partial class PlayerViewModel
             {
                 aid = video._view.Information.Identifier.Id;
                 cid = video._part.Identifier.Id;
-                duration = video._view.Information.Duration ?? 0;
+                duration = IsInteractiveVideo ? Player?.Duration ?? video._part.Duration : video._view.Information.Duration ?? 0;
                 Danmaku.Title = video._view.Information.Identifier.Title;
             }
             else if (_snapshot.Type == Models.Constants.BiliMediaType.Pgc && Connector is PgcConnectorViewModel pgc)

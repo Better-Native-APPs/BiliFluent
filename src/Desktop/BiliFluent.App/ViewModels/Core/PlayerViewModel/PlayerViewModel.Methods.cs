@@ -500,6 +500,8 @@ public sealed partial class PlayerViewModel
             if (!string.IsNullOrEmpty(errorContent) && (Player.Duration < 1 || e == MpvError.PassthroughFormatUnsupported))
             {
                 ErrorMessage = errorContent;
+                if (IsInteractiveVideo && e is MpvError.LoadingFailed or MpvError.NothingToPlay or MpvError.Unsupported)
+                    IsInteractiveVideoUnavailable = true;
                 ErrorTelemetryReporter.ReportPlaybackFailure($"MpvError.{e}", $"mpv-error; code={(int)e}");
             }
             else
@@ -589,6 +591,11 @@ public sealed partial class PlayerViewModel
         }
 
         ObserveAudioResumeSourcePresentation(e.PropertyName);
+        if (e.PropertyName is nameof(Player.Position) or nameof(Player.Duration) or nameof(Player.PlaybackState)
+            or nameof(Player.IsLoading) or nameof(Player.IsPlaybackInitialized))
+        {
+            UpdateInteractionPlayback();
+        }
         var diagnostics = PlaybackStutterDiagnostics.IsEnabled;
         var handlerStarted = diagnostics ? Stopwatch.GetTimestamp() : 0;
         long synchronousTicks = -1;
@@ -818,7 +825,7 @@ public sealed partial class PlayerViewModel
             if (CanLoadOnDemandDanmaku) Danmaku.UpdatePosition(Convert.ToInt32(position));
             UpdateChapterFlags(position);
 
-            if (CanNavigatePlaylist && Player.Duration > 5)
+            if (!IsInteractiveVideo && CanNavigatePlaylist && Player.Duration > 5)
             {
                 IsEnd = false;
                 if (!IsPlaybackLoopOff)
@@ -893,7 +900,7 @@ public sealed partial class PlayerViewModel
         }
         else if (e.PropertyName == nameof(Player.PlaybackState) && Player.PlaybackState == MpvPlayerState.End)
         {
-            await HandlePlaybackLoopAsync(mediaVersion);
+            if (!IsInteractiveVideo) await HandlePlaybackLoopAsync(mediaVersion);
         }
         else if (e.PropertyName == nameof(Player.Duration))
         {
@@ -954,7 +961,7 @@ public sealed partial class PlayerViewModel
             IsStatsOverlayShown = false;
 
             // Make sure playing.
-            if (!IsLiveMedia && Player.PlaybackState != MpvPlayerState.Playing)
+            if (!IsLiveMedia && (InteractionPrompt is null || !IsInteractiveVideo) && Player.PlaybackState != MpvPlayerState.Playing)
             {
                 if (_sponsor?.CanUseBinding == true) await SetUserPausedAsync(false);
                 else if (_sponsor?.HasBinding != true) await Client!.ResumeAsync();

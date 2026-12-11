@@ -57,7 +57,11 @@ public sealed partial class PlayerViewModel
     partial void OnIsConnectingChanged(bool value)
     {
         if (value) ClearActiveCommandDanmakus();
-        else UpdateCommandDanmakuPosition(Player?.Position ?? 0, force: true);
+        else
+        {
+            UpdateCommandDanmakuPosition(Player?.Position ?? 0, force: true);
+            UpdateInteractionPlayback();
+        }
     }
 
     private void ResetCommandDanmakuMedia()

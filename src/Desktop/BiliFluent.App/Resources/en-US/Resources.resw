@@ -1140,4 +1140,40 @@
   <data name="TextLinkTimestamp" xml:space="preserve">
     <value>Seek to this timestamp</value>
   </data>
+  <data name="InteractionNotSupportTip" xml:space="preserve">
+    <value>Couldn’t load the interactive story. You can continue in your browser.</value>
+  </data>
+  <data name="InteractiveReplayFromStart" xml:space="preserve">
+    <value>Replay from start</value>
+  </data>
+  <data name="InteractiveBackToBranch" xml:space="preserve">
+    <value>Back to previous branch</value>
+  </data>
+  <data name="InteractiveStoryTree" xml:space="preserve">
+    <value>Story tree</value>
+  </data>
+  <data name="InteractiveCurrentNode" xml:space="preserve">
+    <value>Current node</value>
+  </data>
+  <data name="InteractiveChoiceList" xml:space="preserve">
+    <value>Choice list</value>
+  </data>
+  <data name="InteractiveShowHotspots" xml:space="preserve">
+    <value>Show choices on video</value>
+  </data>
+  <data name="InteractiveEnding" xml:space="preserve">
+    <value>Ending</value>
+  </data>
+  <data name="InteractiveChoiceNumber" xml:space="preserve">
+    <value>Choice {0}</value>
+  </data>
+  <data name="InteractiveNodeNumber" xml:space="preserve">
+    <value>Node {0}</value>
+  </data>
+  <data name="InteractiveCountdown" xml:space="preserve">
+    <value>Time left to choose</value>
+  </data>
+  <data name="InteractiveGraphRestarted" xml:space="preserve">
+    <value>The story was updated and restarted from the beginning.</value>
+  </data>
 </root>

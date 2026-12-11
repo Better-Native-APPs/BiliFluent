@@ -169,6 +169,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
     private async Task InitializeMediaAsync(MediaSnapshot snapshot)
     {
         CheckMediaAdmission();
+        ResetInteractiveVideo();
         ResetNetworkFailover();
         await SuspendPlaybackDiagnosticsAsync();
         await SuspendNetworkMonitorAsync();
@@ -255,6 +256,11 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             System.Diagnostics.Debug.WriteLine($"Player initialized with connector: {Connector.GetType().Name}");
             await Connector.InitializeAsync(_snapshot, default, _activeMediaToken);
             CheckMediaAdmission();
+            if (Connector is VideoConnectorViewModel { IsInteractionVideo: true } interactiveVideo)
+            {
+                await InitializeInteractiveVideoAsync(interactiveVideo);
+                CheckMediaAdmission();
+            }
             InitializeCommandDanmaku();
             InitializeVideoChapters();
             InitializeVideoHighEnergy();
@@ -315,7 +321,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
                 {
                     var resolver = this.Get<VideoMediaHistoryResolver>();
                     var connector = Connector as VideoConnectorViewModel;
-                    resolver.Initialize(connector._view, connector._part, _snapshot);
+                    resolver.Initialize(connector._view, connector._part, _snapshot, startFromBeginning: _interactiveGraph is not null);
                     _historyResolver = resolver;
                 }
                 break;
@@ -361,7 +367,18 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             adaptive.WillRelayNextLoad = Player.WillRelayNextOnDemandLoad;
             ConfigureAdaptiveCaps(adaptive);
         }
-        await ResolvePlaybackAccessAsync();
+        try
+        {
+            await ResolvePlaybackAccessAsync();
+        }
+        catch (Exception ex) when (IsInteractiveVideo && !_activeMediaToken.IsCancellationRequested && !IsPlaybackClosing)
+        {
+            ReportInteractionFailure(ex);
+            ErrorMessage = ex.InnerException is PlaybackRestrictionException
+                ? ex.Message : ResourceToolkit.GetLocalizedString(StringNames.MpvErrorNotingToPlay);
+            CheckBlackBackgroundVisible();
+            return;
+        }
         CheckMediaAdmission();
         await Player.InitializeAsync();
 
