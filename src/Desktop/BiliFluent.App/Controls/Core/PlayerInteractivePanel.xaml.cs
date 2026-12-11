@@ -286,6 +286,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
         _inputRoot = XamlRoot;
         _inputRootContent = XamlRoot?.Content;
         if (_inputRoot is not null) _inputRoot.Changed += OnInputRootChanged;
+        if (_inputRootContent is not null) _inputRootContent.PreviewKeyDown += OnRootPreviewKeyDown;
         _inputRootContent?.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnRootPointerPressed), true);
         _inputRootContent?.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnRootKeyDown), true);
         _isTempControlActive = true;
@@ -299,6 +300,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
         _tempControlTimer.Stop();
         SizeChanged -= OnSurfaceSizeChanged;
         if (_inputRoot is not null) _inputRoot.Changed -= OnInputRootChanged;
+        if (_inputRootContent is not null) _inputRootContent.PreviewKeyDown -= OnRootPreviewKeyDown;
         _inputRootContent?.RemoveHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnRootPointerPressed));
         _inputRootContent?.RemoveHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnRootKeyDown));
         _inputRoot = null;
@@ -330,6 +332,10 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
     {
         if (!IsSurfaceSource(args.OriginalSource)) CleanupInteractionState();
     }
+    // Preview on the player island, before focused buttons or sliders can consume Up/Down.
+    private void OnRootPreviewKeyDown(object sender, KeyRoutedEventArgs args)
+        => _subscribedViewModel?.OnVolumePreviewKeyDown(sender, args);
+
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs args)
     {
         _taps.Cancel();

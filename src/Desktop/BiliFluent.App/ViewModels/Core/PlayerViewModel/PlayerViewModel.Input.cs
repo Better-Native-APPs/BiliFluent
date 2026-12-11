@@ -4,6 +4,7 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.SponsorBlock.Playback;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Richasy.WinUIKernel.Share.Toolkits;
@@ -61,10 +62,10 @@ public sealed partial class PlayerViewModel
 
     private bool CanAcceptPlayerInput => CanAcceptPlayerInputCore(pauseOrSeek: false);
 
-    private bool CanAcceptPlayerInputCore(bool pauseOrSeek) => !IsPlaybackClosing && !IsConnecting
+    private bool CanAcceptPlayerInputCore(bool pauseOrSeek, bool allowExtraPanel = false) => !IsPlaybackClosing && !IsConnecting
         && !IsWindowDeactivated && !(pauseOrSeek ? IsPlayerPauseOrSeekInputCancellationPending : IsPlayerInputCancellationPending)
         && Client?.IsDisposed == false && Player?.IsPlaybackInitialized == true
-        && !IsPopupVisible && !IsExtraPanelVisible && !IsSubtitleSettingsVisible;
+        && !IsPopupVisible && (allowExtraPanel || !IsExtraPanelVisible) && !IsSubtitleSettingsVisible;
 
     private async Task BeginTemporarySpeedAsync(int owner)
     {
@@ -291,6 +292,66 @@ public sealed partial class PlayerViewModel
     private static bool HasNonAltModifier()
         => NonAltModifierKeys.Any(key => (PInvoke.GetAsyncKeyState(key) & 0x8000) != 0);
 
+    internal async void OnVolumePreviewKeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        try
+        {
+            if (args.Handled || args.Key is not (VirtualKey.Up or VirtualKey.Down) || _altSpeedHeld
+                || !AppToolkit.NotModifierKeyPressed() || !CanAcceptPlayerInputCore(pauseOrSeek: false, allowExtraPanel: true)
+                || _playerOverlay?.XamlRoot is not { } root || !ReferenceEquals(sender, root.Content)
+                || Window is not { IsClosed: false, IsDisposed: false, IsPresenterChanging: false } host
+                || (nint)PInvoke.GetForegroundWindow() != host.OwnerHwnd)
+            {
+                return;
+            }
+
+            var focus = FocusManager.GetFocusedElement(root);
+            if (UsesVerticalArrows(args.OriginalSource) || UsesVerticalArrows(focus)
+                || VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Any(popup => popup.IsOpen
+                    && (popup.IsLightDismissEnabled || IsWithin(focus, popup.Child)
+                        || IsWithin(args.OriginalSource, popup.Child))))
+            {
+                return;
+            }
+
+            var command = args.Key == VirtualKey.Up ? IncreaseVolumeCommand : DecreaseVolumeCommand;
+            args.Handled = true; // While an async volume step finishes, repeats must not fall through to a slider.
+            if (!command.CanExecute(null)) return;
+
+            _playerOverlay.ShowControlsForInput();
+            await command.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Player keyboard volume adjustment failed.");
+        }
+    }
+
+    private static bool UsesVerticalArrows(object? source)
+    {
+        for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is TextBox or AutoSuggestBox or RichEditBox or PasswordBox
+                or Popup { IsOpen: true } or MenuFlyoutPresenter or ComboBox { IsDropDownOpen: true }
+                or ScrollViewer { VerticalScrollMode: not ScrollMode.Disabled, ScrollableHeight: > 0 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsWithin(object? source, DependencyObject? ancestor)
+    {
+        for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, ancestor)) return true;
+        }
+
+        return false;
+    }
+
     private async void OnPlayerKeyDown(object sender, KeyRoutedEventArgs args)
     {
         try
@@ -356,8 +417,6 @@ public sealed partial class PlayerViewModel
                 VirtualKey.Space => PlayPauseCommand,
                 VirtualKey.Left => SkipBackwardCommand,
                 VirtualKey.Right => SkipForwardCommand,
-                VirtualKey.Up => IncreaseVolumeCommand,
-                VirtualKey.Down => DecreaseVolumeCommand,
                 VirtualKey.F or VirtualKey.F11 => ToggleFullScreenCommand,
                 VirtualKey.Escape => BackToDefaultModeCommand,
                 VirtualKey.PageUp => SwitchToPreviousChapterCommand,
@@ -373,7 +432,7 @@ public sealed partial class PlayerViewModel
             args.Handled = true;
             _playerOverlay.ShowControlsForInput();
             if (args.KeyStatus.WasKeyDown && args.Key is not
-                (VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Down))
+                (VirtualKey.Left or VirtualKey.Right))
             {
                 return;
             }

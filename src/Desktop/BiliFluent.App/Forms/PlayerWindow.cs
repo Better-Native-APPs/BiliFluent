@@ -445,6 +445,9 @@ public sealed partial class PlayerWindow : IPlayerHost
                 return;
             }
 
+            // Activation/presenter work is queued; do not reset focus after another window takes it.
+            if (PInvoke.GetForegroundWindow() != Handle) return;
+
             PInvoke.SetFocus(new(Handle));
             PInvoke.SetFocus(new(Win32Interop.GetWindowFromWindowId(_xamlSource.SiteBridge.WindowId)));
             if (_rootGrid.Children.Count > 0)
@@ -526,4 +529,3 @@ public sealed partial class PlayerWindow : IPlayerHost
         }
     }
 }
-
