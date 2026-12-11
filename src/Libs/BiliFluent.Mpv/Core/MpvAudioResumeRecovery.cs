@@ -36,6 +36,15 @@ internal sealed class MpvAudioResumeRecovery
     public bool AllowCorrection { get { lock (_sync) return _allowCorrection; } set { lock (_sync) _allowCorrection = value; } }
     public bool IsDeferredForSource { get { lock (_sync) return _current?.DeferredForSource == true; } }
 
+    internal bool TryGetPresentation(long version, out bool resuming)
+    {
+        lock (_sync)
+        {
+            resuming = _current is not null;
+            return version == _presentationVersion;
+        }
+    }
+
     public bool OutputReconfigured(bool paused)
     {
         lock (_sync)

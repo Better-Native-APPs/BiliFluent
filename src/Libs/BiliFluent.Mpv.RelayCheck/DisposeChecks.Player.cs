@@ -28,7 +28,7 @@ internal static partial class DisposeChecks
         var client = new MpvClient(new MpvCoreHandle(() => { }));
         var source = new SourceResolver();
         var player = CreatePlayer(context, client, source);
-        SetPlayer(player, nameof(player.PlaybackState), MpvPlayerState.Playing);
+        context.Run(() => InvokePlayer(player, "SetPlaybackPresentation", MpvPlayerState.Playing, false));
         foreach (var (name, value) in new (string, object)[]
         {
             (nameof(player.Position), 15d), (nameof(player.Duration), 100d), (nameof(player.Volume), 70d),
@@ -44,7 +44,11 @@ internal static partial class DisposeChecks
         player.SeamlessRelayUpstreamFailed += (_, _) => notifications++;
         Notify(player, MpvClientEventId.PositionChanged, 99d);
         Notify(player, MpvClientEventId.DurationChanged, 200d);
-        Notify(player, MpvClientEventId.StateChanged, MpvPlayerState.Seeking);
+        InvokePlayer(player, "OnDataNotify", null, new MpvClientNotifyEventArgs(MpvClientEventId.StateChanged, MpvPlayerState.Seeking)
+        {
+            StateSequence = 1,
+            AudioResumePresentationVersion = client.AudioResumePresentationVersion,
+        });
         player.RaisePropertyChanged(nameof(player.Title));
         InvokePlayer(player, "PostCounted", new SendOrPostCallback(_ => notifications++));
         var queued = context.Count;
@@ -144,7 +148,7 @@ internal static partial class DisposeChecks
         var player = CreatePlayer(context, new MpvClient(new MpvCoreHandle(() => { })), history: history, logger: log);
         SetPlayer(player, nameof(player.Position), 15d);
         SetPlayer(player, nameof(player.Duration), 100d);
-        SetPlayer(player, nameof(player.PlaybackState), MpvPlayerState.Playing);
+        context.Run(() => InvokePlayer(player, "SetPlaybackPresentation", MpvPlayerState.Playing, false));
         context.PumpAll();
         var notifications = 0;
         player.PropertyChanged += (_, _) => notifications++;
@@ -320,14 +324,19 @@ internal static partial class DisposeChecks
             }
         }
 
-        public void PumpNewest()
+        public void PumpNewest() => Pump(newest: true);
+
+        public void PumpOldest() => Pump(newest: false);
+
+        private void Pump(bool newest)
         {
             (SendOrPostCallback Callback, object? State) post;
             lock (_sync)
             {
                 if (_posts.Count == 0) return;
-                post = _posts[^1];
-                _posts.RemoveAt(_posts.Count - 1);
+                var index = newest ? _posts.Count - 1 : 0;
+                post = _posts[index];
+                _posts.RemoveAt(index);
                 if (_posts.Count == 0) _available = new(TaskCreationOptions.RunContinuationsAsynchronously);
             }
 

@@ -34,7 +34,6 @@ public sealed partial class MpvPlayer : ObservableObject, IAsyncDisposable
         _statusTimer.Elapsed += OnStatusTimerElapsedAsync;
         _historyTimer = new System.Timers.Timer(10000);
         _historyTimer.Elapsed += OnHistoryTimerElapsedAsync;
-        PlaybackState = MpvPlayerState.Idle;
         Client.DataNotify += OnDataNotify;
         Client.ReachFileLoading += OnFileLoading;
         Client.ReachFileLoaded += OnFileLoaded;
@@ -97,7 +96,6 @@ public sealed partial class MpvPlayer : ObservableObject, IAsyncDisposable
 
         if (alsoPlay)
         {
-            CheckStateProperties();
             try
             {
                 if (!TryStartPlayerOperation(() =>
@@ -177,19 +175,12 @@ public sealed partial class MpvPlayer : ObservableObject, IAsyncDisposable
             return;
         }
 
-        var audioPresentation = Client.AudioResumePresentationVersion;
-        if (!TryStartPlayerOperation(Client.GetPlayerStateAsync, out var stateWork)) return;
-        var state = await stateWork.ConfigureAwait(false);
+        if (!TryStartPlayerOperation(Client.GetPlayerStateSnapshotAsync, out var stateWork)) return;
+        var snapshot = await stateWork.ConfigureAwait(false);
         if (_isDisposed) return;
-        if (state.IsSuccess)
+        if (snapshot.Result.IsSuccess)
         {
-            var recoveringAudio = Client.IsPausedAudioOutputRecoveryResuming;
-            PostCounted(_ =>
-            {
-                if (audioPresentation != Client.AudioResumePresentationVersion) return;
-                _isAudioRecoveryResuming = recoveringAudio;
-                PlaybackState = state.Value;
-            });
+            PostCounted(_ => ApplyPlaybackState(snapshot.Result.Value, snapshot.StateSequence, snapshot.AudioResumePresentationVersion));
         }
 
         if (!refreshObservedProperties) return;
@@ -393,9 +384,6 @@ public sealed partial class MpvPlayer : ObservableObject, IAsyncDisposable
             Position = 0;
         });
     }
-
-    partial void OnPlaybackStateChanged(MpvPlayerState value)
-        => CheckStateProperties();
 
     partial void OnPositionChanged(double value)
         => TryShowSubtitle();

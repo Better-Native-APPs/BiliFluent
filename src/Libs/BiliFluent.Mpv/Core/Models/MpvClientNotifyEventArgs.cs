@@ -19,4 +19,6 @@ public sealed class MpvClientNotifyEventArgs(MpvClientEventId id, object? data) 
     public object? Data { get; set; } = data;
 
     internal long? AudioResumePresentationVersion { get; init; }
+
+    internal long StateSequence { get; init; }
 }

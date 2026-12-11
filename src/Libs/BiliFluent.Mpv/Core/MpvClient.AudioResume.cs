@@ -56,6 +56,9 @@ public sealed partial class MpvClient
 
     internal long AudioResumePresentationVersion => _audioResumeRecovery.PresentationVersion;
 
+    internal bool TryGetAudioResumePresentation(long version, out bool resuming)
+        => _audioResumeRecovery.TryGetPresentation(version, out resuming);
+
     /// <summary>
     /// Raised on the native event thread when the output is rebuilt while paused.
     /// The application owns URL freshness and any optional paused preparation policy.
@@ -94,7 +97,7 @@ public sealed partial class MpvClient
     private async Task<MpvResult> ResumeWithAudioRecoveryAsync()
     {
         var intent = _audioResumeRecovery.RequestResume();
-        _ = NotifyPlayerStateAsync();
+        if (_audioResumeRecovery.IsResumeBuffering) _ = NotifyPlayerStateAsync();
         var paused = false;
         var missingAudioPts = false;
         if (EnablePausedAudioOutputRecovery)

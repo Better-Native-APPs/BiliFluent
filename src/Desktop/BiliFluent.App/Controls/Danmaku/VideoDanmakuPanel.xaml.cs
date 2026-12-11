@@ -679,6 +679,18 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     {
         if (e.PropertyName is not (nameof(PlayerViewModel.Player) or nameof(PlayerViewModel.IsDanmakuEnabled)
             or nameof(PlayerViewModel.IsConnecting) or nameof(PlayerViewModel.MediaGeneration))) return;
+        if (e.PropertyName == nameof(PlayerViewModel.MediaGeneration))
+        {
+            if (MarshalToUi(() => OnPlayerViewModelPropertyChanged(sender, e))) return;
+            if (!IsLoaded || !ReferenceEquals(sender, _playerViewModel)) return;
+            // A reused player need not emit another unpause for the next media.
+            // Ignore any pause callback already queued for the previous generation.
+            Interlocked.Increment(ref _playbackHostVersion);
+            _playbackState.ResetMedia();
+            _rendererNeedsSeek = _positionObservedDuringSeek = false;
+            ResetHoverTracking();
+        }
+
         DispatcherQueue.TryEnqueue(() =>
         {
             if (!IsLoaded || !ReferenceEquals(sender, _playerViewModel)) return;
@@ -688,13 +700,6 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                 _mpvRenderer = null;
                 AttachPlaybackHost();
             }
-            if (e.PropertyName == nameof(PlayerViewModel.MediaGeneration))
-            {
-                _playbackState.ResetPosition();
-                _rendererNeedsSeek = _positionObservedDuringSeek = false;
-                ResetHoverTracking();
-            }
-
             if (_rendererType == DanmakuRendererType.Mpv && _mpvRenderer is null)
             {
                 ReloadRenderer();

@@ -10,6 +10,12 @@ namespace Richasy.MpvKernel.Core;
 
 public sealed partial class MpvClient
 {
+    internal delegate MpvError PlaybackStateFlagReader(string name, out bool value);
+
+    private readonly object _playbackStateSync = new();
+    private readonly PlaybackStateFlagReader _readPlaybackStateFlag;
+    private long _stateSequence;
+
     private static readonly bool SubtitleDiagnosticsEnabled = Environment.GetEnvironmentVariable("BILIFLUENT_SUBTITLE_DIAGNOSTICS") == "1";
 
     private LogLevel SubtitleDiagnosticLevel => SubtitleDiagnosticsEnabled ? LogLevel.Information : LogLevel.Debug;
@@ -189,76 +195,95 @@ public sealed partial class MpvClient
     /// </summary>
     /// <returns>是否暂停.</returns>
     public async Task<MpvResult<MpvPlayerState>> GetPlayerStateAsync()
+        => (await GetPlayerStateSnapshotAsync().ConfigureAwait(false)).Result;
+
+    internal Task<MpvPlayerStateSnapshot> GetPlayerStateSnapshotAsync()
+        => Task.Run(() =>
+        {
+            // Number the actual reads, not the requests or their continuations. Serializing
+            // the whole read prevents a worker with a newer number from sampling first.
+            lock (_playbackStateSync)
+            {
+                var presentation = AudioResumePresentationVersion;
+                var result = ReadPlayerState();
+                return new MpvPlayerStateSnapshot(++_stateSequence, presentation, result);
+            }
+        });
+
+    internal MpvPlayerStateSnapshot CaptureFileEndState()
+    {
+        // Stamp EOF on the event thread, before queueing it to the UI. In-flight reads
+        // that finish before this marker cannot undo it, and later reads can supersede it.
+        lock (_playbackStateSync)
+            return new(++_stateSequence, AudioResumePresentationVersion, MpvPlayerState.End);
+    }
+
+    private MpvResult<MpvPlayerState> ReadPlayerState()
     {
         if (_audioResumeRecovery.IsResumeBuffering) return MpvPlayerState.Buffering;
-        var errorCode = MpvError.Success;
-        bool result = default;
-        await Task.Run(() => errorCode = IsDisposed ? MpvError.Uninitialized : _handle.GetProperty(CoreIdle, out result));
-        var stateResult = WrapAsResult(errorCode, "Mpv | get core-idle failed");
+        var stateResult = ReadFlag(CoreIdle, out var isCoreIdle);
         if (stateResult.IsFailed)
         {
             return stateResult;
         }
 
-        var isCoreIdle = result;
         if (!isCoreIdle)
         {
             return MpvPlayerState.Playing;
         }
 
-        await Task.Run(() => errorCode = IsDisposed ? MpvError.Uninitialized : _handle.GetProperty(PausedForCache, out result));
-        stateResult = WrapAsResult(errorCode, "Mpv | get paused-for-cache failed");
+        stateResult = ReadFlag(PausedForCache, out var isBuffering);
         if (stateResult.IsFailed)
         {
             return stateResult;
         }
 
-        var isBuffering = result;
         if (isBuffering)
         {
             return MpvPlayerState.Buffering;
         }
 
-        await Task.Run(() => errorCode = IsDisposed ? MpvError.Uninitialized : _handle.GetProperty(Seeking, out result));
-        stateResult = WrapAsResult(errorCode, "Mpv | get seeking failed");
+        stateResult = ReadFlag(Seeking, out var isSeeking);
         if (stateResult.IsFailed)
         {
             return stateResult;
         }
 
-        var isSeeking = result;
         if (isSeeking)
         {
             return MpvPlayerState.Seeking;
         }
 
-        await Task.Run(() => errorCode = IsDisposed ? MpvError.Uninitialized : _handle.GetProperty(EofReached, out result));
-        stateResult = WrapAsResult(errorCode, "Mpv | get eof-reached failed");
+        stateResult = ReadFlag(EofReached, out var isEnd);
         if (stateResult.IsFailed)
         {
             return stateResult;
         }
 
-        var isEnd = result;
         if (isEnd)
         {
             return MpvPlayerState.End;
         }
 
-        await Task.Run(() => errorCode = IsDisposed ? MpvError.Uninitialized : _handle.GetProperty(IdleActive, out result));
-        stateResult = WrapAsResult(errorCode, "Mpv | get idle-active failed");
+        stateResult = ReadFlag(IdleActive, out var isIdle);
         if (stateResult.IsFailed)
         {
             return stateResult;
         }
 
-        var isIdle = result;
         if (isIdle)
         {
             return MpvPlayerState.Idle;
         }
 
         return PresentAudioRecoveryState(MpvPlayerState.Paused);
+
+        MpvResult ReadFlag(string name, out bool value)
+        {
+            value = default;
+            var error = IsDisposed ? MpvError.Uninitialized : _readPlaybackStateFlag(name, out value);
+            return WrapAsResult(error, $"Mpv | get {name} failed");
+        }
     }
 
     /// <summary>

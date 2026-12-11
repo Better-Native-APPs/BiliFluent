@@ -83,7 +83,7 @@ public sealed partial class MpvPlayer
 
     private void SetShutdownProperties()
     {
-        PlaybackState = MpvPlayerState.Idle;
+        SetPlaybackPresentation(MpvPlayerState.Idle, recoveringAudio: false);
         Position = 0;
         Duration = 0;
         Volume = 0;
@@ -92,10 +92,6 @@ public sealed partial class MpvPlayer
         IsFullScreen = false;
         IsCompactOverlay = false;
         IsInternalLoading = false;
-        // The ordinary derived-state post is now invalid, so finish it inline.
-        IsPlaying = false;
-        IsBuffering = false;
-        IsStopped = true;
     }
 
     private Task SetShutdownPropertiesAsync()

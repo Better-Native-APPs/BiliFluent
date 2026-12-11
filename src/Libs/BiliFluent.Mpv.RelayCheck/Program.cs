@@ -29,12 +29,14 @@ internal static class Program
             case "danmaku-stall": await CpuCostSmoke.RunDanmakuStallAsync(report, options); break;
             case "unit":
                 UnitChecks.Run(report);
+                await DisposeChecks.RunPlaybackStateChecksAsync(report);
                 break;
             case "relay":
                 await RelayChecks.RunAsync(report);
                 break;
             case "all":
                 UnitChecks.Run(report);
+                await DisposeChecks.RunPlaybackStateChecksAsync(report);
                 DashChecks.Run(report);
                 SeamlessTimingChecks.Run(report);
                 await RelayChecks.RunAsync(report);
