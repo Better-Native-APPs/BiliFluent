@@ -2736,4 +2736,10 @@
   <data name="PlaybackRequiresVip" xml:space="preserve">
     <value>这是大会员专享内容，请开通大会员后再观看。</value>
   </data>
+  <data name="FavoriteFoldersLoadFailed" xml:space="preserve">
+    <value>无法加载视频收藏夹。</value>
+  </data>
+  <data name="TextLinkTimestamp" xml:space="preserve">
+    <value>跳转到此时间点</value>
+  </data>
 </root>

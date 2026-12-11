@@ -94,6 +94,12 @@ public sealed partial class CommentTextBox : LayoutUserControlBase
         set => SetValue(IsEmoteFlyoutOpenedProperty, value);
     }
 
+    internal void ResetDraft()
+    {
+        IsEmoteFlyoutOpened = false;
+        Text = string.Empty;
+    }
+
     private async void OnReplySubmittedAsync(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         if (string.IsNullOrEmpty(Text))

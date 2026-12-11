@@ -1134,4 +1134,10 @@
   <data name="PlaybackRequiresVip" xml:space="preserve">
     <value>A Bilibili VIP membership is required to watch this content.</value>
   </data>
+  <data name="FavoriteFoldersLoadFailed" xml:space="preserve">
+    <value>Couldn't load video favorites.</value>
+  </data>
+  <data name="TextLinkTimestamp" xml:space="preserve">
+    <value>Seek to this timestamp</value>
+  </data>
 </root>

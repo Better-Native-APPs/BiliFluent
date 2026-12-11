@@ -17,7 +17,7 @@ internal static class LiveAdapter
             return default;
         }
 
-        var identifier = new MediaIdentifier(live.Roomid.ToString(), live.Title, live.Cover.ToVideoCover());
+        var identifier = new MediaIdentifier(live.Roomid.ToString(), SearchResultText.Decode(live.Title), live.Cover.ToVideoCover());
         var user = UserAdapterBase.CreateUserProfile(live.Mid, live.Name, default, 0d);
         var info = new LiveInformation(identifier, user);
         info.AddExtensionIfNotNull(LiveExtensionDataId.IsLiving, live.LiveStatus == 1);

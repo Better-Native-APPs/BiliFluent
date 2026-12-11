@@ -15,23 +15,31 @@
             <RowDefinition />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ScrollView x:Name="MessageView" Style="{StaticResource PageScrollViewStyle}">
-            <ItemsControl
-                MaxWidth="800"
-                Margin="20,12,20,20"
-                ItemsSource="{x:Bind ViewModel.Messages, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <ItemsStackPanel />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="items:ChatMessageItemViewModel">
-                        <local:ChatMessageItemControl Margin="0,4" ViewModel="{x:Bind}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollView>
+        <ListView
+            x:Name="MessageView"
+            Padding="20,12,20,20"
+            ItemsSource="{x:Bind ViewModel.Messages, Mode=OneWay}"
+            Loaded="OnMessageViewLoaded"
+            ScrollViewer.HorizontalScrollMode="Disabled"
+            SelectionMode="None">
+            <ListView.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ItemsStackPanel ItemsUpdatingScrollMode="KeepLastItemInView" />
+                </ItemsPanelTemplate>
+            </ListView.ItemsPanel>
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="items:ChatMessageItemViewModel">
+                    <local:ChatMessageItemControl MaxWidth="800" Margin="0,4" ViewModel="{x:Bind}" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
         <StackPanel
             HorizontalAlignment="Center"
             VerticalAlignment="Center"

@@ -58,6 +58,9 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
     /// <inheritdoc/>
     protected override void OnViewModelChanged(VideoItemViewModel? oldValue, VideoItemViewModel? newValue)
     {
+        ContextFlyout?.Hide();
+        ContextFlyout = null;
+
         if (_rootCard is not null)
         {
             _rootCard.Command = newValue?.PlayCommand;
@@ -67,15 +70,6 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
         if (_userButton is not null)
         {
             _userButton.Command = newValue?.ShowUserSpaceCommand;
-        }
-
-        if (ContextFlyout is not null
-            && (newValue is null
-                || _flyoutStyle != newValue.Style
-                || _flyoutIsInvalidFavorite != newValue.IsInvalidFavorite
-                || _flyoutIsUserValid != newValue.IsUserValid))
-        {
-            ContextFlyout = null;
         }
     }
 

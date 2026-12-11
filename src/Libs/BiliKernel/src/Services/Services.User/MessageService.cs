@@ -30,11 +30,19 @@ public sealed class MessageService : IMessageService
     }
 
     /// <inheritdoc/>
-    public Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, bool HasMore)> GetChatMessagesAsync(UserProfile user, int messageCount = 100, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, bool HasMore)> GetChatMessagesAsync(UserProfile user, int messageCount = 100, CancellationToken cancellationToken = default)
+    {
+        var page = await GetChatMessagePageAsync(user, messageCount: messageCount, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return (page.Messages, page.MaxNumber, page.HasMore);
+    }
+
+    /// <inheritdoc/>
+    public Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, ulong MinNumber, bool HasMore)> GetChatMessagePageAsync(
+        UserProfile user, ulong? beforeSequence = null, int messageCount = 100, CancellationToken cancellationToken = default)
     {
         return messageCount <= 0
             ? throw new ArgumentOutOfRangeException(nameof(messageCount))
-            : _myClient.GetChatMessagesAsync(user, messageCount, cancellationToken);
+            : _myClient.GetChatMessagePageAsync(user, beforeSequence, messageCount, cancellationToken);
     }
 
     /// <inheritdoc/>

@@ -6,7 +6,6 @@ using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Dispatching;
 using Richasy.BiliKernel.Bili.User;
 using Richasy.BiliKernel.Models;
 
@@ -34,6 +33,11 @@ public sealed partial class FavoritesPageViewModel : LayoutPageViewModelBase
     [RelayCommand]
     private async Task InitializeAsync()
     {
+        if (IsLoading)
+        {
+            return;
+        }
+
         if (Sections.Count > 0)
         {
             RestoreSelection();
@@ -56,22 +60,28 @@ public sealed partial class FavoritesPageViewModel : LayoutPageViewModelBase
     }
 
     [RelayCommand]
-    private void Refresh()
+    private async Task RefreshAsync()
     {
-        this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () =>
+        if (IsLoading)
         {
-            foreach (var videoSection in Sections.OfType<VideoFavoriteSectionDetailViewModel>())
-            {
-                videoSection.CancelPendingRestore();
-            }
+            return;
+        }
 
-            Sections.Clear();
-            await InitializeAsync();
-        });
+        foreach (var videoSection in Sections.OfType<VideoFavoriteSectionDetailViewModel>())
+        {
+            videoSection.CancelPendingRestore();
+        }
+
+        CurrentSection = null;
+        Sections.Clear();
+        await InitializeAsync();
     }
 
     [RelayCommand]
     private void SelectSection(IFavoriteSectionDetailViewModel vm)
+        => ApplySelection(vm, remember: true);
+
+    private void ApplySelection(IFavoriteSectionDetailViewModel? vm, bool remember = false)
     {
         if (vm is null || vm == CurrentSection)
         {
@@ -83,98 +93,65 @@ public sealed partial class FavoritesPageViewModel : LayoutPageViewModelBase
             previousVideoSection.CancelPendingRestore();
         }
 
-        var sectionSettingValue = string.Empty;
-        if (vm is PgcFavoriteSectionDetailViewModel pgcVM)
+        if (remember)
         {
-            sectionSettingValue = $"pgc_{pgcVM.Type}";
-        }
-        else if (vm is VideoFavoriteSectionDetailViewModel videoVM)
-        {
-            sectionSettingValue = $"video_{videoVM.Data.Id}";
-        }
-        else if (vm is UgcSeasonFavoriteSectionDetailViewModel ugcVM)
-        {
-            sectionSettingValue = $"ugc_{ugcVM.Data.Id}";
+            SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.LastSelectedFavoriteSection, GetSectionKey(vm));
         }
 
-        SettingsToolkit.WriteLocalSetting(Models.Constants.SettingNames.LastSelectedFavoriteSection, sectionSettingValue);
         CurrentSection = vm;
         CurrentSection.TryFirstLoadCommand.Execute(default);
     }
 
+    private static string GetSectionKey(IFavoriteSectionDetailViewModel vm) => vm switch
+    {
+        PgcFavoriteSectionDetailViewModel pgc => $"pgc_{pgc.Type}",
+        VideoFavoriteSectionDetailViewModel video => $"video_{video.Data.Id}",
+        UgcSeasonFavoriteSectionDetailViewModel ugc => $"ugc_{ugc.Data.Id}",
+        _ => string.Empty,
+    };
+
     private void RestoreSelection()
     {
-        var lastSelectedSection = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.LastSelectedFavoriteSection, string.Empty);
-        if (string.IsNullOrEmpty(lastSelectedSection))
-        {
-            SelectSection(Sections.First());
-            return;
-        }
-
-        var isSelected = false;
-        if (lastSelectedSection.StartsWith("pgc"))
-        {
-            var isSuccess = Enum.TryParse<PgcFavoriteType>(lastSelectedSection.Replace("pgc_", string.Empty), out var type);
-            if (isSuccess)
-            {
-                var section = Sections.OfType<PgcFavoriteSectionDetailViewModel>().FirstOrDefault(p => p.Type == type);
-                if (section is not null)
-                {
-                    isSelected = true;
-                    SelectSection(section);
-                }
-            }
-        }
-        else if (lastSelectedSection.StartsWith("video"))
-        {
-            var id = lastSelectedSection.Replace("video_", string.Empty);
-            var section = Sections.OfType<VideoFavoriteSectionDetailViewModel>().FirstOrDefault(p => p.Data.Id == id);
-            if (section is not null)
-            {
-                isSelected = true;
-                SelectSection(section);
-            }
-        }
-        else if (lastSelectedSection.StartsWith("ugc"))
-        {
-            var id = lastSelectedSection.Replace("ugc_", string.Empty);
-            var section = Sections.OfType<UgcSeasonFavoriteSectionDetailViewModel>().FirstOrDefault(p => p.Data.Id == id);
-            if (section is not null)
-            {
-                isSelected = true;
-                SelectSection(section);
-            }
-        }
-
-        if (!isSelected && CurrentSection is null)
-        {
-            SelectSection(Sections.First());
-        }
+        var key = RequestedSection is { } requested
+            ? $"pgc_{requested}"
+            : SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.LastSelectedFavoriteSection, string.Empty);
+        RequestedSection = null;
+        var section = Sections.FirstOrDefault(p => GetSectionKey(p) == key)
+            ?? Sections.OfType<VideoFavoriteSectionDetailViewModel>().FirstOrDefault()
+            ?? (HasVideoFolderLoadError ? null : Sections.FirstOrDefault());
+        ApplySelection(section);
     }
 
     private async Task InitializeVideoFoldersAsync()
     {
+        HasVideoFolderLoadError = false;
         try
         {
             var (groups, defaultGroup) = await _service.GetVideoFavoriteGroupsAsync();
             var defaultGroupVM = new VideoFavoriteSectionDetailViewModel(defaultGroup.Folder, _service);
             defaultGroupVM.InjectFirstPageData(defaultGroup);
-            Sections.Add(defaultGroupVM);
+            var videoSections = new List<IFavoriteSectionDetailViewModel> { defaultGroupVM };
 
             foreach (var group in groups)
             {
-                foreach (var folder in group.Folders)
+                foreach (var folder in group.Folders ?? [])
                 {
                     var folderVM = folder.IsUgcSeason == true
                         ? (IFavoriteSectionDetailViewModel)new UgcSeasonFavoriteSectionDetailViewModel(folder, _service)
                         : new VideoFavoriteSectionDetailViewModel(folder, _service);
-                    Sections.Add(folderVM);
+                    videoSections.Add(folderVM);
                 }
+            }
+
+            foreach (var section in videoSections)
+            {
+                Sections.Add(section);
             }
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "初始化视频收藏夹失败");
+            HasVideoFolderLoadError = true;
         }
     }
 }

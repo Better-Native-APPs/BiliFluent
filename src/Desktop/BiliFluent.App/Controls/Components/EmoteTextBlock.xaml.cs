@@ -28,17 +28,31 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     /// <see cref="Text"/> 的依赖属性.
     /// </summary>
     public static readonly DependencyProperty TextProperty =
-        DependencyProperty.Register(nameof(Text), typeof(EmoteText), typeof(EmoteTextBlock), new PropertyMetadata(default, new PropertyChangedCallback(OnTextChanged)));
+        DependencyProperty.Register(nameof(Text), typeof(EmoteText), typeof(EmoteTextBlock), new PropertyMetadata(default, OnContentChanged));
+
+    /// <summary>是否解析视频时间戳.</summary>
+    public static readonly DependencyProperty EnableTimestampsProperty =
+        DependencyProperty.Register(nameof(EnableTimestamps), typeof(bool), typeof(EmoteTextBlock), new PropertyMetadata(false, OnContentChanged));
 
     private bool _hasRenderedText;
     private string? _lastRenderedText;
     private Dictionary<string, BiliImage>? _lastRenderedEmotes;
     private IReadOnlyList<TextLink>? _lastRenderedLinks;
+    private bool _lastRenderedTimestamps;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmoteTextBlock"/> class.
     /// </summary>
-    public EmoteTextBlock() => InitializeComponent();
+    public EmoteTextBlock()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => InitializeContent();
+        Unloaded += (_, _) =>
+        {
+            DismissOverflow();
+            Gallery?.ItemsSource = null;
+        };
+    }
 
     /// <summary>
     /// 最大行数.
@@ -58,25 +72,24 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
         set => SetValue(TextProperty, value);
     }
 
-    protected override void OnControlUnloaded()
-        => Gallery?.ItemsSource = default;
-
-    private static void OnTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    /// <summary>是否解析视频时间戳.</summary>
+    public bool EnableTimestamps
     {
-        var instance = d as EmoteTextBlock;
-        if (instance is null)
-        {
-            return;
-        }
+        get => (bool)GetValue(EnableTimestampsProperty);
+        set => SetValue(EnableTimestampsProperty, value);
+    }
 
-        if (e.NewValue is not null)
-        {
-            instance.InitializeContent();
-        }
-        else
-        {
-            instance.FlyoutRichBlock?.Blocks?.Clear();
-        }
+    internal void DismissOverflow()
+    {
+        OverflowButton?.Flyout?.Hide();
+        FlyoutRichBlock?.Blocks.Clear();
+    }
+
+    private static void OnContentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var instance = (EmoteTextBlock)d;
+        instance.DismissOverflow();
+        instance.InitializeContent();
     }
 
     private static bool AreEmotesEquivalent(Dictionary<string, BiliImage>? left, Dictionary<string, BiliImage>? right)
@@ -87,6 +100,7 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
 
     private bool IsSameRenderedText(EmoteText text)
         => _hasRenderedText
+            && _lastRenderedTimestamps == EnableTimestamps
             && string.Equals(_lastRenderedText, text.Text, StringComparison.Ordinal)
             && AreEmotesEquivalent(_lastRenderedEmotes, text.Emotes)
             && AreLinksEquivalent(_lastRenderedLinks, text.Links);
@@ -96,7 +110,6 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
         if (RichBlock != null && (Text is null || !IsSameRenderedText(Text)))
         {
             RichBlock.Blocks.Clear();
-            FlyoutRichBlock?.Blocks?.Clear();
 
             Paragraph para = null;
             if (Text != null)
@@ -105,6 +118,7 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
                 _lastRenderedText = Text.Text;
                 _lastRenderedEmotes = Text.Emotes;
                 _lastRenderedLinks = Text.Links;
+                _lastRenderedTimestamps = EnableTimestamps;
                 para = ParseText();
             }
             else
@@ -125,7 +139,7 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
                 RichBlock.Visibility = Visibility.Collapsed;
             }
 
-            CheckTextTrim();
+            DispatcherQueue?.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, CheckTextTrim);
         }
 
         if (Text?.Pictures?.Count > 0)
@@ -151,15 +165,18 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
     private void OnTextTrimChanged(RichTextBlock sender, IsTextTrimmedChangedEventArgs args)
         => CheckTextTrim();
 
+    private void OnRichBlockSizeChanged(object sender, SizeChangedEventArgs args)
+        => CheckTextTrim();
+
     private Paragraph? ParseText()
     {
-        if (string.IsNullOrEmpty(Text.Text) && Text.Links is not { Count: > 0 })
+        if (Text is not { } text || (string.IsNullOrEmpty(text.Text) && text.Links is not { Count: > 0 }))
         {
             return default;
         }
 
         // Without link information (moments, chat messages) only emotes are picked out, as before.
-        var segments = TextLinkParser.Parse(Text.Text, Text.Emotes, Text.Links);
+        var segments = TextLinkParser.Parse(text.Text, text.Emotes, text.Links, EnableTimestamps);
         if (segments.Count == 0)
         {
             return default;
@@ -231,6 +248,7 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
             TextLinkDestinationKind.Video => StringNames.TextLinkVideo,
             TextLinkDestinationKind.Live => StringNames.TextLinkLive,
             TextLinkDestinationKind.Article => StringNames.TextLinkArticle,
+            TextLinkDestinationKind.Timestamp => StringNames.TextLinkTimestamp,
             _ => StringNames.TextLinkPgc,
         });
     }
@@ -279,7 +297,7 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
             OverflowButton.Flyout?.Hide();
             if (!destination.IsShortLink)
             {
-                await TextLinkNavigator.OpenAsync(destination, name);
+                await TextLinkNavigator.OpenAsync(destination, name, source: this);
                 return;
             }
 
@@ -320,7 +338,12 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
 
     private void CheckTextTrim()
     {
-        OverflowButton.Visibility = RichBlock.IsTextTrimmed ? Visibility.Visible : Visibility.Collapsed;
+        if (OverflowButton is not null)
+        {
+            OverflowButton.Visibility = Text is not null && RichBlock.Visibility == Visibility.Visible && RichBlock.IsTextTrimmed
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
     }
 
     private IReadOnlyList<BiliImage>? ResolvePictures()
@@ -345,6 +368,7 @@ public sealed partial class EmoteTextBlock : LayoutUserControlBase
 
     private void OnOverflowFlyoutOpened(object sender, object e)
     {
+        OverflowScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
         if (FlyoutRichBlock.Blocks.Count > 0)
         {
             return;

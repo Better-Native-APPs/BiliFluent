@@ -73,7 +73,6 @@ public sealed partial class AnimePageViewModel : LayoutPageViewModelBase
     [RelayCommand]
     private void ShowMyFavoriteAnime()
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.LastSelectedFavoriteSection, $"pgc_{PgcFavoriteType.Anime}");
-        this.Get<NavigationViewModel>().NavigateToOver(typeof(FavoritesPage));
+        this.Get<NavigationViewModel>().NavigateToOver(typeof(FavoritesPage), PgcFavoriteType.Anime);
     }
 }

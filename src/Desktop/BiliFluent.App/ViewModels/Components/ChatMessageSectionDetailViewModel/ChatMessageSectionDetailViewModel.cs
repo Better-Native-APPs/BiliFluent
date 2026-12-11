@@ -56,6 +56,12 @@ public sealed partial class ChatMessageSectionDetailViewModel : ViewModelBase<Ch
     [RelayCommand]
     private Task RefreshAsync() => StartLoad(refresh: true);
 
+    [RelayCommand]
+    private Task LoadOlderAsync()
+        => _active && IsInitialized && !_needsRefresh && _olderCursor is { } cursor && !IsLoading
+            ? StartLoad(refresh: false, beforeSequence: cursor)
+            : Task.CompletedTask;
+
     [RelayCommand(CanExecute = nameof(CanSendMessage))]
     private Task SendMessageAsync()
     {
@@ -140,24 +146,23 @@ public sealed partial class ChatMessageSectionDetailViewModel : ViewModelBase<Ch
     private bool IsCurrent(MessageRequestOwner owner, MessageRequestOwner? slot) => !_retired
         && owner.IsCurrent(slot, _generation, _account.AccountGeneration, _account.AccountId);
 
-    private Task StartLoad(bool refresh)
+    private Task StartLoad(bool refresh, ulong? beforeSequence = null)
     {
         if (_retired || _account.AccountId is null) return Task.CompletedTask;
 #pragma warning disable VSTHRD003
         if (_operation is { Task.IsCompleted: false } pending && IsCurrent(pending, _operation) && (!refresh || pending.Refresh)) return pending.Task;
 #pragma warning restore VSTHRD003
-        if (!refresh && _preventLoadMore) return Task.CompletedTask;
         var previous = Task.WhenAll(_operation?.Task ?? Task.CompletedTask, _sendOwner?.Task ?? Task.CompletedTask, _readOwner?.Task ?? Task.CompletedTask);
         if (refresh) _generation++;
         var owner = new MessageRequestOwner(_generation, _account.AccountGeneration, _account.AccountId, previous, refresh);
         var session = Data;
         _operation = owner;
         MarkAsReadCommand.NotifyCanExecuteChanged();
-        _ = CompleteLoadAsync(owner, session, _activationEpoch);
+        _ = CompleteLoadAsync(owner, session, _activationEpoch, beforeSequence);
         return owner.Task;
     }
 
-    private async Task CompleteLoadAsync(MessageRequestOwner owner, ChatSession session, long epoch)
+    private async Task CompleteLoadAsync(MessageRequestOwner owner, ChatSession session, long epoch, ulong? beforeSequence)
     {
         var success = false;
         try
@@ -169,8 +174,29 @@ public sealed partial class ChatMessageSectionDetailViewModel : ViewModelBase<Ch
             if (!IsCurrent(owner, _operation)) return;
             IsLoading = true;
             if (!IsCurrent(owner, _operation)) return;
-            var (messages, maxCount, hasMore) = await _service.GetChatMessagesAsync(session.User);
+            var (messages, maxCount, minSequence, hasMore) = await _service.GetChatMessagePageAsync(session.User, beforeSequence);
             if (!IsCurrent(owner, _operation)) return;
+            _olderCursor = hasMore && minSequence > 0 && (beforeSequence is null || minSequence < beforeSequence)
+                ? minSequence : null;
+
+            if (beforeSequence is not null)
+            {
+                // history pages are returned oldest-first. Prepend in order and drop any overlap.
+                var existingKeys = Messages.Where(p => p.Data.Key != 0).Select(p => p.Data.Key).ToHashSet();
+                var index = 0;
+                foreach (var item in messages)
+                {
+                    if (!IsCurrent(owner, _operation)) return;
+                    if (item.Key == 0 || existingKeys.Add(item.Key))
+                    {
+                        Messages.Insert(index++, new ChatMessageItemViewModel(item, session.IsSystemSession));
+                    }
+                }
+
+                success = true;
+                return;
+            }
+
             _maxSequence = maxCount;
             if (owner.Refresh) Messages = new();
             if (!IsCurrent(owner, _operation)) return;
@@ -193,10 +219,6 @@ public sealed partial class ChatMessageSectionDetailViewModel : ViewModelBase<Ch
                 }
 
                 if (IsCurrent(owner, _operation) && _active && epoch == _activationEpoch) RequestScrollToBottom?.Invoke(this, EventArgs.Empty);
-            }
-            else
-            {
-                _preventLoadMore = true;
             }
             if (!IsCurrent(owner, _operation)) return;
             IsInitialized = true;

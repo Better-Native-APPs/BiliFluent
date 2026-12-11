@@ -69,7 +69,6 @@
         <AutoSuggestBox
             x:Name="Box"
             HorizontalAlignment="Stretch"
-            GettingFocus="OnBoxGettingFocus"
             IsTabStop="True"
             ItemTemplateSelector="{StaticResource SuggestSelector}"
             ItemsSource="{x:Bind ViewModel.Suggestion}"

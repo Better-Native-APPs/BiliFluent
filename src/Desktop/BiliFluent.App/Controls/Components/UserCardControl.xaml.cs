@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.WinUIKernel.Share.Base;
 using System.ComponentModel;
@@ -32,6 +33,12 @@ public sealed partial class UserCardControl : UserCardControlBase
     protected override void OnControlLoaded()
     {
         ContextRequested += OnContextRequested;
+        if (ViewModel is { } vm)
+        {
+            vm.PropertyChanged -= OnViewModelPropertyChanged;
+            vm.PropertyChanged += OnViewModelPropertyChanged;
+        }
+
         CheckFollowState();
     }
 
@@ -48,15 +55,20 @@ public sealed partial class UserCardControl : UserCardControlBase
     /// <inheritdoc/>
     protected override void OnViewModelChanged(UserItemViewModel? oldValue, UserItemViewModel? newValue)
     {
+        ContextFlyout?.Hide();
+        ContextFlyout = null;
+
         if (oldValue is not null)
         {
             oldValue.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
-        if (newValue is not null)
+        if (IsLoaded && newValue is not null)
         {
             newValue.PropertyChanged += OnViewModelPropertyChanged;
         }
+
+        CheckFollowState();
     }
 
     private static MenuFlyoutItem CreatePinItem()
@@ -92,14 +104,18 @@ public sealed partial class UserCardControl : UserCardControlBase
 
     private void OnContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
         if (ContextFlyout is null)
         {
             CreateContextFlyout();
-            args.TryGetPosition(this, out var point);
-            ContextFlyout.ShowAt(this, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Position = point });
         }
 
         RelocateCommands();
+        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
         args.Handled = true;
     }
 

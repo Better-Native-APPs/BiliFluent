@@ -19,6 +19,7 @@ public sealed partial class CommentDetailViewModel
 
     private bool _preventLoadMore;
     private long _offset;
+    private long _loadGeneration;
     private CommentItemViewModel? _replyItem;
 
     [ObservableProperty]

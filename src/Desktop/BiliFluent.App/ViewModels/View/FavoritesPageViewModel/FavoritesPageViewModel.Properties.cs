@@ -4,6 +4,7 @@ using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Richasy.BiliKernel.Bili.User;
+using Richasy.BiliKernel.Models;
 using System.Collections.ObjectModel;
 
 namespace BiliCopilot.UI.ViewModels.View;
@@ -21,6 +22,11 @@ public sealed partial class FavoritesPageViewModel
 
     [ObservableProperty]
     private bool _isLoading;
+
+    [ObservableProperty]
+    private bool _hasVideoFolderLoadError;
+
+    internal PgcFavoriteType? RequestedSection { get; set; }
 
     /// <summary>
     /// 分区初始化完成.

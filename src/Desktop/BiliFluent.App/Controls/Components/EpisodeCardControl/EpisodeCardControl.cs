@@ -52,6 +52,9 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
     /// <inheritdoc/>
     protected override void OnViewModelChanged(EpisodeItemViewModel? oldValue, EpisodeItemViewModel? newValue)
     {
+        ContextFlyout?.Hide();
+        ContextFlyout = null;
+
         _rootCard?.Command = newValue?.PlayCommand;
         if (_rootCard is not null)
         {
@@ -81,14 +84,18 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
 
     private void OnContextRequest(object sender, ContextRequestedEventArgs args)
     {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
         if (ContextFlyout is null)
         {
             CreateContextFlyout();
-            args.TryGetPosition(this, out var point);
-            ContextFlyout.ShowAt(this, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Position = point });
         }
 
         RelocateCommands();
+        ContextFlyout?.ShowAt(this, args.TryGetPosition(this, out var point) ? new FlyoutShowOptions { Position = point } : new FlyoutShowOptions());
         args.Handled = true;
     }
 

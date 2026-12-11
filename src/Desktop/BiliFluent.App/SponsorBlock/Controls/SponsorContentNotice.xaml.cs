@@ -113,9 +113,14 @@ public sealed partial class SponsorContentNotice : UserControl
         var authorSpace = state is null ? null : SponsorContentPlace.ResolveAuthorSpace(this);
 
         if (ReferenceEquals(state, _attachedState) && surface == _attachedSurface && authorSpace == _attachedAuthorSpace
-            && (state is null || _projection is not null))
+            && (state is null || state.Owner is not null))
         {
             return;
+        }
+
+        if (_attachedState is not null)
+        {
+            _attachedState.ProjectionReleased -= OnProjectionReleased;
         }
 
         _projection?.Detach();
@@ -135,8 +140,11 @@ public sealed partial class SponsorContentNotice : UserControl
         _attachedState = state;
         _attachedSurface = surface;
         _attachedAuthorSpace = authorSpace;
+        state.ProjectionReleased += OnProjectionReleased;
         _projection.Attach(state, surface, authorSpace);
     }
+
+    private void OnProjectionReleased() => Reconcile();
 
     private SponsorContentItemProjection? CreateProjection()
     {

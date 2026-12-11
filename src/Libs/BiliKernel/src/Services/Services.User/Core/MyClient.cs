@@ -9,6 +9,7 @@ using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Article;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Models.User;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -126,15 +127,21 @@ internal sealed class MyClient
         return new(responseObj.Data.At, responseObj.Data.Reply, responseObj.Data.Like, responseObj.Data.Chat);
     }
 
-    public async Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, bool HasMore)> GetChatMessagesAsync(UserProfile user, int messageCount, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<ChatMessage> Messages, long MaxNumber, ulong MinNumber, bool HasMore)> GetChatMessagePageAsync(
+        UserProfile user, ulong? beforeSequence, int messageCount, CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>
         {
             { "sender_device_id", "1" },
             { "talker_id", user.Id },
             { "session_type", "1" },
-            { "size", messageCount.ToString() },
+            { "size", messageCount.ToString(CultureInfo.InvariantCulture) },
         };
+
+        if (beforeSequence is { } cursor)
+        {
+            parameters.Add("end_seqno", cursor.ToString(CultureInfo.InvariantCulture));
+        }
 
         var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Account.ChatMessages));
         _authenticator.AuthorizeRestRequest(request, parameters, new BiliAuthorizeExecutionSettings { ForceNoToken = true, NeedRID = true, RequireCookie = true });
@@ -143,7 +150,7 @@ internal sealed class MyClient
         var data = responseObj.Data ?? throw new KernelException("无法获取用户聊天消息数据");
         var messages = data.MessageList?.Select(p => p.ToChatMessage(data.EmoteInfos)).Reverse().ToList()
             ?? [];
-        return (messages, data.MaxSeqNo, data.HasMore == 1);
+        return (messages, data.MaxSeqNo, data.MinSeqNo, data.HasMore == 1);
     }
 
     public async Task MarkChatMessagesAsReadAsync(UserProfile user, long maxSeqNo, CancellationToken cancellationToken)
@@ -302,34 +309,44 @@ internal sealed class MyClient
         };
         var defaultFolderResponse = await GetAsync(BiliApis.Account.FavoriteList, SourceGenerationContext.Default.BiliDataResponseFavoriteDetailListResponse, parameters, cancellationToken).ConfigureAwait(false);
 
-        parameters = new Dictionary<string, string>
+        var collectedFolders = await CollectedFavoriteFolders.ReadAsync(async (pageNumber, token) =>
         {
-            { "up_mid", userId },
-            { "ps", "20" },
-            { "pn", "1" },
-        };
-        var folderRequest = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Account.CollectList));
-        _authenticator.AuthorizeRestRequest(folderRequest, parameters, new BiliAuthorizeExecutionSettings() { ApiType = BiliApiType.Web, RequireCookie = true, NeedRID = true, ForceNoToken = true, });
-        var folderResponse = await _httpClient.SendAsync(folderRequest, cancellationToken).ConfigureAwait(false);
-        var folderResponseObj = await BiliHttpClient.ParseAsync(folderResponse, SourceGenerationContext.Default.BiliDataResponseFavoriteDetailListResponse).ConfigureAwait(false);
+            var pageParameters = new Dictionary<string, string>
+            {
+                { "up_mid", userId },
+                { "ps", CollectedFavoriteFolders.PageSize.ToString(CultureInfo.InvariantCulture) },
+                { "pn", pageNumber.ToString(CultureInfo.InvariantCulture) },
+            };
+            var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Account.CollectList));
+            _authenticator.AuthorizeRestRequest(request, pageParameters, new BiliAuthorizeExecutionSettings() { ApiType = BiliApiType.Web, RequireCookie = true, NeedRID = true, ForceNoToken = true, });
+            var response = await _httpClient.SendAsync(request, token).ConfigureAwait(false);
+            var result = await BiliHttpClient.ParseAsync(response, SourceGenerationContext.Default.BiliDataResponseFavoriteDetailListResponse).ConfigureAwait(false);
+            return result.Data;
+        }, cancellationToken).ConfigureAwait(false);
+
         var defaultFolder = galleryResponse.Data.DefaultFavoriteList.ToVideoFavoriteFolderDetail();
-        var mineCreateFav = galleryResponse.Data.FavoriteFolderList.FirstOrDefault(ff => ff.Id == 1);
+        var favoriteFolders = galleryResponse.Data.FavoriteFolderList ?? [];
+        var mineCreateFav = favoriteFolders.FirstOrDefault(ff => ff.Id == 1);
 
         if (mineCreateFav is not null)
         {
-            mineCreateFav.MediaList.List = defaultFolderResponse.Data.List.Where(fm => fm.Title != "默认收藏夹").ToList();
+            mineCreateFav.MediaList ??= new();
+            mineCreateFav.MediaList.List = defaultFolderResponse.Data?.List?.Where(fm => fm.Title != "默认收藏夹").ToList();
         }
 
-        if (folderResponseObj.Data?.Count > 0)
+        var myCollectFav = favoriteFolders.FirstOrDefault(f => f.Id == 2);
+        if (myCollectFav is not null)
         {
-            var myCollectFav = galleryResponse.Data.FavoriteFolderList.FirstOrDefault(f => f.Id == 2);
-            myCollectFav.MediaList.List = folderResponseObj.Data.List;
+            myCollectFav.MediaList = new() { List = collectedFolders, Count = collectedFolders.Count };
         }
 
-        var favoriteSets = galleryResponse.Data.FavoriteFolderList?
-            .Where(p => p.Id != 3)
-            .Select(p => p.ToVideoFavoriteFolderGroup());
-        return (favoriteSets.ToList().AsReadOnly(), defaultFolder);
+        var favoriteSets = favoriteFolders.Where(p => p.Id != 3).Select(p => p.ToVideoFavoriteFolderGroup()).ToList();
+        if (myCollectFav is null && collectedFolders.Count > 0)
+        {
+            favoriteSets.Add(new("2", string.Empty, false, collectedFolders.Select(p => p.ToVideoFavoriteFolder()).ToList(), collectedFolders.Count));
+        }
+
+        return (favoriteSets.AsReadOnly(), defaultFolder);
     }
 
     public async Task<(IReadOnlyList<ArticleInformation>, int)> GetFavoritesArticlesAsync(int pageNumber, CancellationToken cancellationToken)

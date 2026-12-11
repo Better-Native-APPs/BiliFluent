@@ -17,7 +17,7 @@ internal static class ArticleAdapter
             return default;
         }
 
-        var title = article.Title.Replace("<em class=\"keyword\">", string.Empty).Replace("</em>", string.Empty);
+        var title = SearchResultText.Decode(article.Title);
         var identifier = new ArticleIdentifier(article.Id.ToString(), title, article.Desc, article.ImageUrls.FirstOrDefault()?.ToArticleCover());
         var user = UserAdapterBase.CreateUserProfile(article.Mid, article.Name, default, 0d);
         var communityInfo = new ArticleCommunityInformation(article.Id.ToString(), article.View, article.Like, article.Reply);

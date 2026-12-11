@@ -17,7 +17,7 @@ internal static class PgcAdapter
             return default;
         }
 
-        var title = bangumi.Title.Replace("<em class=\"keyword\">", string.Empty).Replace("</em>", string.Empty);
+        var title = SearchResultText.Decode(bangumi.Title);
         var identifier = new MediaIdentifier(bangumi.SeasonId.ToString(), title, bangumi.Cover.ToPgcCover());
         var info = new SeasonInformation(identifier, isTracking: bangumi.IsAtten == 1);
         info.AddExtensionIfNotNull(SeasonExtensionDataId.Subtitle, bangumi.Label);

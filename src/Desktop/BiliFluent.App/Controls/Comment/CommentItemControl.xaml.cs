@@ -2,6 +2,7 @@
 
 using BiliCopilot.UI.SponsorBlock.Content;
 using BiliCopilot.UI.ViewModels.Items;
+using Richasy.BiliKernel.Models;
 using Richasy.WinUIKernel.Share.Base;
 using System.Windows.Input;
 
@@ -34,7 +35,11 @@ public sealed partial class CommentItemControl : CommentItemControlBase
     /// Initializes a new instance of the <see cref="CommentItemControl"/> class.
     /// </summary>
     public CommentItemControl()
-        => InitializeComponent();
+    {
+        InitializeComponent();
+        Loaded += (_, _) => UpdateTimestampSupport(ViewModel);
+        Unloaded += (_, _) => DismissItemFlyouts();
+    }
 
     /// <summary>
     /// 显示更多命令.
@@ -61,6 +66,26 @@ public sealed partial class CommentItemControl : CommentItemControlBase
     {
         get => (ContentSurface)GetValue(SponsorSurfaceProperty);
         set => SetValue(SponsorSurfaceProperty, value);
+    }
+
+    protected override void OnViewModelChanged(CommentItemViewModel? oldValue, CommentItemViewModel? newValue)
+    {
+        DismissItemFlyouts();
+        UpdateTimestampSupport(newValue);
+    }
+
+    private void UpdateTimestampSupport(CommentItemViewModel? model)
+    {
+        if (ReplyContentBlock is not null)
+        {
+            ReplyContentBlock.EnableTimestamps = model?.Data.CommentType == CommentTargetType.Video;
+        }
+    }
+
+    private void DismissItemFlyouts()
+    {
+        VoteEntry?.Flyout?.Hide();
+        ReplyContentBlock?.DismissOverflow();
     }
 
     // Fetch the poll each time it is opened, so the counts and the user's own vote are current.

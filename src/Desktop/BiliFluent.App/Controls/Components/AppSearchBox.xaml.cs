@@ -28,15 +28,6 @@ public sealed partial class AppSearchBox : AppSearchBoxBase
         }
     }
 
-    private void OnBoxGettingFocus(UIElement sender, Microsoft.UI.Xaml.Input.GettingFocusEventArgs args)
-    {
-        if (!Box.IsSuggestionListOpen)
-        {
-            ViewModel.Keyword = " ";
-            ViewModel.Keyword = string.Empty;
-        }
-    }
-
     private void OnHotSearchFlyoutOpened(object sender, object e)
         => ViewModel.LoadHotSearchCommand.Execute(default);
 
@@ -55,6 +46,8 @@ public sealed partial class AppSearchBox : AppSearchBoxBase
 
     private void OnQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
+        ViewModel.TryCancelSuggestCommand.Execute(default);
+
         if (args.ChosenSuggestion is SearchSuggestItemViewModel item)
         {
             ViewModel.SearchCommand.Execute(item);
@@ -65,8 +58,7 @@ public sealed partial class AppSearchBox : AppSearchBoxBase
             ViewModel.SearchCommand.Execute(vm);
         }
 
-        ViewModel.TryCancelSuggestCommand.Execute(default);
-        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ViewModel.Suggestion.Clear);
+        sender.IsSuggestionListOpen = false;
     }
 }
 

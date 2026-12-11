@@ -74,6 +74,18 @@ public sealed partial class SponsorContentCardState : ObservableObject
     /// <summary>当前唯一可以写入效果的投影（后加载的卡片控件接管）.</summary>
     internal object? Owner { get; set; }
 
+    // A second view (e.g. a reply panel's root comment) may temporarily own this same item.
+    internal event Action? ProjectionReleased;
+
+    internal void ReleaseProjection(object projection)
+    {
+        if (ReferenceEquals(Owner, projection))
+        {
+            Owner = null;
+            ProjectionReleased?.Invoke();
+        }
+    }
+
     /// <summary>写入当前效果时的设置版本；与当前设置不同的效果在接管/设置变更时先清除.</summary>
     internal long? AppliedConfiguration { get; private set; }
 
