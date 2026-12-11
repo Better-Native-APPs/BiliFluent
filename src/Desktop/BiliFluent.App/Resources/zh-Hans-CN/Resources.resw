@@ -2670,4 +2670,7 @@
   <data name="FavoriteFoldersLoadFailed" xml:space="preserve">
     <value>无法加载视频收藏夹。</value>
   </data>
+  <data name="TextLinkTimestamp" xml:space="preserve">
+    <value>跳转到此时间点</value>
+  </data>
 </root>

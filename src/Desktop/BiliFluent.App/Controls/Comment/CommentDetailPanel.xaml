@@ -81,6 +81,7 @@
             <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
         </StackPanel>
         <local:CommentTextBox
+            x:Name="Composer"
             Grid.Row="1"
             Margin="16,0"
             IsEnabled="{x:Bind ViewModel.IsReplying, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"

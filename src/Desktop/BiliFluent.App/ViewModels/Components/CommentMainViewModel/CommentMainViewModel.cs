@@ -188,7 +188,11 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
 
     [RelayCommand]
     private void BackToMain()
-        => SelectedItem = default;
+    {
+        SelectedItem?.ResetReplyTargetCommand.Execute(default);
+        SelectedItem = null;
+        ResetReplyTarget();
+    }
 
     [RelayCommand]
     private async Task SendReplyAsync(string content)
@@ -253,7 +257,15 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
     }
 
     private void ShowMore(CommentDetailViewModel vm)
-        => SelectedItem = vm;
+    {
+        if (!ReferenceEquals(SelectedItem, vm))
+        {
+            SelectedItem?.ResetReplyTargetCommand.Execute(default);
+            vm.ResetReplyTargetCommand.Execute(default);
+            ResetReplyTarget();
+            SelectedItem = vm;
+        }
+    }
 
     private void Clear()
     {

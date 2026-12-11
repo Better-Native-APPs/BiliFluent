@@ -55,6 +55,7 @@
             IsTextTrimmedChanged="OnTextTrimChanged"
             LineHeight="24"
             MaxLines="{x:Bind MaxLines, Mode=OneWay}"
+            SizeChanged="OnRichBlockSizeChanged"
             TextTrimming="CharacterEllipsis"
             TextWrapping="Wrap" />
 
@@ -89,10 +90,13 @@
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
             <ItemsRepeater.Layout>
-                <ColumnMajorUniformToLargestGridLayout
-                    ColumnSpacing="4"
-                    MaxColumns="3"
-                    RowSpacing="4" />
+                <UniformGridLayout
+                    MaximumRowsOrColumns="3"
+                    MinColumnSpacing="4"
+                    MinItemHeight="120"
+                    MinItemWidth="120"
+                    MinRowSpacing="4"
+                    Orientation="Horizontal" />
             </ItemsRepeater.Layout>
         </ItemsRepeater>
 
@@ -106,12 +110,17 @@
             <ic:SymbolIcon FontSize="12" Symbol="MoreHorizontal" />
             <Button.Flyout>
                 <Flyout Opened="OnOverflowFlyoutOpened" ShouldConstrainToRootBounds="False">
-                    <RichTextBlock
-                        x:Name="FlyoutRichBlock"
+                    <ScrollViewer
+                        x:Name="OverflowScrollViewer"
                         MaxWidth="360"
-                        IsTextSelectionEnabled="True"
-                        LineHeight="24"
-                        TextWrapping="Wrap" />
+                        MaxHeight="480"
+                        VerticalScrollBarVisibility="Auto">
+                        <RichTextBlock
+                            x:Name="FlyoutRichBlock"
+                            IsTextSelectionEnabled="True"
+                            LineHeight="24"
+                            TextWrapping="Wrap" />
+                    </ScrollViewer>
                 </Flyout>
             </Button.Flyout>
         </Button>

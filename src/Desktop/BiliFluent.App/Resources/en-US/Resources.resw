@@ -1068,4 +1068,7 @@
   <data name="FavoriteFoldersLoadFailed" xml:space="preserve">
     <value>Couldn't load video favorites.</value>
   </data>
+  <data name="TextLinkTimestamp" xml:space="preserve">
+    <value>Seek to this timestamp</value>
+  </data>
 </root>

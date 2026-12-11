@@ -32,10 +32,13 @@
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
             <ItemsRepeater.Layout>
-                <ColumnMajorUniformToLargestGridLayout
-                    ColumnSpacing="4"
-                    MaxColumns="3"
-                    RowSpacing="4" />
+                <UniformGridLayout
+                    MaximumRowsOrColumns="3"
+                    MinColumnSpacing="4"
+                    MinItemHeight="120"
+                    MinItemWidth="120"
+                    MinRowSpacing="4"
+                    Orientation="Horizontal" />
             </ItemsRepeater.Layout>
         </ItemsRepeater>
     </Grid>

@@ -79,13 +79,9 @@ internal sealed class SponsorContentItemProjection
         if (_state is { } state)
         {
             state.RevealChanged -= OnRevealChanged;
-            if (ReferenceEquals(state.Owner, this))
-            {
-                state.Owner = null;
-            }
+            _state = null;
+            state.ReleaseProjection(this);
         }
-
-        _state = null;
     }
 
     private void OnRevealChanged(SponsorContentCardState state)

@@ -44,8 +44,9 @@ internal static partial class TextLinkParser
     /// Cuts <paramref name="text"/> into pieces. With <paramref name="links"/> null the text has no link
     /// information at all and only emotes are picked out; otherwise mentions, topics, the links the
     /// server describes and plain http(s) addresses become links, as far as they lead somewhere.
+    /// Timestamps are parsed only when the caller is rendering text for a video.
     /// </summary>
-    public static IReadOnlyList<TextSegment> Parse(string? text, IReadOnlyDictionary<string, BiliImage>? emotes, IReadOnlyList<TextLink>? links)
+    public static IReadOnlyList<TextSegment> Parse(string? text, IReadOnlyDictionary<string, BiliImage>? emotes, IReadOnlyList<TextLink>? links, bool enableTimestamps = false)
     {
         text ??= string.Empty;
         var found = new List<Found>();
@@ -66,6 +67,33 @@ internal static partial class TextLinkParser
                 {
                     found.Add(new(index, link.Text.Length, 0, segment));
                 }
+            }
+        }
+
+        if (enableTimestamps)
+        {
+            var addresses = TimestampAddressRegex().Matches(text);
+            var addressIndex = 0;
+            foreach (Match match in TimestampRegex().Matches(text))
+            {
+                while (addressIndex < addresses.Count && addresses[addressIndex].Index + addresses[addressIndex].Length <= match.Index)
+                {
+                    addressIndex++;
+                }
+
+                if (addressIndex < addresses.Count && addresses[addressIndex].Index < match.Index + match.Length)
+                {
+                    continue;
+                }
+
+                var seconds = 0;
+                foreach (var part in match.Value.Split(':'))
+                {
+                    seconds = (seconds * 60) + int.Parse(part, CultureInfo.InvariantCulture);
+                }
+
+                var destination = new TextLinkDestination(TextLinkDestinationKind.Timestamp, null) { StartPosition = seconds };
+                found.Add(new(match.Index, match.Length, 4, new(TextSegmentKind.Link, match.Value, null, destination)));
             }
         }
 
@@ -227,6 +255,14 @@ internal static partial class TextLinkParser
     // Bare Bilibili identifiers such as BV1FZc1eREGN, av170001, or cv12345 typed in descriptions or comments.
     [GeneratedRegex(@"(?<![A-Za-z0-9_/])(?:BV1[0-9A-Za-z]{9}|(?:av|cv)\d{1,12})(?![A-Za-z0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex BiliIdRegex();
+
+    // Exclude parts of dates/versions, larger digit groups and any partial match of a bad time.
+    [GeneratedRegex(@"(?<![A-Za-z0-9.:/])(?:[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]|[0-5]?[0-9]:[0-5][0-9])(?![A-Za-z0-9:/]|\.[0-9])")]
+    private static partial Regex TimestampRegex();
+
+    // Do not seek through paths or query strings, even in URLs that this control cannot open.
+    [GeneratedRegex(@"(?:(?:[A-Za-z][A-Za-z0-9+.-]*:)?//|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}/)[A-Za-z0-9\-._~:/?#@!$&'()*+,;=%\[\]]+")]
+    private static partial Regex TimestampAddressRegex();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhitespaceRegex();

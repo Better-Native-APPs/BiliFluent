@@ -3,7 +3,6 @@
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Microsoft.UI.Dispatching;
 using Richasy.BiliKernel.Bili.Comment;
 using Richasy.WinUIKernel.Share.ViewModels;
 
@@ -36,23 +35,29 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         LoadItemsCommand.Execute(default);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task LoadItemsAsync()
     {
-        if (IsLoading || _preventLoadMore || IsEmpty)
+        if (IsLoading || _preventLoadMore)
         {
             return;
         }
 
+        var generation = _loadGeneration;
         try
         {
             IsLoading = true;
             var targetId = Data.Data.CommentId;
             var targetType = Data.Data.CommentType;
             var view = await _service.GetDetailCommentsAsync(targetId, targetType, Richasy.BiliKernel.Models.CommentSortType.Time, Data.Data.Id, _offset);
+            if (generation != _loadGeneration)
+            {
+                return;
+            }
+
             _offset = view.NextOffset;
-            _preventLoadMore = view.NextOffset == 0 || view.Comments is null;
-            foreach (var item in view.Comments)
+            _preventLoadMore = view.IsEnd;
+            foreach (var item in view.Comments ?? [])
             {
                 if (Comments.Any(p => p.Data.Equals(item)))
                 {
@@ -66,26 +71,39 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "加载评论详情时出错");
-            _preventLoadMore = true;
+            if (generation == _loadGeneration)
+            {
+                _logger.LogError(ex, "加载评论详情时出错");
+            }
         }
         finally
         {
-            IsEmpty = Comments.Count == 0;
-            IsLoading = false;
+            if (generation == _loadGeneration)
+            {
+                IsEmpty = Comments.Count == 0;
+                IsLoading = false;
+            }
         }
     }
 
     [RelayCommand]
-    private void Refresh()
+    private async Task RefreshAsync()
     {
-        Clear();
-        this.Get<DispatcherQueue>().TryEnqueue(DispatcherQueuePriority.Low, async () => await LoadItemsAsync());
+        // If an empty page was not the last, try its next offset rather than restarting at page one.
+        if (!IsEmpty || _preventLoadMore)
+        {
+            Clear();
+        }
+
+        await LoadItemsAsync();
     }
 
     [RelayCommand]
     private void Clear()
     {
+        _loadGeneration++;
+        IsLoading = false;
+        IsReplying = false;
         Comments.Clear();
         _offset = 0;
         _preventLoadMore = false;
@@ -109,6 +127,7 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         }
 
         IsReplying = true;
+        var generation = _loadGeneration;
         content = content.Trim();
         var targetId = Data.Data.CommentId;
         var rootId = _replyItem is null ? Data.Data.Id : _replyItem.Data.RootId;
@@ -117,7 +136,11 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         {
             await _service.SendTextCommentAsync(content, targetId, Data.Data.CommentType, rootId, replyCommentId);
             await Task.Delay(500);
-            Refresh();
+            if (generation == _loadGeneration)
+            {
+                Clear();
+                await LoadItemsAsync();
+            }
         }
         catch (Exception ex)
         {
@@ -125,7 +148,10 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
         }
         finally
         {
-            IsReplying = false;
+            if (generation == _loadGeneration)
+            {
+                IsReplying = false;
+            }
         }
     }
 

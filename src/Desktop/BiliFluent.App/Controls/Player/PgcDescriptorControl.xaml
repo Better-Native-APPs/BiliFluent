@@ -30,9 +30,9 @@
             CornerRadius="{StaticResource ControlCornerRadius}"
             Visibility="{x:Bind ViewModel.Description, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
             <TextBlock
+                x:Name="DescriptionBlock"
                 IsTextSelectionEnabled="True"
                 LineHeight="28"
-                Text="{x:Bind ViewModel.Description, Mode=OneWay}"
                 TextWrapping="Wrap" />
         </Grid>
     </StackPanel>

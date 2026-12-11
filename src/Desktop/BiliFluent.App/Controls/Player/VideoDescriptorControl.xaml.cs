@@ -129,7 +129,7 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
             return;
         }
 
-        var segments = TextLinkParser.Parse(description, null, Array.Empty<TextLink>());
+        var segments = TextLinkParser.Parse(description, null, Array.Empty<TextLink>(), enableTimestamps: true);
         foreach (var segment in segments)
         {
             if (segment.Kind == TextSegmentKind.Link && segment.Destination is { } destination)
@@ -137,7 +137,7 @@ public sealed partial class VideoDescriptorControl : VideoPlayerControlBase
                 var displayText = TextLinkParser.GetDisplayText(segment);
                 var link = new Hyperlink();
                 link.Inlines.Add(new Run { Text = displayText });
-                link.Click += (_, _) => _ = TextLinkNavigator.OpenAsync(destination, displayText, link, () => IsLoaded);
+                link.Click += (_, _) => _ = TextLinkNavigator.OpenAsync(destination, displayText, link, () => IsLoaded, source: this);
                 DescriptionTextBlock.Inlines.Add(link);
             }
             else if (segment.Text.Length > 0)

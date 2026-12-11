@@ -1,10 +1,12 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
+using BiliCopilot.UI.Controls.Core;
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Pages.Overlay;
 using BiliCopilot.UI.ViewModels.Core;
 using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml.Media;
 using Richasy.BiliKernel.Models.Article;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Models.User;
@@ -32,7 +34,7 @@ internal static class TextLinkNavigator
     /// <paramref name="waitForPlayback"/> leaves the existing command behavior unchanged when null;
     /// false observes playback failures without holding up later protocol activations.
     /// </summary>
-    public static async Task OpenAsync(TextLinkDestination destination, string? name = null, object? origin = null, Func<bool>? isStillShown = null, bool? waitForPlayback = null)
+    public static async Task OpenAsync(TextLinkDestination destination, string? name = null, object? origin = null, Func<bool>? isStillShown = null, bool? waitForPlayback = null, FrameworkElement? source = null)
     {
         var services = GlobalDependencies.Services;
         try
@@ -86,6 +88,14 @@ internal static class TextLinkNavigator
                 case TextLinkDestinationKind.Article:
                     services.GetRequiredService<NavigationViewModel>().NavigateToOver(typeof(ArticleReaderPage), new ArticleIdentifier(id, name, default, default));
                     break;
+                case TextLinkDestinationKind.Timestamp:
+                    if (destination.StartPosition is { } seconds && GetPlayer(source) is { CanSeek: true } player
+                        && player.Player is { Duration: > 0 } playback && seconds >= 0 && seconds <= playback.Duration)
+                    {
+                        await player.ChangePositionAsync(seconds);
+                    }
+
+                    break;
                 default:
                     // Only http(s) addresses get here (see TextLinkResolver); the system picks the browser.
                     if (destination.WebUri is not { } uri || !await Launcher.LaunchUriAsync(uri).AsTask())
@@ -103,6 +113,19 @@ internal static class TextLinkNavigator
                 .LogError("Failed to open a text link ({Kind}, {ErrorType})", destination.Kind, ex.GetType().Name);
             ShowFailure();
         }
+    }
+
+    private static PlayerViewModel? GetPlayer(FrameworkElement? source)
+    {
+        for (DependencyObject? element = source; element is not null; element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is PlayerControlBase { ViewModel: { } player })
+            {
+                return player;
+            }
+        }
+
+        return null;
     }
 
     private static Task OpenPlaybackAsync(MediaSnapshot snapshot, bool? waitForPlayback)
