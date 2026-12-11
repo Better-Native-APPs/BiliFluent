@@ -180,6 +180,7 @@ public sealed partial class VideoConnectorViewModel
         LikeCount = 0;
         CoinCount = 0;
         FavoriteCount = 0;
+        OnlineCountText = default;
         IsLiked = false;
         IsCoined = false;
         IsFavorited = false;

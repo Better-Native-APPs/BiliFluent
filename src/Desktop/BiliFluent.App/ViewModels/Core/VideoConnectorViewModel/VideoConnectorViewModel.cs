@@ -8,9 +8,11 @@ using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Richasy.BiliKernel.Bili.Media;
+using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.MpvKernel.Player;
 using Richasy.WinUIKernel.Share.ViewModels;
+using System.Globalization;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
@@ -94,6 +96,7 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
         if (next is VideoPart part)
         {
             _snapshot.PreferPart = part;
+            _snapshot.StartPosition = 0;
             await Parent.InitializeAsync(_snapshot);
             return;
         }
@@ -129,6 +132,42 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
             await Parent.InitializeAsync(new MediaSnapshot(video, IsPrivatePlay) { Playlist = _snapshot.Playlist, Type = BiliMediaType.Video });
         }
 
+    }
+
+    internal async Task<bool> PlayNextInLoopAsync()
+    {
+        if (IsLoading || Parent.IsConnecting || !IsRequestCurrent(_requestGeneration, _initializationCancellation))
+            return false;
+
+        var parts = PartSection?.Parts;
+        var partIndex = parts?.IndexOf(_part) ?? -1;
+        if (partIndex >= 0 && partIndex + 1 < parts!.Count)
+        {
+            _snapshot.PreferPart = parts[partIndex + 1];
+            _snapshot.StartPosition = 0;
+            await Parent.InitializeAsync(_snapshot);
+            return true;
+        }
+
+        var playlist = _snapshot.Playlist;
+        var playlistIndex = playlist?.FindIndex(item => item.Video?.Identifier.Id == AvId) ?? -1;
+        var seasonItems = SeasonSection?.Items;
+        var seasonIndex = seasonItems?.FindIndex(item => item.IsSelected) ?? -1;
+        var next = playlistIndex >= 0 && playlist!.Count > 1 ? playlist[(playlistIndex + 1) % playlist.Count].Video
+            : seasonIndex >= 0 && seasonItems!.Count > 1 ? seasonItems[(seasonIndex + 1) % seasonItems.Count].Data
+            : null;
+        if (next is not null)
+        {
+            var launch = new MediaSnapshot(next, IsPrivatePlay) { Playlist = playlist, PreferPartNumber = 1, StartPosition = 0 };
+            await Parent.InitializeAsync(launch);
+            return true;
+        }
+
+        if (parts is not { Count: > 1 }) return false;
+        _snapshot.PreferPart = parts[0];
+        _snapshot.StartPosition = 0;
+        await Parent.InitializeAsync(_snapshot);
+        return true;
     }
 
     [RelayCommand]
@@ -173,6 +212,10 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
             _comments?.Initialize(_view.Information.Identifier.Id, Richasy.BiliKernel.Models.CommentTargetType.Video, Richasy.BiliKernel.Models.CommentSortType.Hot, cancellationToken);
             ThrowIfRequestInvalid(generation, cancellationToken);
             InitializeSections();
+            if (_part is { } part)
+            {
+                _ = UpdateOnlineCountAsync(service, view.Information.Identifier.Id, part.Identifier.Id, generation, cancellationToken);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -183,6 +226,23 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
             ThrowIfRequestInvalid(generation, cancellationToken);
             this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "获取视频信息失败");
             throw;
+        }
+    }
+
+    private async Task UpdateOnlineCountAsync(IPlayerService service, string aid, string cid, long generation, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var viewer = await service.GetOnlineViewerAsync(aid, cid, cancellationToken);
+            if (viewer.Count > 0 && IsRequestCurrent(generation, cancellationToken))
+            {
+                OnlineCountText = string.Format(CultureInfo.CurrentCulture,
+                    ResourceToolkit.GetLocalizedString(StringNames.OnlineViewerCountTemplate), AppToolkit.FormatCount(viewer.Count));
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Online viewer count unavailable ({ex.GetType().Name}).");
         }
     }
 
@@ -205,11 +265,18 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
 
         if (part == null)
         {
-            var historyPartId = _view.Progress?.Cid;
+            var historyPartId = _view.Progress is { Status: not PlayerProgressStatus.NotStarted } progress ? progress.Cid : null;
             var autoLoadHistory = SettingsToolkit.ReadLocalSetting(SettingNames.AutoLoadHistory, true);
-            if (!string.IsNullOrEmpty(historyPartId) && autoLoadHistory)
+            if (!string.IsNullOrEmpty(historyPartId) && (autoLoadHistory || _snapshot.IsHistoryStartPosition))
             {
                 part = _view.Parts.FirstOrDefault(p => p.Identifier.Id == historyPartId);
+            }
+
+            if (part is null && _snapshot.IsHistoryStartPosition
+                && _snapshot.Video.GetExtensionIfNotNull<long>(VideoExtensionDataId.Cid) is > 0 and var cardCid)
+            {
+                var cid = cardCid.ToString(CultureInfo.InvariantCulture);
+                part = _view.Parts.FirstOrDefault(p => p.Identifier.Id == cid);
             }
         }
 

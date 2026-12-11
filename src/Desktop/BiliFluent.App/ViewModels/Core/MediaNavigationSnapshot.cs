@@ -42,7 +42,10 @@ internal static class MediaNavigationSnapshot
         target.PreferPart = source.PreferPart;
         target.PreferPartNumber = source.PreferPartNumber;
         target.Playlist = source.Playlist is { } playlist ? [.. playlist] : null;
-        target.StartPosition = source.Type == BiliMediaType.Live ? null : source.StartPosition;
+        if (source.IsHistoryStartPosition)
+            target.SetHistoryStartPosition(source.StartPosition);
+        else
+            target.StartPosition = source.Type == BiliMediaType.Live ? null : source.StartPosition;
     }
 
     internal static void SetPosition(MediaSnapshot snapshot, double? position)

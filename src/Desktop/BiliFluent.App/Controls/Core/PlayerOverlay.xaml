@@ -886,6 +886,28 @@
                                             Click="OnSubtitleSettingItemClick"
                                             IsEnabled="{x:Bind ViewModel.Player.IsPlaybackInitialized, Mode=OneWay}"
                                             Text="{ext:Locale Name=SubtitleSetting}" />
+                                        <MenuFlyoutSubItem
+                                            Text="{ext:Locale Name=PlaybackLoop}"
+                                            Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanNavigatePlaylist, ViewModel.HasAdmittedMedia), Mode=OneWay}">
+                                            <RadioMenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
+                                                CommandParameter="None"
+                                                GroupName="IndependentPlaybackLoop"
+                                                IsChecked="{x:Bind ViewModel.IsPlaybackLoopOff, Mode=OneWay}"
+                                                Text="{ext:Locale Name=NoLoop}" />
+                                            <RadioMenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
+                                                CommandParameter="Single"
+                                                GroupName="IndependentPlaybackLoop"
+                                                IsChecked="{x:Bind ViewModel.IsSinglePlaybackLoop, Mode=OneWay}"
+                                                Text="{ext:Locale Name=SingleLoop}" />
+                                            <RadioMenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
+                                                CommandParameter="List"
+                                                GroupName="IndependentPlaybackLoop"
+                                                IsChecked="{x:Bind ViewModel.IsListPlaybackLoop, Mode=OneWay}"
+                                                Text="{ext:Locale Name=ListLoop}" />
+                                        </MenuFlyoutSubItem>
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
@@ -1037,6 +1059,28 @@
                                             Click="OnSubtitleSettingItemClick"
                                             IsEnabled="{x:Bind ViewModel.Player.IsPlaybackInitialized, Mode=OneWay}"
                                             Text="{ext:Locale Name=SubtitleSetting}" />
+                                        <MenuFlyoutSubItem
+                                            Text="{ext:Locale Name=PlaybackLoop}"
+                                            Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanNavigatePlaylist, ViewModel.HasAdmittedMedia), Mode=OneWay}">
+                                            <RadioMenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
+                                                CommandParameter="None"
+                                                GroupName="EmbeddedPlaybackLoop"
+                                                IsChecked="{x:Bind ViewModel.IsPlaybackLoopOff, Mode=OneWay}"
+                                                Text="{ext:Locale Name=NoLoop}" />
+                                            <RadioMenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
+                                                CommandParameter="Single"
+                                                GroupName="EmbeddedPlaybackLoop"
+                                                IsChecked="{x:Bind ViewModel.IsSinglePlaybackLoop, Mode=OneWay}"
+                                                Text="{ext:Locale Name=SingleLoop}" />
+                                            <RadioMenuFlyoutItem
+                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
+                                                CommandParameter="List"
+                                                GroupName="EmbeddedPlaybackLoop"
+                                                IsChecked="{x:Bind ViewModel.IsListPlaybackLoop, Mode=OneWay}"
+                                                Text="{ext:Locale Name=ListLoop}" />
+                                        </MenuFlyoutSubItem>
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>

@@ -40,6 +40,7 @@ internal sealed class VideoPageVideo
     public bool is_upower_exclusive { get; set; }
     public bool is_upower_play { get; set; }
     public bool is_upower_preview { get; set; }
+    public int ugc_pay { get; set; }
     public int enable_vt { get; set; }
     public string vt_display { get; set; }
     public bool no_cache { get; set; }
@@ -53,6 +54,7 @@ internal sealed class VideoPageVideo
     internal sealed class Rights
     {
         public int is_stein_gate { get; set; }
+        public int ugc_pay { get; set; }
     }
 }
 

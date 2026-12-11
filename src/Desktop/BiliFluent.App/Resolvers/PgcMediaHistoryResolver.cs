@@ -30,13 +30,8 @@ internal sealed partial class PgcMediaHistoryResolver(IPlayerService playerServi
             throw new InvalidOperationException("视频信息未初始化.");
         }
 
-        var progress = _view.Progress?.Progress ?? 0d;
-        if (_view.Progress?.Cid != _episode.Identifier.Id)
-        {
-            return Task.FromResult(0d);
-        }
-
-        return Task.FromResult(progress >= _episode.Duration - 5 ? 0d : progress);
+        var progress = _snapshot.StartPosition ?? (_view.Progress?.Cid == _episode.Identifier.Id ? _view.Progress.Progress : 0d);
+        return Task.FromResult(!double.IsFinite(progress) || progress <= 0 || progress >= _episode.Duration - 5 ? 0d : progress);
     }
 
     public async Task SaveHistoryAsync(double position, double duration, MpvPlayerState state, bool isExiting = false)

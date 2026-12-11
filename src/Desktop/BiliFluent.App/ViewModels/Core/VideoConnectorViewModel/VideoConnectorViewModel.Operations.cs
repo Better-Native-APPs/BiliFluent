@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Richasy.BiliKernel.Bili.Media;
 using Richasy.BiliKernel.Bili.User;
+using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Models.User;
 using Richasy.WinUIKernel.Share.Base;
 using Windows.ApplicationModel.DataTransfer;
@@ -142,7 +143,7 @@ public sealed partial class VideoConnectorViewModel
                 return;
             }
 
-            IsLiked = state;
+            UpdateLikeState(state);
         }
         catch (Exception ex)
         {
@@ -155,23 +156,24 @@ public sealed partial class VideoConnectorViewModel
     {
         var generation = _requestGeneration;
         var cancellationToken = _initializationCancellation;
-        if (!IsRequestCurrent(generation, cancellationToken))
+        if (!IsRequestCurrent(generation, cancellationToken) || count <= 0)
         {
             return;
         }
 
         try
         {
-            await this.Get<IPlayerService>().CoinVideoAsync(_view.Information.Identifier.Id, count, IsCoinAlsoLike, cancellationToken);
+            var alsoLike = IsCoinAlsoLike;
+            await this.Get<IPlayerService>().CoinVideoAsync(_view.Information.Identifier.Id, count, alsoLike, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
             }
 
-            IsCoined = true;
-            if (IsCoinAlsoLike && !IsLiked)
+            UpdateCoinState(count);
+            if (alsoLike)
             {
-                IsLiked = true;
+                UpdateLikeState(true);
             }
         }
         catch (Exception ex)
@@ -198,9 +200,9 @@ public sealed partial class VideoConnectorViewModel
                 return;
             }
 
-            IsLiked = true;
-            IsCoined = true;
-            IsFavorited = true;
+            UpdateLikeState(true);
+            UpdateCoinState(_view.Information.GetExtensionIfNotNull<bool>(VideoExtensionDataId.IsOriginal) ? 2 : 1);
+            UpdateFavoriteState(true);
         }
         catch (Exception ex)
         {
@@ -257,7 +259,7 @@ public sealed partial class VideoConnectorViewModel
                 return;
             }
 
-            IsFavorited = selectedFolders.Count != 0;
+            UpdateFavoriteState(selectedFolders.Count != 0);
             FavoriteFolders = default;
         }
         catch (Exception ex)
@@ -265,6 +267,27 @@ public sealed partial class VideoConnectorViewModel
             this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试收藏视频时失败.");
         }
     }
+
+    private void UpdateLikeState(bool value)
+    {
+        LikeCount = AdjustCommunityCount(LikeCount, IsLiked, value);
+        IsLiked = value;
+    }
+
+    private void UpdateCoinState(int count)
+    {
+        CoinCount = AdjustCommunityCount(CoinCount, IsCoined, true, count);
+        IsCoined = true;
+    }
+
+    private void UpdateFavoriteState(bool value)
+    {
+        FavoriteCount = AdjustCommunityCount(FavoriteCount, IsFavorited, value);
+        IsFavorited = value;
+    }
+
+    internal static double AdjustCommunityCount(double count, bool previous, bool current, int amount = 1)
+        => Math.Max(0, count + (previous == current ? 0 : current ? amount : -amount));
 
     [RelayCommand]
     private void CopyVideoUrl()

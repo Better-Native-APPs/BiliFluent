@@ -91,6 +91,7 @@ public sealed partial class PgcConnectorViewModel : ViewModelBase, IPlayerConnec
         }
 
         _snapshot.Episode = next;
+        _snapshot.StartPosition = null;
         await Parent.InitializeAsync(_snapshot);
     }
 
@@ -108,7 +109,23 @@ public sealed partial class PgcConnectorViewModel : ViewModelBase, IPlayerConnec
         }
 
         _snapshot.Episode = prev;
+        _snapshot.StartPosition = null;
         await Parent.InitializeAsync(_snapshot);
+    }
+
+    internal async Task<bool> PlayNextInLoopAsync()
+    {
+        if (IsLoading || Parent.IsConnecting || !IsRequestCurrent(_requestGeneration, _initializationCancellation)
+            || _view.Episodes is not { Count: > 1 } episodes)
+            return false;
+
+        var next = FindNextEpisode() ?? episodes[0];
+        if (next.Identifier.Id == _episode.Identifier.Id) return false;
+
+        _snapshot.Episode = next;
+        _snapshot.StartPosition = 0;
+        await Parent.InitializeAsync(_snapshot);
+        return true;
     }
 
     [RelayCommand]

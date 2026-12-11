@@ -20,6 +20,8 @@ internal sealed partial class AppToolkit : SharedAppToolkit
     private const int VK_RCONTROL = 0xA3; // 右Ctrl键
     private const int VK_SHIFT = 0x10; // Shift键
     private const int VK_MENU = 0x12; // Alt键
+    private const int VK_LWIN = 0x5B;
+    private const int VK_RWIN = 0x5C;
 
     private static readonly Lazy<List<string>> _gpuNames = new(EnumerateGpuNames);
 
@@ -155,8 +157,11 @@ internal sealed partial class AppToolkit : SharedAppToolkit
     public static bool IsOnlyAltPressed()
         => !IsCtrlPressed() && !IsShiftPressed() && IsAltPressed();
 
+    public static bool IsWinPressed()
+        => (PInvoke.GetAsyncKeyState(VK_LWIN) & 0x8000) != 0 || (PInvoke.GetAsyncKeyState(VK_RWIN) & 0x8000) != 0;
+
     public static bool NotModifierKeyPressed()
-        => !IsCtrlPressed() && !IsShiftPressed() && !IsAltPressed();
+        => !IsCtrlPressed() && !IsShiftPressed() && !IsAltPressed() && !IsWinPressed();
 
     public static async Task<string> EnsureMpvConfigExistAsync()
     {
