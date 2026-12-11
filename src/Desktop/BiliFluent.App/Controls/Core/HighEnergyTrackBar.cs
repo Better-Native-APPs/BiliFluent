@@ -141,8 +141,11 @@ public sealed partial class HighEnergyTrackBar : Canvas
         {
             _geometryWidth = width;
             WaveLayer.Width = PlayedLayer.Width = width;
-            UnplayedArea.Data = PlayedArea.Data = BuildGeometry(width, fill: true);
-            UnplayedRidge.Data = PlayedRidge.Data = BuildGeometry(width, fill: false);
+            // WinUI 3 PathGeometry cannot be shared across two Path elements (throws 0x80070057).
+            UnplayedArea.Data = BuildGeometry(width, fill: true);
+            PlayedArea.Data = BuildGeometry(width, fill: true);
+            UnplayedRidge.Data = BuildGeometry(width, fill: false);
+            PlayedRidge.Data = BuildGeometry(width, fill: false);
         }
 
         UpdateClip(force: rebuild);
