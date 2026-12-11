@@ -205,13 +205,13 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Spacing="10">
-            <!--  Visible state variables capsule (hidden_vars where is_show == 1; native Fluent frosted pill)  -->
+            <!--  Visible state variables strip (hidden_vars where is_show == 1; shown only with choices/ending, native Fluent)  -->
             <Grid
                 x:Name="VariableHud"
                 MaxWidth="640"
                 HorizontalAlignment="Center"
                 IsHitTestVisible="False"
-                Translation="0,0,16"
+                Translation="0,0,12"
                 Visibility="Collapsed">
                 <Grid.Shadow>
                     <ThemeShadow x:Name="VariableHudShadow" />
@@ -220,25 +220,29 @@
                     <animations:OpacityAnimation
                         From="0.0"
                         To="1.0"
-                        Duration="0:0:0.18" />
+                        Duration="0:0:0.16" />
+                    <animations:TranslationAnimation
+                        From="0,6,0"
+                        To="0,0,0"
+                        Duration="0:0:0.16" />
                 </animations:Implicit.ShowAnimations>
 
                 <Border
-                    Background="#BD14141A"
-                    CornerRadius="16"
+                    Background="#8C18181E"
+                    CornerRadius="8"
                     IsHitTestVisible="False" />
                 <Border
                     Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
-                    BorderBrush="#2EFFFFFF"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1"
-                    CornerRadius="16"
+                    CornerRadius="8"
                     IsHitTestVisible="False" />
 
                 <community:WrapPanel
                     x:Name="VariableList"
-                    Padding="14,6"
+                    Padding="12,5"
                     HorizontalAlignment="Center"
-                    HorizontalSpacing="16"
+                    HorizontalSpacing="14"
                     IsHitTestVisible="False"
                     VerticalSpacing="4" />
             </Grid>
