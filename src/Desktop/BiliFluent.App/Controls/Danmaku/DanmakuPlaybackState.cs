@@ -44,4 +44,6 @@ internal sealed class DanmakuPlaybackState
     }
 
     internal void ResetPosition() => (_lastPosition, _forwardSamples) = (null, 0);
+
+    internal void ResetMedia() => ObserveNativePause(false);
 }

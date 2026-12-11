@@ -7,7 +7,6 @@ namespace Richasy.MpvKernel.Player;
 
 public sealed partial class MpvPlayer
 {
-    private bool _isAudioRecoveryResuming;
     private void OnStatusTimerElapsedAsync(object? sender, ElapsedEventArgs e)
     {
         RunPlayerCallbackAsync(() =>
@@ -45,11 +44,9 @@ public sealed partial class MpvPlayer
         {
             if (_isTlsError) return;
 
-            PostCounted(_ =>
-            {
-                IsLoading = false;
-                PlaybackState = MpvPlayerState.End;
-            });
+            var snapshot = Client.CaptureFileEndState();
+            PostCounted(_ => ApplyPlaybackState(snapshot.Result.Value, snapshot.StateSequence,
+                snapshot.AudioResumePresentationVersion, isFileEnd: true));
         }, "file-end");
     }
 
@@ -61,13 +58,8 @@ public sealed partial class MpvPlayer
         switch (e.Id)
         {
             case MpvClientEventId.StateChanged:
-                var recoveringAudio = Client.IsPausedAudioOutputRecoveryResuming;
-                PostCounted(_ =>
-                {
-                    if (e.AudioResumePresentationVersion is { } version && version != Client.AudioResumePresentationVersion) return;
-                    _isAudioRecoveryResuming = recoveringAudio;
-                    PlaybackState = (MpvPlayerState)e.Data!;
-                });
+                if (e.AudioResumePresentationVersion is { } version && e.Data is MpvPlayerState state)
+                    PostCounted(_ => ApplyPlaybackState(state, e.StateSequence, version));
                 break;
             case MpvClientEventId.VolumeChanged:
                 PostCounted(_ => Volume = (double)e.Data!);

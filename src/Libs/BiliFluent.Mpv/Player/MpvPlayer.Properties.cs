@@ -22,6 +22,8 @@ public sealed partial class MpvPlayer
 #pragma warning restore CA2213
     private long _statusRefreshTicks;
     private long _positionUpdateVersion;
+    private long _lastAppliedStateSequence;
+    private PlaybackPresentation _playbackPresentation;
 
     private MpvMediaSource? _cachedSource;
     private volatile bool _isDisposed;
@@ -55,14 +57,12 @@ public sealed partial class MpvPlayer
     /// <summary>
     /// 播放状态.
     /// </summary>
-    [ObservableProperty]
-    public partial MpvPlayerState PlaybackState { get; private set; }
+    public MpvPlayerState PlaybackState => _playbackPresentation.State;
 
     /// <summary>
     /// 是否正在播放.
     /// </summary>
-    [ObservableProperty]
-    public partial bool IsPlaying { get; private set; }
+    public bool IsPlaying => _playbackPresentation.IsPlaying;
 
     /// <summary>
     /// 是否正在初始加载媒体文件.
@@ -73,14 +73,12 @@ public sealed partial class MpvPlayer
     /// <summary>
     /// 是否正在缓冲.
     /// </summary>
-    [ObservableProperty]
-    public partial bool IsBuffering { get; private set; }
+    public bool IsBuffering => _playbackPresentation.IsBuffering;
 
     /// <summary>
     /// 媒体播放是否已经停止.
     /// </summary>
-    [ObservableProperty]
-    public partial bool IsStopped { get; private set; }
+    public bool IsStopped => _playbackPresentation.IsStopped;
 
     /// <summary>
     /// 播放音量.
@@ -135,4 +133,11 @@ public sealed partial class MpvPlayer
     /// </summary>
     [ObservableProperty]
     public partial long CacheSpeed { get; private set; }
+
+    private readonly record struct PlaybackPresentation(MpvPlayerState State, bool IsAudioRecoveryResuming)
+    {
+        public bool IsPlaying => State == MpvPlayerState.Playing || IsAudioRecoveryResuming;
+        public bool IsBuffering => State is MpvPlayerState.Buffering or MpvPlayerState.Seeking;
+        public bool IsStopped => State is MpvPlayerState.Idle or MpvPlayerState.End;
+    }
 }

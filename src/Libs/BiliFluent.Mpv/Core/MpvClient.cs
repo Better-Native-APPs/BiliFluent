@@ -31,10 +31,11 @@ public sealed partial class MpvClient : IAsyncDisposable
     /// <summary>
     /// Initialize a new instance of the <see cref="MpvClient"/> class.
     /// </summary>
-    internal MpvClient(MpvCoreHandle handle, ILogger? logger = null)
+    internal MpvClient(MpvCoreHandle handle, ILogger? logger = null, PlaybackStateFlagReader? readPlaybackStateFlag = null)
     {
         _handle = handle;
         _logger = logger ?? new NullLogger<MpvClient>();
+        _readPlaybackStateFlag = readPlaybackStateFlag ?? handle.GetProperty;
     }
 
     /// <summary>
@@ -453,6 +454,9 @@ public sealed partial class MpvClient : IAsyncDisposable
         IsInitialized = true;
     }
 
-    private void SendNotify(MpvClientEventId id, object? data, long? audioResumePresentation = null)
-        => RunClientCallback(() => DataNotify?.Invoke(this, new(id, data) { AudioResumePresentationVersion = audioResumePresentation }));
+    private void SendNotify(MpvClientEventId id, object? data)
+        => SendNotify(new(id, data));
+
+    private void SendNotify(MpvClientNotifyEventArgs args)
+        => RunClientCallback(() => DataNotify?.Invoke(this, args));
 }

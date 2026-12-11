@@ -12,22 +12,51 @@ public sealed partial class MpvPlayer
     /// This changes UI intent only; the client keeps the native player paused.
     /// </summary>
     public void PresentAudioOutputRecoveryResume()
-        => PostCounted(_ =>
-        {
-            _isAudioRecoveryResuming = true;
-            PlaybackState = Core.Enums.MpvPlayerState.Buffering;
-            IsPlaying = true;
-            IsBuffering = true;
-        });
-
-    private void CheckStateProperties()
     {
+        var sequence = Volatile.Read(ref _lastAppliedStateSequence);
+        var presentation = Client.AudioResumePresentationVersion;
         PostCounted(_ =>
         {
-            IsPlaying = PlaybackState == Core.Enums.MpvPlayerState.Playing || _isAudioRecoveryResuming;
-            IsBuffering = PlaybackState is Core.Enums.MpvPlayerState.Buffering or Core.Enums.MpvPlayerState.Seeking;
-            IsStopped = PlaybackState is Core.Enums.MpvPlayerState.Idle or Core.Enums.MpvPlayerState.End;
+            // This is a UI-only overlay. Do not reassert a queued intent after a
+            // newer native state or audio recovery presentation was observed.
+            if (sequence == _lastAppliedStateSequence && presentation == Client.AudioResumePresentationVersion)
+                SetPlaybackPresentation(MpvPlayerState.Buffering, recoveringAudio: true);
         });
+    }
+
+    private void ApplyPlaybackState(MpvPlayerState state, long sequence, long presentation, bool isFileEnd = false)
+    {
+        // Notification, refresh and EOF posts can arrive out of sampling order. Only
+        // accepted snapshots advance the UI watermark, even if the value is unchanged.
+        if (sequence <= _lastAppliedStateSequence || !Client.TryGetAudioResumePresentation(presentation, out var recoveringAudio))
+            return;
+
+        Volatile.Write(ref _lastAppliedStateSequence, sequence);
+        if (isFileEnd) IsLoading = false;
+        SetPlaybackPresentation(state, recoveringAudio && !isFileEnd);
+    }
+
+    private void SetPlaybackPresentation(MpvPlayerState state, bool recoveringAudio)
+    {
+        var next = new PlaybackPresentation(state, recoveringAudio);
+        var previous = _playbackPresentation;
+        var stateChanged = previous.State != next.State;
+        var playingChanged = previous.IsPlaying != next.IsPlaying;
+        var bufferingChanged = previous.IsBuffering != next.IsBuffering;
+        var stoppedChanged = previous.IsStopped != next.IsStopped;
+
+        if (stateChanged) OnPropertyChanging(nameof(PlaybackState));
+        if (playingChanged) OnPropertyChanging(nameof(IsPlaying));
+        if (bufferingChanged) OnPropertyChanging(nameof(IsBuffering));
+        if (stoppedChanged) OnPropertyChanging(nameof(IsStopped));
+
+        // Publish one UI presentation before any observer can read derived properties.
+        _playbackPresentation = next;
+
+        if (stateChanged) OnPropertyChanged(nameof(PlaybackState));
+        if (playingChanged) OnPropertyChanged(nameof(IsPlaying));
+        if (bufferingChanged) OnPropertyChanged(nameof(IsBuffering));
+        if (stoppedChanged) OnPropertyChanged(nameof(IsStopped));
     }
 
     private void TryShowSubtitle()
