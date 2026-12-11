@@ -1445,7 +1445,7 @@ public sealed partial class PlayerViewModel
         }
         else if (mode == RavuMode.LiteArR3)
         {
-            return [GetShaderPath("ravu-lite-ar-r2.hook")];
+            return [GetShaderPath("ravu-lite-ar-r3.hook")];
         }
         else if (mode == RavuMode.LiteArR4)
         {
