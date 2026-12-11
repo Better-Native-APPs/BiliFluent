@@ -151,6 +151,12 @@
                         </StackPanel>
                     </StackPanel>
 
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind LocationLabel, Mode=OneWay}"
+                        Visibility="{x:Bind LocationLabel, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
+
                     <!-- 资料加载中：签名与统计骨架 -->
                     <StackPanel Spacing="8" Visibility="{x:Bind local:UserSpacePageHeader.IsCardLoadingVisible(Card, IsCardFailed), Mode=OneWay}">
                         <base:Shimmer

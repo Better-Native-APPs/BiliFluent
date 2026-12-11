@@ -25,7 +25,19 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
     /// <summary>
     /// Initializes a new instance of the <see cref="EpisodeCardControl"/> class.
     /// </summary>
-    public EpisodeCardControl() => DefaultStyleKey = typeof(EpisodeCardControl);
+    public EpisodeCardControl()
+    {
+        DefaultStyleKey = typeof(EpisodeCardControl);
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+    }
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (CardMiddleClick.IsMiddlePress(args) && ViewModel is { } item)
+        {
+            CardMiddleClick.Execute(args, item.OpenInNewWindowCommand, null, item.OpenInBroswerCommand);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate()
@@ -101,6 +113,7 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
     private void CreateContextFlyout()
     {
         var flyout = CardContextFlyout.Create(this);
+        flyout.Items.Add(CardMiddleClick.CreateOpenInNewWindowItem(nameof(ViewModel.OpenInNewWindowCommand)));
         flyout.Items.Add(CreateOpenInBroswerItem());
         flyout.Items.Add(CreatePinItem());
         ContextFlyout = flyout;
@@ -117,6 +130,9 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
         {
             switch (item.Tag.ToString())
             {
+                case nameof(ViewModel.OpenInNewWindowCommand):
+                    item.Command = ViewModel.OpenInNewWindowCommand;
+                    break;
                 case nameof(ViewModel.OpenInBroswerCommand):
                     item.Command = ViewModel.OpenInBroswerCommand;
                     break;

@@ -73,6 +73,9 @@ public sealed class CommentInformation
     /// </summary>
     public DateTimeOffset PublishTime { get; }
 
+    /// <summary>发布时平台公开的 IP 属地，缺失时为空.</summary>
+    public string? IpLocation { get; set; }
+
     /// <summary>
     /// 社区信息.
     /// </summary>

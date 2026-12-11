@@ -55,6 +55,10 @@ public sealed partial class EpisodeItemViewModel : ViewModelBase<EpisodeInformat
     }
 
     [RelayCommand]
+    private Task OpenInNewWindowAsync()
+        => this.Get<AppViewModel>().OpenIndependentPlayerAsync(new MediaSnapshot(default, Data));
+
+    [RelayCommand]
     private Task OpenInBroswerAsync()
         => Launcher.LaunchUriAsync(new Uri(GetWebUrl())).AsTask();
 

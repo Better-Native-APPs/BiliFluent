@@ -89,7 +89,9 @@ public sealed partial class VideoConnectorViewModel
 
         // 4. 检查推荐视频中是否有下一个视频.
         var isAutoPlayRecommendVideo = SettingsToolkit.ReadLocalSetting(SettingNames.AutoPlayNextRecommendVideo, false);
-        if (isAutoPlayRecommendVideo && Sections?.OfType<VideoPlayerRecommendSectionDetailViewModel>().FirstOrDefault() is VideoPlayerRecommendSectionDetailViewModel recommendSection)
+        var hidden = PlayerSideSectionPolicy.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
+        if (PlayerSideSectionPolicy.CanAutoPlayRelated(hidden, isAutoPlayRecommendVideo)
+            && Sections?.OfType<VideoPlayerRecommendSectionDetailViewModel>().FirstOrDefault() is { } recommendSection)
         {
             return recommendSection.Items.FirstOrDefault()?.Data;
         }

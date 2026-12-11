@@ -24,6 +24,7 @@ public sealed partial class VideoPlayerSideHeader : VideoPlayerControlBase
             return;
         }
 
+        ViewModel.SectionInitialized += OnViewModelSectionInitialized;
         InitializeChildPartitions();
     }
 
@@ -46,12 +47,11 @@ public sealed partial class VideoPlayerSideHeader : VideoPlayerControlBase
             oldValue.SectionInitialized -= OnViewModelSectionInitialized;
         }
 
-        if (newValue is null)
+        if (IsLoaded && newValue is not null)
         {
-            return;
+            newValue.SectionInitialized += OnViewModelSectionInitialized;
         }
 
-        newValue.SectionInitialized += OnViewModelSectionInitialized;
         InitializeChildPartitions();
     }
 
@@ -72,9 +72,9 @@ public sealed partial class VideoPlayerSideHeader : VideoPlayerControlBase
     private void InitializeChildPartitions()
     {
         Selector.Items.Clear();
-        if (ViewModel.Sections is not null)
+        if (ViewModel?.Sections is { } sections)
         {
-            foreach (var item in ViewModel.Sections)
+            foreach (var item in sections)
             {
                 Selector.Items.Add(new SelectorBarItem()
                 {
@@ -84,6 +84,7 @@ public sealed partial class VideoPlayerSideHeader : VideoPlayerControlBase
             }
         }
 
-        Selector.SelectedItem = Selector.Items.FirstOrDefault(p => p.Tag == ViewModel.SelectedSection);
+        Selector.SelectedItem = Selector.Items.FirstOrDefault(p => p.Tag == ViewModel?.SelectedSection);
+        SelectorScroll.Visibility = Selector.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

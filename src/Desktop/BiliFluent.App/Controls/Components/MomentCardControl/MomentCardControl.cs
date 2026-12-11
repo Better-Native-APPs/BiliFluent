@@ -26,7 +26,19 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
     /// <summary>
     /// Initializes a new instance of the <see cref="MomentCardControl"/> class.
     /// </summary>
-    public MomentCardControl() => DefaultStyleKey = typeof(MomentCardControl);
+    public MomentCardControl()
+    {
+        DefaultStyleKey = typeof(MomentCardControl);
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+    }
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (CardMiddleClick.IsMiddlePress(args) && ViewModel is { Style: MomentCardStyle.Video, HasPlayableMedia: true } item)
+        {
+            CardMiddleClick.Execute(args, item.OpenInNewWindowCommand, item.AddToViewLaterCommand, item.OpenInBroswerCommand);
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnApplyTemplate()
@@ -195,6 +207,11 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
         var menuFlyout = CardContextFlyout.Create(this);
         if (ViewModel.Style == MomentCardStyle.Video)
         {
+            if (ViewModel.HasPlayableMedia)
+            {
+                menuFlyout.Items.Add(CardMiddleClick.CreateOpenInNewWindowItem(nameof(ViewModel.OpenInNewWindowCommand)));
+            }
+
             menuFlyout.Items.Add(CreatePrivatePlayItem());
             menuFlyout.Items.Add(CreateOpenInBroswerItem());
             menuFlyout.Items.Add(CreateUserSpaceItem());
@@ -221,6 +238,9 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
         {
             switch (item.Tag.ToString())
             {
+                case nameof(ViewModel.OpenInNewWindowCommand):
+                    item.Command = ViewModel.OpenInNewWindowCommand;
+                    break;
                 case nameof(ViewModel.PlayInPrivateCommand):
                     item.Command = ViewModel.PlayInPrivateCommand;
                     break;

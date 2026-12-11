@@ -37,7 +37,7 @@ public sealed partial class PopularPageViewModel : LayoutPageViewModelBase
     protected override string GetPageKey() => nameof(PopularPage);
 
     [RelayCommand]
-    private async Task InitializeAsync()
+    private async Task InitializeAsync(PopularSectionType? startupSection)
     {
         if (Sections.Count > 0)
         {
@@ -57,7 +57,8 @@ public sealed partial class PopularPageViewModel : LayoutPageViewModelBase
         Sections.Add(new PopularSectionItemViewModel(FluentIcons.Common.Symbol.RibbonStar, ResourceToolkit.GetLocalizedString(StringNames.Rank), PopularSectionType.Rank));
         await LoadPartitionsAsync();
         await Task.Delay(200);
-        var lastSelectedSectionId = SettingsToolkit.ReadLocalSetting(SettingNames.PopularPageLastSelectedSectionId, PopularSectionType.Recommend.ToString());
+        var lastSelectedSectionId = startupSection?.ToString()
+            ?? SettingsToolkit.ReadLocalSetting(SettingNames.PopularPageLastSelectedSectionId, PopularSectionType.Recommend.ToString());
         if (int.TryParse(lastSelectedSectionId, out var partitionId))
         {
             var section = Sections.OfType<PopularRankPartitionViewModel>().FirstOrDefault(p => p.Data.Id == partitionId.ToString());

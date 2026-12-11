@@ -169,6 +169,17 @@ public sealed partial class MomentItemViewModel : ViewModelBase<MomentInformatio
         this.Get<AppViewModel>().OpenPlayerCommand.Execute(snapshot);
     }
 
+    internal bool HasPlayableMedia
+        => FindInnerContent<VideoInformation>() is not null || FindInnerContent<EpisodeInformation>() is { Identifier.Id: not (null or "" or "0") };
+
+    [RelayCommand]
+    private Task OpenInNewWindowAsync()
+        => FindInnerContent<VideoInformation>() is { } video
+            ? this.Get<AppViewModel>().OpenIndependentPlayerAsync(new MediaSnapshot(video))
+            : FindInnerContent<EpisodeInformation>() is { Identifier.Id: not (null or "" or "0") } episode
+                ? this.Get<AppViewModel>().OpenIndependentPlayerAsync(new MediaSnapshot(default, episode))
+                : Task.CompletedTask;
+
     [RelayCommand]
     private async Task AddToViewLaterAsync()
     {

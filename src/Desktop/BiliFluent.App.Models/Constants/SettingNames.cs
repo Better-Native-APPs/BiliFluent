@@ -164,4 +164,7 @@ public enum SettingNames
     DanmakuFilterRules = 158,
     PlaybackLoopMode = 159,
     VideoCardDensity = 160,
+    CardMiddleClickAction = 162,
+    HiddenPlayerSideSections = 163,
+    StartupPage = 164,
 }

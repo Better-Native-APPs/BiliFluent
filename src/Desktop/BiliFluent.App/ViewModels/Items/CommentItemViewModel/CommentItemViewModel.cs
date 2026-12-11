@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Pages.Overlay;
+using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.Mvvm.Input;
 using Humanizer;
@@ -32,6 +33,7 @@ public sealed partial class CommentItemViewModel : ViewModelBase<CommentInformat
         LikeCount = Convert.ToInt32(data.CommunityInformation.LikeCount);
         RelativeTime = data.PublishTime.Humanize();
         ActualTime = data.PublishTime.ToString("yyyy-MM-dd HH:mm:ss");
+        LocationLabel = IpLocationLabel.Format(data.IpLocation);
         ChildCount = data.CommunityInformation.ChildCount;
         Avatar = data.User.User.Avatar.Uri;
         UserName = data.User.User.Name;
@@ -40,6 +42,8 @@ public sealed partial class CommentItemViewModel : ViewModelBase<CommentInformat
         Vote = data.Vote is { } vote ? new CommentVoteViewModel(vote, service) : null;
         _markReplyTargetAction = markReplyTargetAction;
     }
+
+    public string? LocationLabel { get; }
 
     [RelayCommand]
     private async Task ToggleLikeAsync()
