@@ -1,6 +1,7 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Toolkits;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.MpvKernel;
@@ -28,6 +29,9 @@ public sealed partial class SettingsPageViewModel
 
     [ObservableProperty]
     private bool _isTopNavShown;
+
+    [ObservableProperty]
+    public partial int VideoCardDensityIndex { get; set; } = (int)VideoCardDensity.Standard;
 
     [ObservableProperty]
     private bool _isAutoPlayNextRecommendVideo;

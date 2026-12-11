@@ -11,10 +11,27 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <community:SettingsCard Description="{ext:Locale Name=TopNavVisibilityDescription}" Header="{ext:Locale Name=TopNavVisibility}">
-        <community:SettingsCard.HeaderIcon>
-            <ic:SymbolIcon Symbol="LayoutColumnTwo" />
-        </community:SettingsCard.HeaderIcon>
-        <ToggleSwitch IsOn="{x:Bind ViewModel.IsTopNavShown, Mode=TwoWay}" />
-    </community:SettingsCard>
+    <StackPanel Spacing="4">
+        <community:SettingsCard Description="{ext:Locale Name=TopNavVisibilityDescription}" Header="{ext:Locale Name=TopNavVisibility}">
+            <community:SettingsCard.HeaderIcon>
+                <ic:SymbolIcon Symbol="LayoutColumnTwo" />
+            </community:SettingsCard.HeaderIcon>
+            <ToggleSwitch IsOn="{x:Bind ViewModel.IsTopNavShown, Mode=TwoWay}" />
+        </community:SettingsCard>
+        <community:SettingsCard
+            Description="{ext:Locale Name=VideoCardDensityDescription}"
+            Header="{ext:Locale Name=VideoCardDensity}">
+            <community:SettingsCard.HeaderIcon>
+                <ic:SymbolIcon Symbol="VideoClip" />
+            </community:SettingsCard.HeaderIcon>
+            <ComboBox
+                AutomationProperties.Name="{ext:Locale Name=VideoCardDensity}"
+                MinWidth="120"
+                SelectedIndex="{x:Bind ViewModel.VideoCardDensityIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="{ext:Locale Name=VideoCardDensityCompact}" />
+                <ComboBoxItem Content="{ext:Locale Name=VideoCardDensityStandard}" />
+                <ComboBoxItem Content="{ext:Locale Name=VideoCardDensityLarge}" />
+            </ComboBox>
+        </community:SettingsCard>
+    </StackPanel>
 </local:SettingsPageControlBase>

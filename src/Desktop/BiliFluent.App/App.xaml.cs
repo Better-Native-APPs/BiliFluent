@@ -183,6 +183,7 @@ public partial class App : Application
 
             instance.Activated += OnInstanceActivated;
             GlobalDependencies.Initialize();
+            VideoCardDensityToolkit.Apply(VideoCardDensityToolkit.Read());
             InitializeNotificationRouting();
             InitializeProcessCpuDiagnostics();
             if (activatedArgs is not null) CaptureActivation(activatedArgs, initial: true);

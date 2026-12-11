@@ -163,4 +163,5 @@ public enum SettingNames
     IsHighEnergyBarVisible = 157,
     DanmakuFilterRules = 158,
     PlaybackLoopMode = 159,
+    VideoCardDensity = 160,
 }

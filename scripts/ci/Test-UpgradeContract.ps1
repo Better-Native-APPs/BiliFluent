@@ -231,13 +231,17 @@ BackgroundNotificationIntervalMinutes=153
 PauseBackgroundNotificationOnBatterySaver=154
 AppLogLevel=155
 IsErrorTelemetryEnabled=156
+IsHighEnergyBarVisible=157
+DanmakuFilterRules=158
+PlaybackLoopMode=159
+VideoCardDensity=160
 '@
 $baseline = [System.Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
 foreach ($row in ($snapshot -split '\r?\n')) {
     $name, $value = $row -split '=', 2
     $baseline.Add($name, [int]$value)
 }
-Assert-Value 'SettingNames snapshot count' $baseline.Count '145'
+Assert-Value 'SettingNames snapshot count' $baseline.Count '149'
 
 $settingsPath = 'src/Desktop/BiliFluent.App.Models/Constants/SettingNames.cs'
 $source = Get-Content -LiteralPath (Join-Path $root $settingsPath) -Raw -Encoding UTF8
@@ -273,8 +277,8 @@ foreach ($name in ($baseline.Keys | Sort-Object)) {
     Assert-Value "$settingsPath SettingNames.$name" $actual[$name] $baseline[$name]
 }
 foreach ($name in ($actual.Keys | Sort-Object)) {
-    if (-not $baseline.ContainsKey($name) -and $actual[$name] -le 156) {
-        throw "${settingsPath}: new SettingNames.$name must be greater than 156, found $($actual[$name])."
+    if (-not $baseline.ContainsKey($name) -and $actual[$name] -le 160) {
+        throw "${settingsPath}: new SettingNames.$name must be greater than 160, found $($actual[$name])."
     }
 }
 Write-Output "PASS: $($baseline.Count) frozen SettingNames keys and values"
