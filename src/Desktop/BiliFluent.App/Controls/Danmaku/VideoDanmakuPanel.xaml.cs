@@ -50,6 +50,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private int _displayRefreshRate;
     private bool _isWin2DSoftwareAdapter;
     private bool _compositionNeedsSeek;
+    private int _playbackHostVersion;
 
     public VideoDanmakuPanel() => InitializeComponent();
 
@@ -196,6 +197,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (MarshalToUi(() => OnViewModelPropertyChanged(sender, e))) return;
+        if (!ReferenceEquals(sender, _subscribedViewModel)) return;
         if (e.PropertyName == nameof(ViewModel.Renderer))
         {
             // 在 UI 线程上异步执行渲染器切换,避免重入问题
@@ -246,6 +249,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnRequestAddSingleDanmaku(object? sender, string e)
     {
+        if (MarshalToUi(() => OnRequestAddSingleDanmaku(sender, e))) return;
+        if (!ReferenceEquals(sender, _subscribedViewModel)) return;
         var location = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuLocation, DanmakuLocation.Scroll);
         var color = AppToolkit.HexToColor(SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.DanmakuColor, Microsoft.UI.Colors.White.ToString()));
         var isStandardSize = SettingsToolkit.ReadLocalSetting(Models.Constants.SettingNames.IsDanmakuStandardSize, true);
@@ -273,6 +278,8 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnRequestClearDanmaku(object? sender, EventArgs e)
     {
+        if (MarshalToUi(() => OnRequestClearDanmaku(sender, e))) return;
+        if (!ReferenceEquals(sender, _subscribedViewModel)) return;
         CancelRedraw();
         _redrawPending = false;
         _hasDanmakuList = false;
@@ -286,30 +293,49 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     }
 
     private void OnRequestResetStyle(object? sender, EventArgs e)
-        => ResetDanmakuStyle();
+    {
+        if (MarshalToUi(() => OnRequestResetStyle(sender, e))) return;
+        if (ReferenceEquals(sender, _subscribedViewModel)) ResetDanmakuStyle();
+    }
 
     private void OnExtraSpeedChanged(object? sender, EventArgs e)
-        => ResetSpeed();
+    {
+        if (MarshalToUi(() => OnExtraSpeedChanged(sender, e))) return;
+        if (ReferenceEquals(sender, _subscribedViewModel)) ResetSpeed();
+    }
 
     private void OnProgressChanged(object? sender, int e)
     {
+        if (MarshalToUi(() => OnProgressChanged(sender, e))) return;
+        if (!ReferenceEquals(sender, _subscribedViewModel)) return;
         _lastProgress = e;
         if (_isRendererRunning)
         {
-            var ms = ToPositionMs(e);
+            var ms = CurrentPositionMs();
             _danmakuMaster?.UpdateTime(ms);
             if (_observedPlayer is null) _compositionRenderer?.UpdateTime(ms);
         }
     }
 
     private void OnResumeDanmaku(object? sender, EventArgs e)
-        => UpdateRendererPlaybackState();
+    {
+        if (MarshalToUi(() => OnResumeDanmaku(sender, e))) return;
+        if (ReferenceEquals(sender, _subscribedViewModel)) UpdateRendererPlaybackState();
+    }
 
     private void OnPauseDanmaku(object? sender, EventArgs e)
-        => PauseRendering();
+    {
+        if (MarshalToUi(() => OnPauseDanmaku(sender, e))) return;
+        // MPV is authoritative when attached: delayed VM fan-out must not
+        // pause a renderer after the observed player has already resumed.
+        if (ReferenceEquals(sender, _subscribedViewModel)) UpdateRendererPlaybackState();
+    }
 
     private void OnRedrawDanmaku(object? sender, EventArgs e)
-        => Redraw();
+    {
+        if (MarshalToUi(() => OnRedrawDanmaku(sender, e))) return;
+        if (ReferenceEquals(sender, _subscribedViewModel)) Redraw();
+    }
 
     private void OnFilterChanged(object? sender, EventArgs e)
     {
@@ -554,6 +580,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void DetachPlaybackHost()
     {
+        Interlocked.Increment(ref _playbackHostVersion);
         DetachHover();
         if (_observedPlayer is not null) _observedPlayer.PropertyChanged -= OnObservedPlayerPropertyChanged;
         if (_playerViewModel is not null)
@@ -571,27 +598,32 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnObservedPlayerPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MpvPlayer.Position))
+        if (e.PropertyName is not (nameof(MpvPlayer.Position) or nameof(MpvPlayer.PlaybackState)
+            or nameof(MpvPlayer.IsPlaybackInitialized))) return;
+        // Capture the seek signal before dispatch; the player may already be
+        // Playing when this UI callback executes. Never mutate engine/panel state here.
+        var seeking = e.PropertyName == nameof(MpvPlayer.PlaybackState)
+            && sender is MpvPlayer { PlaybackState: MpvPlayerState.Seeking };
+        var version = Volatile.Read(ref _playbackHostVersion);
+        void Synchronize()
         {
-            if (ReferenceEquals(sender, _observedPlayer) && _observedPlayer is { PlaybackState: not MpvPlayerState.Seeking }
-                && _compositionRenderer is { } composition)
+            if (!IsLoaded || version != _playbackHostVersion || !ReferenceEquals(sender, _observedPlayer)) return;
+            if (seeking) _compositionNeedsSeek = true;
+            if (e.PropertyName == nameof(MpvPlayer.Position))
             {
-                if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
-                else if (_isRendererRunning) composition.UpdateTime(CurrentPositionMs());
+                if (_observedPlayer is { PlaybackState: not MpvPlayerState.Seeking })
+                {
+                    if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
+                    else if (_isRendererRunning) _compositionRenderer?.UpdateTime(CurrentPositionMs());
+                }
+                return;
             }
-            return;
-        }
-
-        if (e.PropertyName is not (nameof(MpvPlayer.PlaybackState) or nameof(MpvPlayer.IsPlaybackInitialized))) return;
-        if (ReferenceEquals(sender, _observedPlayer) && _observedPlayer?.PlaybackState == MpvPlayerState.Seeking
-            && _compositionRenderer is not null) _compositionNeedsSeek = true;
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            if (!IsLoaded || !ReferenceEquals(sender, _observedPlayer)) return;
             if (_observedPlayer?.IsPlaybackInitialized == true && _playerViewModel?.IsConnecting == false)
                 _mpvRenderer?.NotifyReady(refreshGeometry: e.PropertyName == nameof(MpvPlayer.IsPlaybackInitialized));
             UpdateRendererPlaybackState();
-        });
+        }
+        if (DispatcherQueue.HasThreadAccess) Synchronize();
+        else DispatcherQueue.TryEnqueue(Synchronize);
     }
 
     private void OnPlayerViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -624,6 +656,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnMpvDanmakuHostReady(object? sender, EventArgs args)
     {
+        if (MarshalToUi(() => OnMpvDanmakuHostReady(sender, args))) return;
         if (!IsLoaded || !ReferenceEquals(sender, _playerViewModel)
             || _rendererType != DanmakuRendererType.Mpv || _mpvRenderer is not null) return;
         ReloadRenderer();
@@ -633,6 +666,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
+        if (MarshalToUi(() => OnAppWindowChanged(sender, args))) return;
         if (args.DidPositionChange || args.DidSizeChange || args.DidPresenterChange)
             UpdateDisplayRefreshRate();
         OnHostVisibilityChanged();
@@ -640,6 +674,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
     {
+        if (MarshalToUi(() => OnXamlRootChanged(sender, args))) return;
         UpdateDisplayRefreshRate();
         _compositionRenderer?.UpdateViewport();
         OnHostVisibilityChanged();
@@ -690,7 +725,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         if (!CanShowDanmaku())
         {
             CancelRedraw();
-            if (_danmakuMaster is not null || _compositionRenderer is not null) _redrawPending = true;
+            if (!_hasDanmakuList) _redrawPending = true;
         }
         else if (_redrawPending) Redraw();
         // Package renderers resize themselves; ASS geometry is rebuilt without reparsing the pool.
@@ -716,7 +751,6 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
         _danmakuMaster?.SetVisible(canShow);
         _compositionRenderer?.SetVisible(canShow);
-        if (!canShow) _hasDanmakuList = false;
         var isPlaying = _observedPlayer is not null ? _observedPlayer.PlaybackState == MpvPlayerState.Playing : ViewModel?.IsPaused == false;
         var shouldRun = canShow && _hasDanmakuList && isPlaying;
         if (!force && shouldRun == _isRendererRunning && !_compositionNeedsSeek) return;
@@ -730,7 +764,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         var position = CurrentPositionMs();
         if (_compositionNeedsSeek) SeekCompositionAfterPlaybackJump();
         _danmakuMaster?.Resume();
-        _danmakuMaster?.UpdateTime(ToPositionMs(_lastProgress));
+        _danmakuMaster?.UpdateTime(position);
         _compositionRenderer?.UpdateTime(position);
         _compositionRenderer?.Resume();
     }
@@ -745,8 +779,21 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private void SeekCompositionAfterPlaybackJump()
     {
         DismissHover();
-        _compositionRenderer?.Seek(CurrentPositionMs());
+        var position = CurrentPositionMs();
+        _compositionRenderer?.Seek(position);
+        _danmakuMaster?.Seek(position);
         _compositionNeedsSeek = false;
+    }
+
+    private bool MarshalToUi(Action action)
+    {
+        if (DispatcherQueue.HasThreadAccess) return false;
+        var version = Volatile.Read(ref _playbackHostVersion);
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (IsLoaded && version == _playbackHostVersion) action();
+        });
+        return true;
     }
 
     private uint CurrentPositionMs() => ToPositionMs(_observedPlayer?.Position ?? _lastProgress);
