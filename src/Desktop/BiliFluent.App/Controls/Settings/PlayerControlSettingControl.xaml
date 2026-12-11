@@ -15,7 +15,6 @@
 
     <UserControl.Resources>
         <converters:PreferCodecTypeConverter x:Key="PreferCodecConverter" />
-        <converters:MTCBehaviorConverter x:Key="MTCConverter" />
     </UserControl.Resources>
 
     <community:SettingsExpander Description="{ext:Locale Name=PlayerControlDescription}" Header="{ext:Locale Name=PlayerControl}">

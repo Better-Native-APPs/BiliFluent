@@ -117,9 +117,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="AboutThisApp" xml:space="preserve">
-    <value>关于此应用</value>
-  </data>
   <data name="Add" xml:space="preserve">
     <value>添加</value>
   </data>
@@ -200,9 +197,6 @@
   </data>
   <data name="BackToPrevious" xml:space="preserve">
     <value>返回上一级</value>
-  </data>
-  <data name="BiliHomePage" xml:space="preserve">
-    <value>开发者B站主页</value>
   </data>
   <data name="Billion" xml:space="preserve">
     <value>亿</value>
@@ -969,9 +963,6 @@
   <data name="Share" xml:space="preserve">
     <value>分享</value>
   </data>
-  <data name="ShareLink" xml:space="preserve">
-    <value>分享链接</value>
-  </data>
   <data name="Show" xml:space="preserve">
     <value>显示</value>
   </data>
@@ -1052,9 +1043,6 @@
   </data>
   <data name="Triple" xml:space="preserve">
     <value>三连</value>
-  </data>
-  <data name="TripleTip" xml:space="preserve">
-    <value>要不顺便来个一键三连？赞赏他人，取悦自己 😉</value>
   </data>
   <data name="TV" xml:space="preserve">
     <value>电视剧</value>
@@ -1274,9 +1262,6 @@
   </data>
   <data name="OpenUpdate" xml:space="preserve">
     <value>查看更新</value>
-  </data>
-  <data name="NewWindow" xml:space="preserve">
-    <value>新窗口</value>
   </data>
   <data name="PlayNextWithoutTip" xml:space="preserve">
     <value>切换下一个视频时不显示提示</value>
@@ -2535,9 +2520,6 @@
   <data name="HoldLikeToTripleTip" xml:space="preserve">
     <value>长按点赞可一键三连</value>
   </data>
-  <data name="TripleCompletedTip" xml:space="preserve">
-    <value>已完成一键三连</value>
-  </data>
   <data name="FansCountTemplate" xml:space="preserve">
     <value>{0} 粉丝</value>
   </data>
@@ -2558,21 +2540,6 @@
   </data>
   <data name="SettingsCategoryAboutAndUpdates" xml:space="preserve">
     <value>关于与更新</value>
-  </data>
-  <data name="SettingsSearchPlaceholder" xml:space="preserve">
-    <value>搜索设置...</value>
-  </data>
-  <data name="SettingsSearchResultsHeader" xml:space="preserve">
-    <value>搜索结果</value>
-  </data>
-  <data name="SettingsSearchResultsCount" xml:space="preserve">
-    <value>{0} 项</value>
-  </data>
-  <data name="SettingsSearchEmptyTitle" xml:space="preserve">
-    <value>未找到“{0}”相关设置</value>
-  </data>
-  <data name="SettingsSearchEmptyHint" xml:space="preserve">
-    <value>尝试输入其他关键词，如主题、清晰度、缓存或日志</value>
   </data>
   <data name="SettingsGroupAppearanceLayout" xml:space="preserve">
     <value>外观与布局</value>

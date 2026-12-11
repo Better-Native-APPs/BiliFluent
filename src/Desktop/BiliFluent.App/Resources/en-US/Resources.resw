@@ -918,9 +918,6 @@
   <data name="HoldLikeToTripleTip" xml:space="preserve">
     <value>Press and hold Like to triple</value>
   </data>
-  <data name="TripleCompletedTip" xml:space="preserve">
-    <value>Liked, coined &amp; favorited</value>
-  </data>
   <data name="FansCountTemplate" xml:space="preserve">
     <value>{0} followers</value>
   </data>
@@ -941,21 +938,6 @@
   </data>
   <data name="SettingsCategoryAboutAndUpdates" xml:space="preserve">
     <value>About &amp; updates</value>
-  </data>
-  <data name="SettingsSearchPlaceholder" xml:space="preserve">
-    <value>Search settings...</value>
-  </data>
-  <data name="SettingsSearchResultsHeader" xml:space="preserve">
-    <value>Search results</value>
-  </data>
-  <data name="SettingsSearchResultsCount" xml:space="preserve">
-    <value>{0} results</value>
-  </data>
-  <data name="SettingsSearchEmptyTitle" xml:space="preserve">
-    <value>No settings found for "{0}"</value>
-  </data>
-  <data name="SettingsSearchEmptyHint" xml:space="preserve">
-    <value>Try another keyword such as theme, quality, cache, or logs</value>
   </data>
   <data name="SettingsGroupAppearanceLayout" xml:space="preserve">
     <value>Appearance &amp; layout</value>
