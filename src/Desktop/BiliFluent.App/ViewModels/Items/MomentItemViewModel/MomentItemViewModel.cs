@@ -192,12 +192,12 @@ public sealed partial class MomentItemViewModel : ViewModelBase<MomentInformatio
         try
         {
             await this.Get<IViewLaterService>().AddAsync(aid);
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterSucceed), InfoType.Success));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterSucceed), InfoType.Success));
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "添加稍后再看失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterFailed), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterFailed), InfoType.Error));
         }
     }
 
@@ -218,7 +218,7 @@ public sealed partial class MomentItemViewModel : ViewModelBase<MomentInformatio
             dataPackage.SetText(url);
             dataPackage.SetWebLink(new Uri(url));
             Clipboard.SetContent(dataPackage);
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
         }
     }
 

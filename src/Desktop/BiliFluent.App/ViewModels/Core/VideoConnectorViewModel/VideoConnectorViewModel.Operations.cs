@@ -13,9 +13,7 @@ using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Models.User;
 using Richasy.WinUIKernel.Share.Base;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage.Streams;
 using Windows.System;
-using WinUIEx;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
@@ -334,25 +332,8 @@ public sealed partial class VideoConnectorViewModel
 
     [RelayCommand]
     private void ShareVideoUrl()
-    {
-        var handle = this.Get<AppViewModel>().ActivatedWindow.GetWindowHandle();
-        var transferManager = DataTransferManagerInterop.GetForWindow(handle);
-        transferManager.DataRequested += OnTransferDataRequested;
-        DataTransferManagerInterop.ShowShareUIForWindow(handle);
-
-        void OnTransferDataRequested(DataTransferManager sender, DataRequestedEventArgs args)
-        {
-            var url = GetWebLink();
-            var dp = new DataPackage();
-            dp.SetText(url);
-            dp.SetWebLink(new Uri(url));
-            dp.Properties.Title = Title;
-            dp.Properties.Description = Description;
-            dp.Properties.Thumbnail = RandomAccessStreamReference.CreateFromUri(_view.Information.Identifier.Cover.Uri);
-            args.Request.Data = dp;
-            sender.DataRequested -= OnTransferDataRequested;
-        }
-    }
+        => PlayerShareToolkit.Show(Parent.Window, this.Get<AppViewModel>(), this.Get<ILogger<VideoConnectorViewModel>>(),
+            GetWebLink, Title, Description, _view?.Information?.Identifier.Cover?.Uri);
 
     [RelayCommand]
     private Task OpenInBrowserAsync()

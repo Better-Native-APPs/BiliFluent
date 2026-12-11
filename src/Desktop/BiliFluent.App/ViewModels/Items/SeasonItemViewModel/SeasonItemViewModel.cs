@@ -68,12 +68,12 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         try
         {
             await this.Get<IEntertainmentDiscoveryService>().FollowAsync(Data.Identifier.Id);
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Followed), InfoType.Success));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Followed), InfoType.Success));
         }
         catch (Exception ex)
         {
             this.Get<ILogger<SeasonItemViewModel>>().LogError(ex, "追番/追剧失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToFollowPgc), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToFollowPgc), InfoType.Error));
         }
     }
 
@@ -83,12 +83,12 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         try
         {
             await this.Get<IEntertainmentDiscoveryService>().UnfollowAsync(Data.Identifier.Id);
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Unfollowed), InfoType.Success));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Unfollowed), InfoType.Success));
         }
         catch (Exception ex)
         {
             this.Get<ILogger<SeasonItemViewModel>>().LogError(ex, "取消追番/追剧失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToUnfollowPgc), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToUnfollowPgc), InfoType.Error));
         }
     }
 
@@ -124,7 +124,7 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         catch (Exception ex)
         {
             this.Get<ILogger<SeasonItemViewModel>>().LogError(ex, "标记想看失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToMarkPgc), InfoType.Error));
+            this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.FailedToMarkPgc), InfoType.Error));
         }
     }
 }

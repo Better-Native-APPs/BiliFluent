@@ -1320,6 +1320,21 @@
   <data name="TopNavVisibilityDescription" xml:space="preserve">
     <value>是否显示顶部导航栏（包括收藏/稍后再看/历史记录）</value>
   </data>
+  <data name="VideoCardDensity" xml:space="preserve">
+    <value>视频卡片尺寸</value>
+  </data>
+  <data name="VideoCardDensityDescription" xml:space="preserve">
+    <value>调整视频列表卡片的显示尺寸，高分辨率全屏时可增大卡片</value>
+  </data>
+  <data name="VideoCardDensityCompact" xml:space="preserve">
+    <value>紧凑</value>
+  </data>
+  <data name="VideoCardDensityStandard" xml:space="preserve">
+    <value>标准</value>
+  </data>
+  <data name="VideoCardDensityLarge" xml:space="preserve">
+    <value>宽松</value>
+  </data>
   <data name="MTCBehavior" xml:space="preserve">
     <value>播放控制器显示方式</value>
   </data>

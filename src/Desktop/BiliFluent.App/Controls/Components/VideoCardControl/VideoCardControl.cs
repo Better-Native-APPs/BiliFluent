@@ -207,7 +207,7 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
             return;
         }
 
-        var needsRebuild = ContextFlyout is null
+        var needsRebuild = CardContextFlyout.NeedsCreation(this)
             || _flyoutStyle != ViewModel.Style
             || _flyoutIsInvalidFavorite != ViewModel.IsInvalidFavorite
             || _flyoutIsUserValid != ViewModel.IsUserValid;
@@ -217,16 +217,12 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
         }
 
         RelocateCommands();
-        var options = args.TryGetPosition(this, out var point)
-            ? new FlyoutShowOptions { Position = point }
-            : new FlyoutShowOptions();
-        ContextFlyout?.ShowAt(this, options);
-        args.Handled = true;
+        CardContextFlyout.Show(this, args);
     }
 
     private void CreateContextFlyout()
     {
-        var menuFlyout = new MenuFlyout() { ShouldConstrainToRootBounds = false };
+        var menuFlyout = CardContextFlyout.Create(this);
         _flyoutStyle = ViewModel.Style;
         _flyoutIsInvalidFavorite = ViewModel.IsInvalidFavorite;
         _flyoutIsUserValid = ViewModel.IsUserValid;

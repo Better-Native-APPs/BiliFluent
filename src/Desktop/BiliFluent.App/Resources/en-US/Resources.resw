@@ -1176,4 +1176,19 @@
   <data name="InteractiveGraphRestarted" xml:space="preserve">
     <value>The story was updated and restarted from the beginning.</value>
   </data>
+  <data name="VideoCardDensity" xml:space="preserve">
+    <value>Video card size</value>
+  </data>
+  <data name="VideoCardDensityDescription" xml:space="preserve">
+    <value>Adjust the size of cards in video lists. Use larger cards when maximized on a high-resolution display.</value>
+  </data>
+  <data name="VideoCardDensityCompact" xml:space="preserve">
+    <value>Compact</value>
+  </data>
+  <data name="VideoCardDensityStandard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="VideoCardDensityLarge" xml:space="preserve">
+    <value>Large</value>
+  </data>
 </root>

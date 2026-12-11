@@ -56,6 +56,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         UseDisplaySyncForDiagnostics = SettingsToolkit.ReadLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, false);
         HideMainWindowOnPlay = SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
         IsTopNavShown = SettingsToolkit.ReadLocalSetting(SettingNames.IsTopNavBarShown, true);
+        VideoCardDensityIndex = (int)VideoCardDensityToolkit.Read();
         IsAutoPlayNextRecommendVideo = SettingsToolkit.ReadLocalSetting(SettingNames.AutoPlayNextRecommendVideo, false);
         PlayNextWithoutTip = SettingsToolkit.ReadLocalSetting(SettingNames.PlayNextWithoutTip, false);
         EndWithPlaylist = SettingsToolkit.ReadLocalSetting(SettingNames.EndWithPlaylist, true);
@@ -612,6 +613,15 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     {
         SettingsToolkit.WriteLocalSetting(SettingNames.IsTopNavBarShown, value);
         this.Get<NavigationViewModel>().IsTopNavBarShown = value;
+    }
+
+    partial void OnVideoCardDensityIndexChanged(int value)
+    {
+        var density = (VideoCardDensity)value;
+        if (!VideoCardDensityToolkit.IsSupported(density) || density == VideoCardDensityToolkit.Read()) return;
+
+        SettingsToolkit.WriteLocalSetting(SettingNames.VideoCardDensity, value);
+        VideoCardDensityToolkit.Apply(density);
     }
 
     partial void OnMTCBehaviorChanged(MTCBehavior value)
