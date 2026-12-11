@@ -1,5 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
+using BiliCopilot.UI.Controls.Danmaku;
 using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Hosting;
@@ -930,13 +931,15 @@ public sealed partial class PlayerViewModel
             CurrentVolume = PlayerVolumePolicy.Clamp(Player.Volume, MaxVolume);
             // Persist successful user commands only, never startup transitions or delayed native echoes.
         }
-        else if (e.PropertyName == nameof(Player.PlaybackRate) && Player.IsPlaybackInitialized)
+        else if (e.PropertyName == nameof(Player.PlaybackRate))
         {
-            Danmaku.ExtraSpeed = Player.PlaybackRate;
+            Danmaku.ExtraSpeed = DanmakuPlaybackState.NormalizeRate(Player.PlaybackRate);
             // Persistence belongs exclusively to confirmed persistent user-rate intent, not MPV echoes.
         }
-        else if (e.PropertyName == nameof(Player.IsPlaybackInitialized) && Player.IsPlaybackInitialized && !(Window?.IsClosed ?? true))
+        else if (e.PropertyName == nameof(Player.IsPlaybackInitialized) && Player.IsPlaybackInitialized)
         {
+            Danmaku.ExtraSpeed = DanmakuPlaybackState.NormalizeRate(Player.PlaybackRate);
+            if (Window?.IsClosed != false) return;
             _playNextWithoutTip = SettingsToolkit.ReadLocalSetting(SettingNames.PlayNextWithoutTip, false);
             _isHardwareDecodeChecked = false;
             _positionTextSecond = -1;

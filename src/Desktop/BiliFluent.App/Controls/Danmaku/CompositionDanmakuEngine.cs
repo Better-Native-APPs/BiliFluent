@@ -19,6 +19,9 @@ internal sealed partial class CompositionDanmakuEngine
 {
     private const double DefaultLifetimeMs = 4000;
     private const float LaneGap = 4;
+    private const int MaxIdleSprites = 32;
+    private const long MaxIdleSurfaceBytes = 8 * 1024 * 1024;
+    private const DirectXPixelFormat RasterPixelFormat = DirectXPixelFormat.B8G8R8A8UIntNormalized;
     private readonly FrameworkElement _host;
     private readonly Compositor _compositor;
     private readonly ContainerVisual _layer;
@@ -28,6 +31,8 @@ internal sealed partial class CompositionDanmakuEngine
     private readonly ILogger _logger;
     private readonly List<ActiveItem> _active = [];
     private readonly List<DanmakuItem> _items = [];
+    private readonly List<SurfaceSlot> _idleSprites = new(MaxIdleSprites);
+    private long _idleSurfaceBytes;
     private CanvasDevice? _device;
     private CompositionGraphicsDevice? _graphics;
     private ActiveItem? _frozen;
@@ -171,7 +176,7 @@ internal sealed partial class CompositionDanmakuEngine
         var now = Stopwatch.GetTimestamp();
         _positionAt = now;
         RestoreMotion(now);
-        if (_visible) Pump(now);
+        ScheduleRasterization();
         UpdateTimer();
     }
 
@@ -342,7 +347,7 @@ internal sealed partial class CompositionDanmakuEngine
             while (committed < MaxCommitsPerTick && Stopwatch.GetElapsedTime(started).TotalMilliseconds < CommitBudgetMs)
             {
                 // Future scheduled textures cannot block an immediate send while paused.
-                var index = _ready.FindIndex(item => item.Realtime || (!_paused && item.Item.StartMs <= position));
+                var index = FindReadyItem(position);
                 if (index < 0) break;
                 var prepared = _ready[index];
                 _ready.RemoveAt(index);
@@ -352,6 +357,16 @@ internal sealed partial class CompositionDanmakuEngine
         }
         ScheduleRasterization();
         UpdateTimer();
+    }
+
+    private int FindReadyItem(double position)
+    {
+        for (var i = 0; i < _ready.Count; i++)
+        {
+            var item = _ready[i];
+            if (item.Realtime || (!_paused && item.Item.StartMs <= position)) return i;
+        }
+        return -1;
     }
 
     private bool TrySpawn(RasterizedItem prepared, double lateMs, long now)
@@ -365,10 +380,8 @@ internal sealed partial class CompositionDanmakuEngine
 
         try
         {
-            EnsureGraphics(prepared.Bitmap.Device);
             var width = prepared.Width;
             var height = prepared.Height;
-            var pixelSize = prepared.Bitmap.SizeInPixels;
 
             var reverse = item.Mode == DanmakuMode.ReverseRolling;
             var velocity = GetSpeedDipPerSec(width, _rasterScale, _speed, _extraSpeed);
@@ -380,40 +393,36 @@ internal sealed partial class CompositionDanmakuEngine
             if (lane < 0) return false;
             var y = item.Mode == DanmakuMode.Bottom ? _height - lane - height : lane;
 
-            var surface = _graphics!.CreateDrawingSurface(new Size(pixelSize.Width, pixelSize.Height),
-                DirectXPixelFormat.B8G8R8A8UIntNormalized, DirectXAlphaMode.Premultiplied);
-            CompositionSurfaceBrush? brush = null;
-            SpriteVisual? sprite = null;
+            EnsureGraphics();
+            var pixelSize = new Size(prepared.PixelWidth, prepared.PixelHeight);
+            var slot = RentSurface(pixelSize);
             try
             {
-                using (var ds = CanvasComposition.CreateDrawingSession(surface,
-                    new Rect(0, 0, pixelSize.Width, pixelSize.Height), 96 * _rasterScale))
+                var dpi = 96 * _rasterScale;
+                using (var bitmap = CanvasBitmap.CreateFromBytes(_device!, prepared.Pixels,
+                    prepared.PixelWidth, prepared.PixelHeight, Windows.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized,
+                    dpi, CanvasAlphaMode.Premultiplied))
+                using (var ds = CanvasComposition.CreateDrawingSession(slot.Surface,
+                    new Rect(0, 0, pixelSize.Width, pixelSize.Height), dpi))
                 {
+                    // Clear recycled surfaces, including under transparent text edges.
                     ds.Clear(Colors.Transparent);
-                    // The worker has measured and rasterized the text. UI work is
-                    // one texture copy plus composition object/animation binding.
-                    ds.DrawImage(prepared.Bitmap);
+                    ds.DrawImage(bitmap);
                 }
 
-                brush = _compositor.CreateSurfaceBrush(surface);
-                brush.Stretch = CompositionStretch.Fill;
-                sprite = _compositor.CreateSpriteVisual();
-                sprite.Brush = brush;
-                sprite.Size = new Vector2(width, height);
-                var entry = new ActiveItem(item, sprite, brush, surface, width, height, lane, rolling)
+                slot.Sprite.Size = new Vector2(width, height);
+                var entry = new ActiveItem(item, slot, width, height, lane, rolling)
                 {
                     X = x, Y = y, EndX = endX, RemainingMediaMs = DefaultLifetimeMs - lateMs,
                 };
                 ApplyMotion(entry, Stopwatch.GetTimestamp());
-                _layer.Children.InsertAtTop(sprite);
+                _layer.Children.InsertAtTop(slot.Sprite);
                 _active.Add(entry);
                 return true;
             }
             catch
             {
-                sprite?.Dispose();
-                brush?.Dispose();
-                surface.Dispose();
+                slot.Dispose();
                 throw;
             }
         }
@@ -533,9 +542,11 @@ internal sealed partial class CompositionDanmakuEngine
 
     private void UpdateTimer()
     {
-        if (!_closed && _visible && (!_paused || _ready.Any(item => item.Realtime) || _realtime.Count > 0)
-            && _width > 0 && _height > 0
-            && (_next < _items.Count || _ready.Count > 0 || _rasterizing || _active.Any(entry => entry.Moving)))
+        var hasWork = _paused
+            ? _realtime.Count > 0 || FindReadyItem(0) >= 0
+            : _next < _items.Count || _ready.Count > 0 || _realtime.Count > 0
+                || _rasterizing || _active.Any(static entry => entry.Moving);
+        if (!_closed && _visible && _width > 24 && _height > 0 && hasWork)
         {
             if (!_timer.IsRunning) _timer.Start();
         }
@@ -545,14 +556,12 @@ internal sealed partial class CompositionDanmakuEngine
         }
     }
 
-    private void EnsureGraphics(CanvasDevice device)
+    private void EnsureGraphics()
     {
-        if (_graphics is not null && ReferenceEquals(_device, device)) return;
-        if (_graphics is not null)
-        {
-            ClearVisuals();
-            ReleaseGraphics();
-        }
+        if (_graphics is not null) return;
+        // Win2D's UI surfaces and upload bitmaps share this device with each other,
+        // never with the worker's private CanvasDevice.
+        var device = CanvasDevice.GetSharedDevice();
         var graphics = CanvasComposition.CreateCompositionGraphicsDevice(_compositor, device);
         _graphics = graphics;
         _device = device;
@@ -565,7 +574,6 @@ internal sealed partial class CompositionDanmakuEngine
         {
             if (_closed || !ReferenceEquals(sender, _device)) return;
             ClearVisuals();
-            InvalidateRasterization();
             ReleaseGraphics();
             UpdateTimer();
         });
@@ -576,12 +584,13 @@ internal sealed partial class CompositionDanmakuEngine
             if (_closed || !ReferenceEquals(sender, _graphics)) return;
             // Old surface contents are invalid even if the graphics object survives.
             ClearVisuals();
-            InvalidateRasterization();
+            ClearIdleSurfaces();
             UpdateTimer();
         });
 
     private void ReleaseGraphics()
     {
+        ClearIdleSurfaces();
         if (_device is { } device) device.DeviceLost -= OnDeviceLost;
         _device = null;
         if (_graphics is { } graphics)
@@ -603,9 +612,83 @@ internal sealed partial class CompositionDanmakuEngine
         _active.RemoveAt(index);
         if (entry == _frozen) _frozen = null;
         _layer.Children.Remove(entry.Sprite);
-        entry.Sprite.Dispose();
-        entry.Brush.Dispose();
-        entry.Surface.Dispose();
+        entry.Sprite.StopAnimation("Offset");
+        ReturnSurface(entry.Slot);
+    }
+
+    private SurfaceSlot RentSurface(Size size)
+    {
+        if (_idleSprites.Count == 0)
+        {
+            var surface = _graphics!.CreateDrawingSurface(size, RasterPixelFormat, DirectXAlphaMode.Premultiplied);
+            CompositionSurfaceBrush? brush = null;
+            SpriteVisual? sprite = null;
+            try
+            {
+                brush = _compositor.CreateSurfaceBrush(surface);
+                brush.Stretch = CompositionStretch.Fill;
+                sprite = _compositor.CreateSpriteVisual();
+                sprite.Brush = brush;
+                return new SurfaceSlot(surface, brush, sprite, size);
+            }
+            catch
+            {
+                sprite?.Dispose();
+                brush?.Dispose();
+                surface.Dispose();
+                throw;
+            }
+        }
+
+        // Prefer an exact match to avoid reallocating the backing texture; use
+        // the oldest idle sprite if Win2D must resize its surface anyway.
+        var index = 0;
+        for (var i = _idleSprites.Count - 1; i >= 0; i--)
+        {
+            if (!_idleSprites[i].Size.Equals(size)) continue;
+            index = i;
+            break;
+        }
+        var slot = _idleSprites[index];
+        _idleSprites.RemoveAt(index);
+        _idleSurfaceBytes -= slot.Bytes;
+        if (slot.Size.Equals(size)) return slot;
+        try
+        {
+            CanvasComposition.Resize(slot.Surface, size);
+            slot.Size = size;
+            return slot;
+        }
+        catch
+        {
+            slot.Dispose();
+            throw;
+        }
+    }
+
+    private void ReturnSurface(SurfaceSlot slot)
+    {
+        if (_closed || slot.Bytes > MaxIdleSurfaceBytes)
+        {
+            slot.Dispose();
+            return;
+        }
+        while (_idleSprites.Count == MaxIdleSprites || slot.Bytes > MaxIdleSurfaceBytes - _idleSurfaceBytes)
+        {
+            var oldest = _idleSprites[0];
+            _idleSprites.RemoveAt(0);
+            _idleSurfaceBytes -= oldest.Bytes;
+            oldest.Dispose();
+        }
+        _idleSprites.Add(slot);
+        _idleSurfaceBytes += slot.Bytes;
+    }
+
+    private void ClearIdleSurfaces()
+    {
+        foreach (var slot in _idleSprites) slot.Dispose();
+        _idleSprites.Clear();
+        _idleSurfaceBytes = 0;
     }
 
     private void VerifyAccess()
@@ -614,13 +697,27 @@ internal sealed partial class CompositionDanmakuEngine
             throw new InvalidOperationException("Composition danmaku must be accessed on its UI DispatcherQueue.");
     }
 
-    private sealed class ActiveItem(DanmakuItem item, SpriteVisual sprite, CompositionSurfaceBrush brush,
-        CompositionDrawingSurface surface, float width, float height, float lane, bool rolling)
+    private sealed class SurfaceSlot(CompositionDrawingSurface surface, CompositionSurfaceBrush brush,
+        SpriteVisual sprite, Size size) : IDisposable
+    {
+        internal CompositionDrawingSurface Surface { get; } = surface;
+        internal SpriteVisual Sprite { get; } = sprite;
+        internal Size Size { get; set; } = size;
+        internal long Bytes => (long)Size.Width * (long)Size.Height * 4;
+
+        public void Dispose()
+        {
+            Sprite.Dispose();
+            brush.Dispose();
+            Surface.Dispose();
+        }
+    }
+
+    private sealed class ActiveItem(DanmakuItem item, SurfaceSlot slot, float width, float height, float lane, bool rolling)
     {
         internal DanmakuItem Item { get; } = item;
-        internal SpriteVisual Sprite { get; } = sprite;
-        internal CompositionSurfaceBrush Brush { get; } = brush;
-        internal CompositionDrawingSurface Surface { get; } = surface;
+        internal SurfaceSlot Slot { get; } = slot;
+        internal SpriteVisual Sprite => Slot.Sprite;
         internal float Width { get; } = width;
         internal float Height { get; } = height;
         internal float Lane { get; } = lane;
