@@ -80,7 +80,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         var type = DanmakuAutoRendererPolicy.ResolveEffectiveRenderer(vm.Renderer, _rendererMetrics);
         if (type != _rendererType)
         {
-            DismissHover();
+            ResetHoverTracking();
             PauseRendering();
             CloseWin2DRenderer();
             _compositionRenderer?.Close();

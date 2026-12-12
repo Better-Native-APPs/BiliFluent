@@ -187,12 +187,12 @@ namespace Richasy.Danmaku.Legacy
         }
 
         /// <summary>
-        /// Freezes one active ordinary danmaku without pausing the canvas.
-        /// An unknown source ID leaves the current frozen item unchanged.
+        /// Freezes the topmost hit if its source ID matches, returning its frozen bounds in DIPs.
         /// </summary>
-        public void FreezeItem(string sourceId)
+        public bool TryFreezeItem(double x, double y, string sourceId, out DanmakuHitInfo info)
         {
-            _render?.FreezeItem(sourceId);
+            info = default;
+            return _render != null && _render.TryFreezeItem(x, y, sourceId, out info);
         }
 
         public void ReleaseFrozenItem()

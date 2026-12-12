@@ -258,6 +258,12 @@ internal sealed partial class CompositionDanmakuEngine
     }
 
     internal bool TryHitTest(double x, double y, out DanmakuHitInfo info)
+        => TryHitTestCore(x, y, null, out info);
+
+    internal bool TryFreezeItem(double x, double y, string sourceId, out DanmakuHitInfo info)
+        => TryHitTestCore(x, y, sourceId, out info);
+
+    private bool TryHitTestCore(double x, double y, string? freezeSourceId, out DanmakuHitInfo info)
     {
         VerifyAccess();
         info = default;
@@ -266,23 +272,25 @@ internal sealed partial class CompositionDanmakuEngine
         for (var i = _active.Count - 1; i >= 0; i--)
         {
             var entry = _active[i];
+            if (y < entry.Y || y > entry.Y + entry.Height) continue;
             var left = entry.LiveX(now);
-            if (x < left || x > left + entry.Width || y < entry.Y || y > entry.Y + entry.Height) continue;
+            if (x < left || x > left + entry.Width) continue;
             var item = entry.Item;
+            if (freezeSourceId is not null)
+            {
+                if (!string.Equals(item.Id, freezeSourceId, StringComparison.Ordinal)) return false;
+                FreezeItem(entry, now);
+            }
             info = new DanmakuHitInfo(item.Id, item.Text, item.StartMs, item.Mode, new Rect(left, entry.Y, entry.Width, entry.Height));
             return true;
         }
         return false;
     }
 
-    internal void FreezeItem(string sourceId)
+    private void FreezeItem(ActiveItem entry, long now)
     {
-        VerifyAccess();
-        if (string.IsNullOrEmpty(sourceId)) return;
-        var entry = _active.FindLast(entry => string.Equals(entry.Item.Id, sourceId, StringComparison.Ordinal));
-        if (entry is null || entry == _frozen) return;
+        if (entry == _frozen) return;
         ReleaseFrozenItem();
-        var now = Stopwatch.GetTimestamp();
         Snapshot(entry, now);
         _frozen = entry;
         ApplyMotion(entry, now);
