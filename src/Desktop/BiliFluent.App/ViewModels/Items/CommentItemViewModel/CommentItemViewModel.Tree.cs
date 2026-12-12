@@ -30,7 +30,7 @@ public sealed partial class CommentItemViewModel
 
     /// <summary>此节点是否收起后代.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HiddenDescendantCount), nameof(CollapsedSummaryText))]
+    [NotifyPropertyChangedFor(nameof(HiddenDescendantCount), nameof(CollapsedSummaryText), nameof(ViewAllRepliesText))]
     public partial bool IsSubtreeCollapsed { get; private set; }
 
     /// <summary>收起后隐藏的已加载回复数.</summary>
@@ -41,15 +41,15 @@ public sealed partial class CommentItemViewModel
         ? FormatReplyCount(StringNames.CollapsedRepliesFormat, HiddenDescendantCount)
         : string.Empty;
 
-    /// <summary>发布时间与 IP 属地.</summary>
-    public string MetaLineText => CommentTreeBuilder.FormatTimeAndLocation(RelativeTime, LocationLabel);
+    /// <summary>发布时间与属地（不带多余「IP属地：」前缀）.</summary>
+    public string MetaLineText => CommentTreeBuilder.FormatTimeAndLocation(RelativeTime, Data.IpLocation);
 
     /// <summary>主列表当前可见的回复预览，按树序排列.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<CommentItemViewModel> PreviewReplies { get; internal set; } = [];
 
-    /// <summary>查看全部回复的入口文本，使用平台提供的回复总数.</summary>
-    public string ViewAllRepliesText => ChildCount > 0
+    /// <summary>查看全部回复的入口文本：仅在未收起且存在尚未内联展示的更多回复时显示，避免与收起摘要或已全量展示的预览重复.</summary>
+    public string ViewAllRepliesText => !IsSubtreeCollapsed && ChildCount > _descendantCount
         ? FormatReplyCount(StringNames.ViewAllRepliesFormat, ChildCount)
         : string.Empty;
 
@@ -63,6 +63,7 @@ public sealed partial class CommentItemViewModel
 
         var hadChildren = HasTreeChildren;
         _descendantCount = descendantCount;
+        OnPropertyChanged(nameof(ViewAllRepliesText));
         if (hadChildren != HasTreeChildren)
         {
             OnPropertyChanged(nameof(HasTreeChildren));

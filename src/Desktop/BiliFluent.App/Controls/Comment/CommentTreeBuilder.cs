@@ -116,13 +116,34 @@ internal static class CommentTreeBuilder
     public static string FormatTimeAndLocation(string? relativeTime, string? locationLabel)
     {
         var time = relativeTime?.Trim();
-        var location = locationLabel?.Trim();
+        var location = NormalizeLocation(locationLabel);
         if (string.IsNullOrEmpty(time))
         {
             return location ?? string.Empty;
         }
 
         return string.IsNullOrEmpty(location) ? time : $"{time} · {location}";
+    }
+
+    private static string? NormalizeLocation(string? locationLabel)
+    {
+        var span = locationLabel.AsSpan().Trim();
+        if (span.IsEmpty)
+        {
+            return null;
+        }
+
+        if (span.StartsWith("IP属地", StringComparison.OrdinalIgnoreCase))
+        {
+            span = span[4..].TrimStart();
+        }
+        else if (span.StartsWith("IP 属地", StringComparison.OrdinalIgnoreCase))
+        {
+            span = span[5..].TrimStart();
+        }
+
+        span = span.TrimStart('：', ':').Trim();
+        return span.IsEmpty ? null : span.ToString();
     }
 
     internal readonly record struct Node<T>(T Item, int Depth, int DescendantCount);
