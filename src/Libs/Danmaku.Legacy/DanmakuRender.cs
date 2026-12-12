@@ -37,6 +37,7 @@ namespace Richasy.Danmaku.Legacy
         private volatile CanvasDevice _device;
         private readonly RenderLayer[] _renderLayerList;
         private readonly object _renderLoopLock = new object();
+        private readonly DanmakuTextFormatCache<CanvasTextFormat> _textFormats = new(CreateTextFormat);
         private int _activeItemCount;
         private volatile int _renderGeneration;
         private volatile bool _isStopped;
@@ -339,9 +340,11 @@ namespace Richasy.Danmaku.Legacy
 
             DanmakuYSlotManager ySlotManager = _renderLayerList[layerId].YSlotManager;
 
+            DanmakuRenderItem renderItem = null;
+            bool added = false;
             try
             {
-                DanmakuRenderItem renderItem = new DanmakuRenderItem(danmakuItem, (float)_textOpacity);
+                renderItem = new DanmakuRenderItem(danmakuItem, (float)_textOpacity);
                 if (renderItem.Mode == DanmakuMode.Unknown)
                 {
                     Logger.Log($"Ignore unknown danmaku type ({renderItem.Mode}): {renderItem.Text}");
@@ -351,199 +354,86 @@ namespace Richasy.Danmaku.Legacy
                 if (!_autoControlDensity && _rollingDensity > 0 && renderItem.Mode == DanmakuMode.Rolling && _renderLayerList[layerId].RenderList.Count >= _rollingDensity)
                 {
                     // Skip rendering due to _rollingDensity
-                    renderItem.Dispose();
                     return;
                 }
 
-                using (CanvasTextFormat textFormat = new CanvasTextFormat())
+                float canvasWidth = CanvasWidth;
+                if (canvasWidth <= 24f)
                 {
-                    textFormat.LocaleName = "zh-CN";
-                    bool isBold = renderItem.IsBold == null ? _textBold : renderItem.IsBold.Value;
-                    textFormat.FontWeight = isBold ? FontWeights.Bold : FontWeights.Normal;
-                    textFormat.WordWrapping = CanvasWordWrapping.NoWrap;
-                    textFormat.HorizontalAlignment = CanvasHorizontalAlignment.Center;
-                    textFormat.VerticalAlignment = CanvasVerticalAlignment.Center;
-                    textFormat.TrimmingGranularity = CanvasTextTrimmingGranularity.None;
-                    textFormat.TrimmingSign = CanvasTrimmingSign.None;
-                    textFormat.Options = CanvasDrawTextOptions.EnableColorFont;
-                    if (renderItem.Mode == DanmakuMode.Top || renderItem.Mode == DanmakuMode.Bottom || renderItem.Mode == DanmakuMode.Subtitle)
-                    {
-                        textFormat.WordWrapping = CanvasWordWrapping.Wrap;
-                    }
+                    return;
+                }
 
-                    textFormat.FontSize = renderItem.FontSize;
-                    if (!danmakuItem.KeepDefinedFontSize)
+                float scale = _scale;
+                float fontSize = renderItem.FontSize;
+                if (!danmakuItem.KeepDefinedFontSize)
+                {
+                    fontSize = (float)(fontSize * _danmakuFontSizeScale);
+                    float widthDip = canvasWidth / scale;
+                    if (widthDip < StandardCanvasWidth)
                     {
-                        textFormat.FontSize = (float)(renderItem.FontSize * _danmakuFontSizeScale);
-                        var widthDip = CanvasWidth / _scale;
-                        if (widthDip < StandardCanvasWidth)
+                        fontSize = fontSize * widthDip / StandardCanvasWidth;
+                        if (fontSize >= 30f)
                         {
-                            textFormat.FontSize = textFormat.FontSize * widthDip / StandardCanvasWidth;
-                            if (textFormat.FontSize >= 30f)
-                            {
-                                textFormat.FontSize *= 0.75f;
-                            }
-                            renderItem.MarginBottom = (int)(renderItem.MarginBottom * CanvasWidth * 0.75f / StandardCanvasWidth);
+                            fontSize *= 0.75f;
                         }
+                        renderItem.MarginBottom = (int)(renderItem.MarginBottom * canvasWidth * 0.75f / StandardCanvasWidth);
                     }
-                    textFormat.FontSize = (int)Math.Max(textFormat.FontSize, 2f) * _scale;
+                }
+                fontSize = (int)Math.Max(fontSize, 2f) * scale;
+                string fontFamily = !string.IsNullOrWhiteSpace(renderItem.FontFamilyName) ? renderItem.FontFamilyName
+                    : renderItem.Mode == DanmakuMode.Advanced ? DefaultFontFamilyName : _defaultFontFamilyName;
+                var formatKey = new DanmakuTextFormatKey(fontFamily, fontSize, renderItem.IsBold ?? _textBold,
+                    renderItem.Mode is DanmakuMode.Top or DanmakuMode.Bottom or DanmakuMode.Subtitle);
 
-                    if (!string.IsNullOrWhiteSpace(renderItem.FontFamilyName))
+                // DirectWrite layout bounds are in DIPs. Create both layouts from the
+                // device before drawing so the format cache never holds a drawing session.
+                using (CanvasTextLayout measurement = CreateTextLayout(device, renderItem.Text, formatKey, canvasWidth - 24f, 0))
+                {
+                    if (measurement == null) return;
+                    renderItem.Width = (float)measurement.LayoutBounds.Width + 8f; // Border padding
+                    renderItem.Height = (float)measurement.LayoutBounds.Height;
+                    if (renderItem.HasOutline)
                     {
-                        textFormat.FontFamily = renderItem.FontFamilyName;
-                    }
-                    else if (renderItem.Mode == DanmakuMode.Advanced)
-                    {
-                        textFormat.FontFamily = DefaultFontFamilyName;
-                    }
-                    else
-                    {
-                        textFormat.FontFamily = _defaultFontFamilyName;
+                        renderItem.Height += renderItem.OutlineSize;
                     }
 
-                    string danmakuText = renderItem.Text;
-
-                    if (CanvasWidth <= 24f)
+                    if (renderItem.Width <= 0 || renderItem.Height <= 0
+                        || (_maxDanmakuSize > 0 && (renderItem.Width >= _maxDanmakuSize || renderItem.Height >= _maxDanmakuSize)))
                     {
                         return;
                     }
+                }
 
-                    // DirectWrite layout bounds are in DIPs. The same font size and width
-                    // constraints produce the same bounds without a DPI-bearing drawing session.
-                    using (CanvasTextLayout textLayout = new CanvasTextLayout(device, danmakuText, textFormat, CanvasWidth - 24f, 0))
-                    {
-                        renderItem.Width = (float)textLayout.LayoutBounds.Width + 8f; // Border padding
-                        renderItem.Height = (float)textLayout.LayoutBounds.Height;
-                        if (renderItem.HasOutline)
-                        {
-                            renderItem.Height += renderItem.OutlineSize;
-                        }
+                // Reject sprites at the density limit before allocating a draw layout or GPU surface.
+                PositionItem(renderItem, danmakuItem, ySlotManager);
+                if (_autoControlDensity && renderItem.AllowDensityControl && IsOrdinaryMode(renderItem.Mode) && !renderItem.NeedToReleaseYSlot)
+                    return;
 
-                        if (renderItem.Width <= 0 || renderItem.Height <= 0
-                            || (_maxDanmakuSize > 0 && (renderItem.Width >= _maxDanmakuSize || renderItem.Height >= _maxDanmakuSize)))
-                        {
-                            return;
-                        }
-                    }
-
-                    // Do initial rendering
+                using (CanvasTextLayout textLayout = CreateTextLayout(device, renderItem.Text, formatKey, renderItem.Width, renderItem.Height))
+                {
+                    if (textLayout == null) return;
                     // Geometry is already expressed in raster pixels; don't scale
                     // the offscreen bitmap a second time.
                     renderItem.RenderTarget = new CanvasRenderTarget(device, renderItem.Width, renderItem.Height, 96);
                     using (CanvasDrawingSession drawingSession = renderItem.RenderTarget.CreateDrawingSession())
                     {
-                        using (CanvasTextLayout textLayout = new CanvasTextLayout(drawingSession, danmakuText, textFormat, renderItem.Width, renderItem.Height))
+                        textLayout.Options = CanvasDrawTextOptions.EnableColorFont;
+                        drawingSession.Clear(Colors.Transparent);
+                        if (renderItem.HasBorder || DebugMode)
                         {
-                            textLayout.Options = CanvasDrawTextOptions.EnableColorFont;
-                            // Calculate initial position
-                            switch (renderItem.Mode)
-                            {
-                                case DanmakuMode.Rolling:
-                                    {
-                                        renderItem.NeedToReleaseYSlot = ySlotManager.GetY(renderItem.Id, (uint)renderItem.Height, out uint y);
-                                        renderItem.StartX = CanvasWidth;
-                                        renderItem.StartY = y;
-                                        break;
-                                    }
-                                case DanmakuMode.Bottom:
-                                case DanmakuMode.Top:
-                                    {
-                                        renderItem.NeedToReleaseYSlot = ySlotManager.GetY(renderItem.Id, (uint)renderItem.Height, out uint y);
-                                        renderItem.StartX = (CanvasWidth - renderItem.Width) / 2;
-                                        renderItem.StartY = y;
-                                        break;
-                                    }
-                                case DanmakuMode.ReverseRolling:
-                                    {
-                                        renderItem.NeedToReleaseYSlot = ySlotManager.GetY(renderItem.Id, (uint)renderItem.Height, out uint y);
-                                        renderItem.StartX = -renderItem.Width;
-                                        renderItem.StartY = y;
-                                        break;
-                                    }
-                                case DanmakuMode.Advanced:
-                                    {
-                                        if (renderItem.AlignmentMode == DanmakuAlignmentMode.Default)
-                                        {
-                                            Vector2 anchor = GetAdvancedAnchor(renderItem);
-                                            renderItem.StartX = ResolveAdvancedCoordinate(renderItem.DefinedStartX, CanvasWidth, AdvancedReferenceCanvasWidth) - anchor.X;
-                                            renderItem.StartY = ResolveAdvancedCoordinate(renderItem.DefinedStartY, CanvasHeight, AdvancedReferenceCanvasHeight) - anchor.Y;
-                                            renderItem.EndX = ResolveAdvancedCoordinate(renderItem.DefinedEndX, CanvasWidth, AdvancedReferenceCanvasWidth) - anchor.X;
-                                            renderItem.EndY = ResolveAdvancedCoordinate(renderItem.DefinedEndY, CanvasHeight, AdvancedReferenceCanvasHeight) - anchor.Y;
-                                            renderItem.SetMotionPath(danmakuItem.MotionPath, CanvasWidth, CanvasHeight, anchor);
-                                        }
-                                        else
-                                        {
-                                            if (renderItem.AlignmentMode == DanmakuAlignmentMode.LowerLeft
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.MiddleLeft
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.UpperLeft)
-                                            {
-                                                renderItem.StartX = renderItem.MarginLeft;
-                                            }
-                                            else if (renderItem.AlignmentMode == DanmakuAlignmentMode.LowerCenter
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.MiddleCenter
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.UpperCenter)
-                                            {
-                                                renderItem.StartX = (CanvasWidth - renderItem.Width) / 2;
-                                            }
-                                            else if (renderItem.AlignmentMode == DanmakuAlignmentMode.LowerRight
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.MiddleRight
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.UpperRight)
-                                            {
-                                                renderItem.StartX = CanvasWidth - renderItem.Width - renderItem.MarginRight;
-                                            }
-
-                                            if (renderItem.AlignmentMode == DanmakuAlignmentMode.LowerLeft
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.LowerCenter
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.LowerRight)
-                                            {
-                                                renderItem.StartY = CanvasHeight - renderItem.Height - renderItem.MarginBottom;
-                                            }
-                                            else if (renderItem.AlignmentMode == DanmakuAlignmentMode.MiddleLeft
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.MiddleCenter
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.MiddleRight)
-                                            {
-                                                renderItem.StartY = (CanvasHeight - renderItem.Height) / 2;
-                                            }
-                                            else if (renderItem.AlignmentMode == DanmakuAlignmentMode.UpperLeft
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.UpperCenter
-                                                || renderItem.AlignmentMode == DanmakuAlignmentMode.UpperRight)
-                                            {
-                                                renderItem.StartY = 0;
-                                            }
-
-                                            renderItem.EndX = renderItem.StartX;
-                                            renderItem.EndY = renderItem.StartY;
-                                        }
-                                        break;
-                                    }
-                            }
-                            renderItem.X = renderItem.StartX;
-                            renderItem.Y = renderItem.StartY;
-
-                            if (_autoControlDensity && renderItem.AllowDensityControl && IsOrdinaryMode(renderItem.Mode) && !renderItem.NeedToReleaseYSlot)
-                            {
-                                // Skip rendering due to _autoControlDensity
-                                renderItem.Dispose();
-                                return;
-                            }
-
-                            drawingSession.Clear(Colors.Transparent);
-                            if (renderItem.HasBorder || DebugMode)
-                            {
-                                drawingSession.DrawRectangle(0, 0, renderItem.Width, renderItem.Height, _borderColor, 4f);
-                            }
-                            if (renderItem.HasOutline && _outlineSize > 0)
-                            {
-                                Color outlineColor = renderItem.TextColor.R + renderItem.TextColor.G + renderItem.TextColor.B < 0x20 ? Colors.White : renderItem.OutlineColor;
-                                outlineColor.A = renderItem.TextColor.A;
-                                float radius = (float)_outlineSize * _scale / 2;
-                                for (int y = -1; y <= 1; y++)
-                                    for (int x = -1; x <= 1; x++)
-                                        if (x != 0 || y != 0)
-                                            drawingSession.DrawTextLayout(textLayout, x * radius, y * radius, outlineColor);
-                            }
-                            drawingSession.DrawTextLayout(textLayout, 0, 0, renderItem.TextColor);
+                            drawingSession.DrawRectangle(0, 0, renderItem.Width, renderItem.Height, _borderColor, 4f);
                         }
+                        if (renderItem.HasOutline && _outlineSize > 0)
+                        {
+                            Color outlineColor = renderItem.TextColor.R + renderItem.TextColor.G + renderItem.TextColor.B < 0x20 ? Colors.White : renderItem.OutlineColor;
+                            outlineColor.A = renderItem.TextColor.A;
+                            float radius = (float)_outlineSize * _scale / 2;
+                            for (int y = -1; y <= 1; y++)
+                                for (int x = -1; x <= 1; x++)
+                                    if (x != 0 || y != 0)
+                                        drawingSession.DrawTextLayout(textLayout, x * radius, y * radius, outlineColor);
+                        }
+                        drawingSession.DrawTextLayout(textLayout, 0, 0, renderItem.TextColor);
                     }
                 }
 
@@ -574,15 +464,13 @@ namespace Richasy.Danmaku.Legacy
                 {
                     if (_isStopped || !_isVisible || generation != _renderGeneration)
                     {
-                        if (renderItem.NeedToReleaseYSlot)
-                            ySlotManager.ReleaseYSlot(renderItem.Id, (uint)renderItem.StartY);
-                        renderItem.Dispose();
                         return;
                     }
 
                     lock (_renderLayerList[layerId].RenderList)
                     {
                         _renderLayerList[layerId].RenderList.Add(renderItem);
+                        added = true;
                         Interlocked.Increment(ref _activeItemCount);
                     }
                     UpdateRenderLoop(invalidate: _isPaused);
@@ -596,6 +484,97 @@ namespace Richasy.Danmaku.Legacy
                     device.RaiseDeviceLost();
                     Clear();
                 }
+            }
+            finally
+            {
+                // Dispose rejected sprites outside the draw/list locks and after
+                // the drawing session has finished using their render target.
+                if (!added && renderItem != null)
+                {
+                    if (renderItem.NeedToReleaseYSlot)
+                        ySlotManager.ReleaseYSlot(renderItem.Id, (uint)renderItem.StartY);
+                    renderItem.Dispose();
+                }
+            }
+        }
+
+        private CanvasTextLayout CreateTextLayout(CanvasDevice device, string text, DanmakuTextFormatKey key, float width, float height)
+            => _textFormats.CreateLayout(key, (device, text, width, height),
+                static (format, args) => new CanvasTextLayout(args.device, args.text, format, args.width, args.height));
+
+        private void PositionItem(DanmakuRenderItem renderItem, DanmakuItem danmakuItem, DanmakuYSlotManager ySlotManager)
+        {
+            switch (renderItem.Mode)
+            {
+                case DanmakuMode.Rolling:
+                case DanmakuMode.Bottom:
+                case DanmakuMode.Top:
+                case DanmakuMode.ReverseRolling:
+                    renderItem.NeedToReleaseYSlot = ySlotManager.GetY(renderItem.Id, (uint)renderItem.Height, out uint y);
+                    renderItem.StartX = renderItem.Mode switch
+                    {
+                        DanmakuMode.Rolling => CanvasWidth,
+                        DanmakuMode.ReverseRolling => -renderItem.Width,
+                        _ => (CanvasWidth - renderItem.Width) / 2,
+                    };
+                    renderItem.StartY = y;
+                    break;
+                case DanmakuMode.Advanced:
+                    if (renderItem.AlignmentMode == DanmakuAlignmentMode.Default)
+                    {
+                        Vector2 anchor = GetAdvancedAnchor(renderItem);
+                        renderItem.StartX = ResolveAdvancedCoordinate(renderItem.DefinedStartX, CanvasWidth, AdvancedReferenceCanvasWidth) - anchor.X;
+                        renderItem.StartY = ResolveAdvancedCoordinate(renderItem.DefinedStartY, CanvasHeight, AdvancedReferenceCanvasHeight) - anchor.Y;
+                        renderItem.EndX = ResolveAdvancedCoordinate(renderItem.DefinedEndX, CanvasWidth, AdvancedReferenceCanvasWidth) - anchor.X;
+                        renderItem.EndY = ResolveAdvancedCoordinate(renderItem.DefinedEndY, CanvasHeight, AdvancedReferenceCanvasHeight) - anchor.Y;
+                        renderItem.SetMotionPath(danmakuItem.MotionPath, CanvasWidth, CanvasHeight, anchor);
+                    }
+                    else
+                    {
+                        renderItem.StartX = renderItem.AlignmentMode switch
+                        {
+                            DanmakuAlignmentMode.LowerLeft or DanmakuAlignmentMode.MiddleLeft or DanmakuAlignmentMode.UpperLeft => renderItem.MarginLeft,
+                            DanmakuAlignmentMode.LowerCenter or DanmakuAlignmentMode.MiddleCenter or DanmakuAlignmentMode.UpperCenter => (CanvasWidth - renderItem.Width) / 2,
+                            DanmakuAlignmentMode.LowerRight or DanmakuAlignmentMode.MiddleRight or DanmakuAlignmentMode.UpperRight => CanvasWidth - renderItem.Width - renderItem.MarginRight,
+                            _ => renderItem.StartX,
+                        };
+                        renderItem.StartY = renderItem.AlignmentMode switch
+                        {
+                            DanmakuAlignmentMode.LowerLeft or DanmakuAlignmentMode.LowerCenter or DanmakuAlignmentMode.LowerRight => CanvasHeight - renderItem.Height - renderItem.MarginBottom,
+                            DanmakuAlignmentMode.MiddleLeft or DanmakuAlignmentMode.MiddleCenter or DanmakuAlignmentMode.MiddleRight => (CanvasHeight - renderItem.Height) / 2,
+                            DanmakuAlignmentMode.UpperLeft or DanmakuAlignmentMode.UpperCenter or DanmakuAlignmentMode.UpperRight => 0,
+                            _ => renderItem.StartY,
+                        };
+                        renderItem.EndX = renderItem.StartX;
+                        renderItem.EndY = renderItem.StartY;
+                    }
+                    break;
+            }
+            renderItem.X = renderItem.StartX;
+            renderItem.Y = renderItem.StartY;
+        }
+
+        private static CanvasTextFormat CreateTextFormat(DanmakuTextFormatKey key)
+        {
+            var format = new CanvasTextFormat();
+            try
+            {
+                format.LocaleName = "zh-CN";
+                format.FontFamily = key.FontFamily;
+                format.FontSize = key.FontSize;
+                format.FontWeight = key.IsBold ? FontWeights.Bold : FontWeights.Normal;
+                format.WordWrapping = key.Wrap ? CanvasWordWrapping.Wrap : CanvasWordWrapping.NoWrap;
+                format.HorizontalAlignment = CanvasHorizontalAlignment.Center;
+                format.VerticalAlignment = CanvasVerticalAlignment.Center;
+                format.TrimmingGranularity = CanvasTextTrimmingGranularity.None;
+                format.TrimmingSign = CanvasTrimmingSign.None;
+                format.Options = CanvasDrawTextOptions.EnableColorFont;
+                return format;
+            }
+            catch
+            {
+                format.Dispose();
+                throw;
             }
         }
 
@@ -706,6 +685,9 @@ namespace Richasy.Danmaku.Legacy
                 canvas = _canvas;
                 _canvas = null;
             }
+            // Formats are device-independent; each layout uses the current device.
+            // Font/DPI changes use a different key and old entries stay bounded.
+            _textFormats.Dispose();
             if (_container != null)
             {
                 if (_xamlRoot != null) _xamlRoot.Changed -= OnXamlRootChanged;
@@ -798,6 +780,7 @@ namespace Richasy.Danmaku.Legacy
             var now = Stopwatch.GetTimestamp();
             var previous = Interlocked.Exchange(ref _lastUpdateTimestamp, now);
             float elapsedMs = previous == 0 ? 0 : (float)Math.Clamp(Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds, 0, 50);
+            bool canvasPaused = sender.Paused;
             for (uint layerId = 0; layerId < _renderLayerList.Length; layerId++)
             {
                 DanmakuYSlotManager ySlotManager = _renderLayerList[layerId].YSlotManager;
@@ -836,7 +819,7 @@ namespace Richasy.Danmaku.Legacy
                         {
                             case DanmakuMode.Rolling:
                                 {
-                                    if (!sender.Paused)
+                                    if (!canvasPaused)
                                     {
                                         renderItem.X -= elapsedMs * AdjustRollingSpeedByWidth(_rollingSpeed, renderItem.Width);
                                     }
@@ -870,7 +853,7 @@ namespace Richasy.Danmaku.Legacy
                                 }
                             case DanmakuMode.ReverseRolling:
                                 {
-                                    if (!sender.Paused)
+                                    if (!canvasPaused)
                                     {
                                         renderItem.X += elapsedMs * AdjustRollingSpeedByWidth(_rollingSpeed, renderItem.Width);
                                     }
@@ -948,7 +931,8 @@ namespace Richasy.Danmaku.Legacy
 
             try
             {
-                args.DrawingSession.Transform = new Matrix3x2 { M11 = 1f / _scale, M22 = 1f / _scale };
+                CanvasDrawingSession drawingSession = args.DrawingSession;
+                drawingSession.Transform = new Matrix3x2 { M11 = 1f / _scale, M22 = 1f / _scale };
                 for (uint layerId = 0; layerId < _renderLayerList.Length; layerId++)
                 {
                     if (!_renderLayerList[layerId].IsEnabled)
@@ -981,7 +965,7 @@ namespace Richasy.Danmaku.Legacy
                                     case DanmakuMode.Top:
                                         {
                                             // Preserve painter order for the reverse-order hit test.
-                                            spriteBatch ??= args.DrawingSession.CreateSpriteBatch(CanvasSpriteSortMode.None);
+                                            spriteBatch ??= drawingSession.CreateSpriteBatch(CanvasSpriteSortMode.None);
                                             spriteBatch.Draw(renderItem.RenderTarget, GetOrdinaryPosition(renderItem));
                                             renderItem.HasBeenDrawn = true;
 
@@ -992,7 +976,7 @@ namespace Richasy.Danmaku.Legacy
                                             // Flush ordinary sprites before an effect in a mixed layer.
                                             spriteBatch?.Dispose();
                                             spriteBatch = null;
-                                            args.DrawingSession.DrawImage(renderItem.TransformEffect, new Vector2(renderItem.X, renderItem.Y));
+                                            drawingSession.DrawImage(renderItem.TransformEffect, new Vector2(renderItem.X, renderItem.Y));
 
                                             break;
                                         }
@@ -1008,12 +992,13 @@ namespace Richasy.Danmaku.Legacy
                 }
                 if (DebugMode)
                 {
-                    if (args.Timing.ElapsedTime.TotalMilliseconds > 0)
+                    double elapsedMs = args.Timing.ElapsedTime.TotalMilliseconds;
+                    if (elapsedMs > 0)
                     {
-                        int fps = (int)(1000 / args.Timing.ElapsedTime.TotalMilliseconds);
-                        args.DrawingSession.FillRectangle(0, 0, 320, 30, fps >= 30 ? Colors.Gray : Colors.Red);
+                        int fps = (int)(1000 / elapsedMs);
+                        drawingSession.FillRectangle(0, 0, 320, 30, fps >= 30 ? Colors.Gray : Colors.Red);
                         string debugText = $"fps:{fps} count:{totalCount} {(int)CanvasWidth}x{(int)CanvasHeight}";
-                        args.DrawingSession.DrawText(debugText, 0, 0, Colors.LightGreen);
+                        drawingSession.DrawText(debugText, 0, 0, Colors.LightGreen);
                     }
                 }
             }

@@ -35,6 +35,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     private bool _hasDanmakuList;
     private bool _isRendererRunning;
     private DanmakuFrostMaster? _danmakuMaster;
+    private Win2DPositionThrottle _win2DPositionThrottle;
     private CompositionDanmakuEngine? _compositionRenderer;
     private MpvAssDanmakuRenderer? _mpvRenderer;
     private DanmakuRendererType _rendererType;
@@ -142,7 +143,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _hasDanmakuList = false;
         _rendererMetrics = default;
         _redrawPending = false;
-        _danmakuMaster?.Clear();
+        ClearWin2D();
         _compositionRenderer?.Clear();
         _mpvRenderer?.Clear();
         PauseRendering();
@@ -286,7 +287,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _rendererMetrics = default;
         _lastProgress = 0;
 
-        _danmakuMaster?.Clear();
+        ClearWin2D();
         _compositionRenderer?.Clear();
         _mpvRenderer?.Clear();
         PauseRendering();
@@ -309,11 +310,11 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         if (MarshalToUi(() => OnProgressChanged(sender, e))) return;
         if (!ReferenceEquals(sender, _subscribedViewModel)) return;
         _lastProgress = e;
-        if (_isRendererRunning)
+        if (_isRendererRunning && _observedPlayer is null)
         {
             var ms = CurrentPositionMs();
-            _danmakuMaster?.UpdateTime(ms);
-            if (_observedPlayer is null) _compositionRenderer?.UpdateTime(ms);
+            UpdateWin2DTime(ms);
+            _compositionRenderer?.UpdateTime(ms);
         }
     }
 
@@ -508,7 +509,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                 _hasDanmakuList = danmakus.Count > 0;
                 _redrawPending = false;
                 var position = CurrentPositionMs();
-                _danmakuMaster?.Seek(ToPositionMs(_lastProgress));
+                SeekWin2D(position);
                 _compositionRenderer?.Seek(position);
 
                 ResetDanmakuStyle();
@@ -605,6 +606,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         _observedRoot = null;
         _playerViewModel = null;
         _playbackState = new();
+        _win2DPositionThrottle.Reset();
         _rendererNeedsSeek = false;
         _positionObservedDuringSeek = false;
     }
@@ -656,7 +658,10 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
                 if (!_isRendererRunning && _hasDanmakuList && _playbackState.ShouldRun(state))
                     UpdateRendererPlaybackState(force: true);
                 else if (_isRendererRunning)
+                {
+                    UpdateWin2DTime(position);
                     _compositionRenderer?.UpdateTime(position);
+                }
                 return;
             }
 
@@ -687,6 +692,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
             // Ignore any pause callback already queued for the previous generation.
             Interlocked.Increment(ref _playbackHostVersion);
             _playbackState.ResetMedia();
+            _win2DPositionThrottle.Reset();
             _rendererNeedsSeek = _positionObservedDuringSeek = false;
             ResetHoverTracking();
         }
@@ -749,6 +755,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
 
     private void CloseWin2DRenderer()
     {
+        _win2DPositionThrottle.Reset();
         if (_canvas is not null)
         {
             _canvas.CreateResources -= OnWin2DCreateResources;
@@ -829,7 +836,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         var position = CurrentPositionMs();
         if (!_isRendererRunning) ResetHoverTracking();
         _danmakuMaster?.Resume();
-        _danmakuMaster?.UpdateTime(position);
+        UpdateWin2DTime(position);
         _compositionRenderer?.UpdateTime(position);
         _compositionRenderer?.Resume();
         _isRendererRunning = true;
@@ -839,6 +846,7 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
     {
         var wasRunning = _isRendererRunning;
         _isRendererRunning = false;
+        _win2DPositionThrottle.ResetInterval();
         _danmakuMaster?.Pause();
         _compositionRenderer?.Pause();
         if (wasRunning || !_hasDanmakuList) ResetHoverTracking();
@@ -849,8 +857,26 @@ public sealed partial class VideoDanmakuPanel : DanmakuControlBase
         ResetHoverTracking();
         var position = CurrentPositionMs();
         _compositionRenderer?.Seek(position);
-        _danmakuMaster?.Seek(position);
+        SeekWin2D(position);
         _rendererNeedsSeek = _positionObservedDuringSeek = false;
+    }
+
+    private void UpdateWin2DTime(uint position)
+    {
+        if (_danmakuMaster is { } master && _win2DPositionThrottle.TryAdvance(position, Stopwatch.GetTimestamp()))
+            master.UpdateTime(position);
+    }
+
+    private void SeekWin2D(uint position)
+    {
+        _win2DPositionThrottle.Reset();
+        _danmakuMaster?.Seek(position);
+    }
+
+    private void ClearWin2D()
+    {
+        _win2DPositionThrottle.Reset();
+        _danmakuMaster?.Clear();
     }
 
     private bool MarshalToUi(Action action)
