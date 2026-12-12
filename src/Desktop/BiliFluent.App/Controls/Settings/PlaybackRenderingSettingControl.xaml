@@ -52,11 +52,6 @@
                 <community:SettingsCard x:Name="AdaptiveSharpenCard" Description="{ext:Locale Name=ShaderAdaptiveSharpenDescription}" Header="Adaptive Sharpen" Visibility="Collapsed">
                     <ToggleSwitch x:Name="AdaptiveSharpenSwitch" AutomationProperties.Name="Adaptive Sharpen" Toggled="OnAdaptiveSharpenToggled" />
                 </community:SettingsCard>
-                <community:SettingsExpander
-                    x:Name="ShaderPacksExpander"
-                    Description="{ext:Locale Name=ShaderPacksDescription}"
-                    Header="{ext:Locale Name=ShaderPacksHeader}"
-                    Visibility="Collapsed" />
                 <community:SettingsCard
                     x:Name="CustomShaderCard"
                     Description="{ext:Locale Name=ShaderCustomFolderDescription}"
@@ -80,6 +75,15 @@
                     <Button Click="OnResetShadersClick" Content="{ext:Locale Name=ShaderReset}" />
                 </community:SettingsCard>
             </community:SettingsExpander.Items>
+        </community:SettingsExpander>
+        <community:SettingsExpander
+            x:Name="ShaderPacksExpander"
+            Description="{ext:Locale Name=ShaderPacksDescription}"
+            Header="{ext:Locale Name=ShaderPacksHeader}"
+            Visibility="Collapsed">
+            <community:SettingsExpander.HeaderIcon>
+                <ic:SymbolIcon Symbol="ArrowDownload" />
+            </community:SettingsExpander.HeaderIcon>
         </community:SettingsExpander>
         <community:SettingsCard
             x:Name="HardwareVsrCard"
