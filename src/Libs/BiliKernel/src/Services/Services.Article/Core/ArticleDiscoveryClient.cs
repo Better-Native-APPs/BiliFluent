@@ -7,13 +7,12 @@ using Richasy.BiliKernel.Bili.Authorization;
 using Richasy.BiliKernel.Http;
 using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Article;
-using Richasy.BiliKernel.Services.Article.Core.Models;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Richasy.BiliKernel.Services.Article.Core;
 
-internal sealed class ArticleDiscoveryClient
+internal sealed partial class ArticleDiscoveryClient
 {
     private readonly BiliHttpClient _httpClient;
     private readonly BiliAuthenticator _authenticator;
@@ -115,7 +114,7 @@ internal sealed class ArticleDiscoveryClient
         var sourceJson = await GetArticleInitialJsonAsync(article, cancellationToken).ConfigureAwait(false);
         var articleContent = JsonSerializer.Deserialize(sourceJson, SourceGenerationContext.Default.ArticleContentResponse)
             ?? throw new KernelException("无法解析该文章的内容.");
-        var articleView = await GetArticleMetadataAsync(article, cancellationToken).ConfigureAwait(false);
+        var articleView = await GetMetadataAsync(article.Id, null, null, null, cancellationToken).ConfigureAwait(false);
         return articleContent.ToArticleDetail(article, articleView);
     }
 
@@ -127,18 +126,5 @@ internal sealed class ArticleDiscoveryClient
         const string pattern = @"window\.__INITIAL_STATE__\s*=\s*(\{.*?\});";
         var match = Regex.Match(html, pattern, RegexOptions.Singleline);
         return match.Success ? match.Groups[1].Value : null;
-    }
-
-    private async Task<ArticleViewResponse> GetArticleMetadataAsync(ArticleIdentifier article, CancellationToken cancellationToken)
-    {
-        var parameters = new Dictionary<string, string>
-        {
-            { "id", article.Id },
-        };
-        var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Article.ArticleViewInfo));
-        _authenticator.AuthorizeRestRequest(request, parameters);
-        var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var responseObj = await BiliHttpClient.ParseAsync(response, SourceGenerationContext.Default.BiliDataResponseArticleViewResponse).ConfigureAwait(false);
-        return responseObj.Data ?? throw new KernelException("无法获取文章元数据");
     }
 }

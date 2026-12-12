@@ -1,14 +1,10 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using Microsoft.Extensions.Logging;
-using Richasy.BiliKernel.Authenticator;
-using Richasy.BiliKernel.Bili;
-using Richasy.BiliKernel.Http;
+using Richasy.BiliKernel.Bili.Article;
 using Richasy.BiliKernel.Models.Appearance;
 using Richasy.BiliKernel.Models.Article;
 using Richasy.BiliKernel.Models.User;
-using System.Security.Cryptography;
-using System.Web;
 
 namespace BiliCopilot.UI.Services.Articles;
 
@@ -16,23 +12,14 @@ namespace BiliCopilot.UI.Services.Articles;
 public sealed class ArticleDetailReader
 {
     private readonly ArticleRawHtmlClient _raw;
-    private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _sendMetadata;
-    private readonly Action<HttpRequestMessage, Dictionary<string, string>> _authorizeMetadata;
+    private readonly IArticleMetadataService _metadata;
     private readonly ILogger<ArticleDetailReader>? _logger;
 
     /// <summary>Uses the registered shared SDK services without changing their transport or authentication.</summary>
-    public ArticleDetailReader(ArticleRawHtmlClient raw, BiliHttpClient client,
-        BiliAuthenticator authenticator, ILogger<ArticleDetailReader> logger)
-        : this(raw, client.SendAsync, (request, parameters) => authenticator.AuthorizeRestRequest(request, parameters), logger) { }
-
-    // Explicit offline boundaries only; production uses the public SDK methods above, never reflection.
-    internal ArticleDetailReader(ArticleRawHtmlClient raw,
-        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> sendMetadata,
-        Action<HttpRequestMessage, Dictionary<string, string>> authorizeMetadata, ILogger<ArticleDetailReader>? logger = null)
+    public ArticleDetailReader(ArticleRawHtmlClient raw, IArticleMetadataService metadata, ILogger<ArticleDetailReader> logger)
     {
         _raw = raw;
-        _sendMetadata = sendMetadata;
-        _authorizeMetadata = authorizeMetadata;
+        _metadata = metadata;
         _logger = logger;
     }
 
@@ -50,7 +37,8 @@ public sealed class ArticleDetailReader
             cancellationToken.ThrowIfCancellationRequested();
             var avatar = projection.AvatarUrl is null ? null : new BiliImage(new Uri(projection.AvatarUrl, UriKind.Absolute));
             var profile = new UserDetailProfile(new UserProfile(projection.AuthorId, projection.AuthorName, avatar));
-            var counts = metadata?.Counters ?? projection.Counters;
+            var counts = metadata is null ? projection.Counters
+                : new ArticleCounters(metadata.Views, metadata.Favorites, metadata.Likes, metadata.Replies, metadata.Shares, metadata.Coins);
             var community = new ArticleCommunityInformation(id, counts.Views, counts.Favorites, counts.Likes,
                 counts.Replies, counts.Shares, counts.Coins);
             // Keep the caller's identifier/title/summary/cover and original comment identity.
@@ -108,11 +96,14 @@ public sealed class ArticleDetailReader
         return ArticleContentParser.ParseArticleViewJson(json, articleId, cancellationToken);
     }
 
-    private async Task<ArticleReadMetadata?> TryReadMetadataAsync(string articleId, string authorId, CancellationToken cancellationToken)
+    private async Task<ArticleMetadata?> TryReadMetadataAsync(string articleId, string authorId, CancellationToken cancellationToken)
     {
         try
         {
-            return await ReadMetadataAsync(articleId, authorId, cancellationToken).ConfigureAwait(false);
+            var cache = _raw.Cache;
+            var generation = cache?.Generation ?? 0;
+            return await _metadata.GetMetadataAsync(articleId, authorId, cache is null ? null : cache.ReadMetadata,
+                cache is null ? null : (key, value) => cache.WriteMetadata(key, value, generation), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -120,30 +111,5 @@ public sealed class ArticleDetailReader
             // ArticleDetail requires bool flags, so unavailable interaction state uses its false defaults.
             return null;
         }
-    }
-
-    private async Task<ArticleReadMetadata> ReadMetadataAsync(string articleId, string authorId, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        using var request = BiliHttpClient.CreateRequest(HttpMethod.Get, new Uri(BiliApis.Article.ArticleViewInfo));
-        _authorizeMetadata(request, new Dictionary<string, string> { ["id"] = articleId });
-        cancellationToken.ThrowIfCancellationRequested();
-        // Derive a session namespace without persisting credentials or account interaction flags.
-        var accessKey = HttpUtility.ParseQueryString(request.RequestUri!.Query)["access_key"] ?? string.Empty;
-        var cookies = request.Headers.TryGetValues("Cookie", out var values) ? string.Join(";", values) : string.Empty;
-        var session = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(accessKey + "\n" + cookies)));
-        var cacheKey = articleId + ":" + authorId + ":" + session;
-        var generation = _raw.Cache?.Generation ?? 0;
-        if (_raw.Cache?.ReadMetadata(cacheKey) is { } cached) return cached;
-        using var response = await _sendMetadata(request, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        response.EnsureSuccessStatusCode();
-        // The SDK already buffered/validated this JSON. This bounds our decoding, not its hidden buffer.
-        var json = await ArticleRawHtmlClient.ReadUtf8BodyAsync(response.Content,
-            ArticleContentParser.MaximumMetadataCharacters * 4, ArticleContentParser.MaximumMetadataCharacters,
-            cancellationToken).ConfigureAwait(false);
-        var metadata = ArticleContentParser.ParseMetadata(json, authorId, cancellationToken);
-        _raw.Cache?.WriteMetadata(cacheKey, metadata, generation);
-        return metadata;
     }
 }

@@ -8,9 +8,9 @@ using Richasy.BiliKernel.Models.Moment;
 using Richasy.BiliKernel.Models.User;
 using System.Text.Json;
 
-namespace BiliCopilot.UI.Services.UserSpace;
+namespace Richasy.BiliKernel.Services.User;
 
-public sealed partial class UserSpaceService
+public sealed partial class UserSpaceProtocol
 {
     /// <summary>The SDK's gRPC adapter discards pin modules; only this Web tag establishes a pin.</summary>
     public async Task<MomentInformation?> GetPinnedDynamicAsync(string mid, CancellationToken token)
@@ -44,8 +44,8 @@ public sealed partial class UserSpaceService
             foreach (var node in ArrayItems(nodes))
             {
                 if (Text(node, "type") == "RICH_TEXT_NODE_TYPE_EMOJI" && Text(node, "text") is string name
-                    && ImageUrl(Text(Get(node, "emoji"), "icon_url")) is Uri icon)
-                    emotes.TryAdd(name, new BiliImage(icon));
+                    && ImageUrl(Text(Get(node, "emoji"), "icon_url")) is Uri icon && !emotes.ContainsKey(name))
+                    emotes.Add(name, new BiliImage(icon));
             }
         }
 

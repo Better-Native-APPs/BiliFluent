@@ -11,7 +11,6 @@ internal static partial class ArticleContentParser
 {
     internal const int MaximumHtmlCharacters = 4 * 1024 * 1024;
     internal const int MaximumJsonCharacters = 2 * 1024 * 1024;
-    internal const int MaximumMetadataCharacters = 256 * 1024;
     internal const int MaximumOutputCharacters = 2 * 1024 * 1024;
     private const int MaximumDepth = 32;
     private const int MaximumNodes = 50000;
@@ -88,38 +87,6 @@ internal static partial class ArticleContentParser
             throw Fail(ArticleCompatibilityFailure.UnsupportedFormat);
         // dyn_id_str/opus_id identify a different resource and never replace data.id.
         return ParseLegacy(data, originalId, cancellationToken, type);
-    }
-
-    internal static ArticleReadMetadata ParseMetadata(string json, string expectedAuthorId,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var authorId = Identifier(expectedAuthorId);
-        try
-        {
-            using var document = ParseJson(json, MaximumMetadataCharacters, cancellationToken);
-            var root = Object(document.RootElement);
-            var remoteApiCode = Integer(Required(root, "code"));
-            if (remoteApiCode != 0) throw Fail(ArticleCompatibilityFailure.InvalidMetadata);
-            var data = Object(Required(root, "data"));
-            var mid = Identifier(Required(data, "mid"));
-            if (mid != authorId) throw Fail(ArticleCompatibilityFailure.IdentityMismatch);
-            var like = Integer(Required(data, "like"));
-            if (like is not (0 or 1)) throw Fail(ArticleCompatibilityFailure.InvalidMetadata);
-            var favorite = Boolean(Required(data, "favorite"));
-            var counts = new ArticleCounters();
-            if (data.TryGetProperty("stats", out var stats) && stats.ValueKind != JsonValueKind.Null)
-            {
-                Object(stats);
-                counts = new(Counter(stats, "view"), Counter(stats, "favorite"), Counter(stats, "like"),
-                    Counter(stats, "reply"), Counter(stats, "share"), Counter(stats, "coin"));
-            }
-            return new(mid, like == 1, favorite, counts);
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)
-        {
-            throw Fail(ArticleCompatibilityFailure.InvalidMetadata);
-        }
     }
 
     private static LegacyArticleProjection ParseLegacy(JsonElement readInfo, string originalId,
@@ -405,12 +372,6 @@ internal static partial class ArticleContentParser
         try { return DateTimeOffset.FromUnixTimeSeconds(timestamp); }
         catch (ArgumentOutOfRangeException) { throw Fail(ArticleCompatibilityFailure.MissingPublication); }
     }
-    private static int? Counter(JsonElement stats, string name)
-    {
-        if (!stats.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null) return null;
-        var count = Integer(value);
-        return count >= 0 ? count : throw Fail(ArticleCompatibilityFailure.InvalidMetadata);
-    }
     private static JsonElement Object(JsonElement value) => value.ValueKind == JsonValueKind.Object ? value : throw Fail(ArticleCompatibilityFailure.MalformedData);
     private static JsonElement Array(JsonElement value) => value.ValueKind == JsonValueKind.Array ? value : throw Fail(ArticleCompatibilityFailure.MalformedData);
     private static JsonElement Required(JsonElement value, string name,
@@ -424,7 +385,5 @@ internal static partial class ArticleContentParser
     }
     private static int Integer(JsonElement value) => value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
         ? number : throw Fail(ArticleCompatibilityFailure.MalformedData);
-    private static bool Boolean(JsonElement value) => value.ValueKind is JsonValueKind.True or JsonValueKind.False
-        ? value.GetBoolean() : throw Fail(ArticleCompatibilityFailure.MalformedData);
     private static ArticleCompatibilityException Fail(ArticleCompatibilityFailure failure) => new(failure);
 }

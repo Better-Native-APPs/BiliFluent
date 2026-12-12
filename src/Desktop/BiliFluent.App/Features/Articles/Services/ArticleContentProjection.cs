@@ -21,8 +21,3 @@ internal sealed record ModuleArticleProjection(
 internal sealed record ArticleCounters(
     int? Views = null, int? Favorites = null, int? Likes = null,
     int? Replies = null, int? Shares = null, int? Coins = null);
-
-// Only ParseMetadata creates this receipt. Missing metadata remains null in the reader;
-// the body projection never claims authenticated liked/favorite state.
-internal sealed record ArticleReadMetadata(
-    string AuthorId, bool IsLiked, bool IsFavorite, ArticleCounters Counters);

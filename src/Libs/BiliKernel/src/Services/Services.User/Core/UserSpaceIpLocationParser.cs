@@ -3,7 +3,7 @@
 using Richasy.BiliKernel.Models.User;
 using System.Text.Json;
 
-namespace BiliCopilot.UI.Services.UserSpace;
+namespace Richasy.BiliKernel.Services.User.Core;
 
 internal static class UserSpaceIpLocationParser
 {

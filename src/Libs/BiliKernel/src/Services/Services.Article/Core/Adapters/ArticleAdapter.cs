@@ -35,21 +35,19 @@ internal static class ArticleAdapter
         return info;
     }
 
-    public static ArticleDetail ToArticleDetail(this ArticleContentResponse response, ArticleIdentifier identifier, ArticleViewResponse view)
+    public static ArticleDetail ToArticleDetail(this ArticleContentResponse response, ArticleIdentifier identifier, ArticleMetadata view)
     {
         var author = response.readInfo.author;
-        var stats = view.stats;
         var user = UserAdapterBase.CreateUserProfile(author.mid, author.name, author.face, 96d);
         var detailProfile = new UserDetailProfile(user, default, author.level, author.vip?.type > 0);
         var publishTime = DateTimeOffset.FromUnixTimeSeconds(response.readInfo.publish_time).ToLocalTime();
-        var communityInfo = new ArticleCommunityInformation(identifier.Id, stats.view, stats.favorite, stats.like, stats.reply, stats.share, stats.coin);
+        var communityInfo = new ArticleCommunityInformation(identifier.Id, view.Views ?? 0, view.Favorites ?? 0, view.Likes ?? 0,
+            view.Replies ?? 0, view.Shares ?? 0, view.Coins ?? 0);
         var tags = response.readInfo.tags?.Select(p => new BiliTag(p.tid.ToString(), p.name)).ToList();
-        var isLiked = view.like > 0;
-        var isFav = view.favorite;
-        var relation = view.attention ? UserRelationStatus.Following : UserRelationStatus.Unfollow;
+        var relation = view.IsFollowing ? UserRelationStatus.Following : UserRelationStatus.Unfollow;
         var userCard = new UserCard(detailProfile, new UserCommunityInformation(author.mid.ToString(), fansCount: author.fans, relation: relation));
         var content = response.readInfo.opus is null ? response.readInfo.content : BuildHtmlContent(response.readInfo.opus);
-        return new ArticleDetail(identifier, userCard, communityInfo, FormatHtmlContent(content), publishTime, tags, isLiked, isFav);
+        return new ArticleDetail(identifier, userCard, communityInfo, FormatHtmlContent(content), publishTime, tags, view.IsLiked, view.IsFavorite);
     }
 
     private static string FormatHtmlContent(string content)

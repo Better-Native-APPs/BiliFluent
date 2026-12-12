@@ -17,8 +17,7 @@ public sealed partial class BiliHttpClient : IDisposable
     /// Initializes a new instance of the <see cref="BiliHttpClient"/> class.
     /// </summary>
     public BiliHttpClient()
-    {
-        _client = new HttpClient(new HttpClientHandler
+        : this(new HttpClientHandler
         {
             AllowAutoRedirect = true,
             UseCookies = true,
@@ -26,7 +25,14 @@ public sealed partial class BiliHttpClient : IDisposable
 #if DEBUG
             ServerCertificateCustomValidationCallback = (_, _, _, _) => true
 #endif
-        }, disposeHandler: true);
+        })
+    {
+    }
+
+    /// <summary>Creates a Bili client that owns the supplied HTTP transport.</summary>
+    public BiliHttpClient(HttpMessageHandler handler)
+    {
+        _client = new HttpClient(handler, disposeHandler: true);
         _client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36 Edg/116.0.1938.69");
         _client.Timeout = TimeSpan.FromSeconds(30);
     }

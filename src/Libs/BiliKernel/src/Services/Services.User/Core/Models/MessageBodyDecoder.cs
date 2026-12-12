@@ -2,7 +2,7 @@
 
 using System.Text.Json;
 
-namespace BiliCopilot.UI.Services.Messages;
+namespace Richasy.BiliKernel.Services.User.Core.Models;
 
 /// <summary>Projects one supported web-text envelope; unsupported content stays verbatim.</summary>
 internal static class MessageBodyDecoder
@@ -10,8 +10,9 @@ internal static class MessageBodyDecoder
     internal static string? Decode(string? content)
     {
         if (string.IsNullOrEmpty(content)) return content;
-        var text = content.AsSpan().TrimStart();
-        if (text.IsEmpty || text[0] != '{') return content;
+        var start = 0;
+        while (start < content.Length && char.IsWhiteSpace(content[start])) start++;
+        if (start == content.Length || content[start] != '{') return content;
 
         // Keep ill-formed UTF-16 verbatim rather than allowing an encoder to replace it.
         for (var i = 0; i < content.Length; i++)

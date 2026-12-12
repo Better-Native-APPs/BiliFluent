@@ -17,7 +17,9 @@ public static class KernelBuilderExtensions
     /// </summary>
     public static IServiceCollection AddArticleDiscoveryService(this IServiceCollection builder)
     {
-        builder.AddSingleton<IArticleDiscoveryService, ArticleDiscoveryService>();
+        builder.AddSingleton<ArticleDiscoveryService>();
+        builder.AddSingleton<IArticleDiscoveryService>(services => services.GetRequiredService<ArticleDiscoveryService>());
+        builder.AddSingleton<IArticleMetadataService>(services => services.GetRequiredService<ArticleDiscoveryService>());
         return builder;
     }
 
