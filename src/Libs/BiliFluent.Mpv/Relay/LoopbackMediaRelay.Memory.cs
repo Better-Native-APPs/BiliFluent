@@ -18,12 +18,12 @@ public sealed partial class LoopbackMediaRelay
         long end = 0;
         foreach (var part in sorted)
         {
-            if (part.Data.IsEmpty || part.Offset < end || part.Offset > registration.Length || part.Data.Length > registration.Length - part.Offset)
+            if (part.Length == 0 || part.Offset < end || part.Offset > registration.Length || part.Length > registration.Length - part.Offset)
             {
                 throw new ArgumentException("Preloaded ranges overlap, are empty or exceed the file.", nameof(registration));
             }
 
-            end = part.Offset + part.Data.Length;
+            end = part.Offset + part.Length;
         }
 
         return Register(key, new RelayStreamRegistration

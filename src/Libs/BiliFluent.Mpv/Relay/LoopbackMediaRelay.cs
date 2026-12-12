@@ -120,6 +120,14 @@ public sealed partial class LoopbackMediaRelay : IAsyncDisposable
             throw new ArgumentException("The key is already in use.", nameof(key));
         }
 
+        // DisposeAsync may have passed its dictionary snapshot since the initial check.
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            _streams.TryRemove(new KeyValuePair<string, StreamEntry>(key, entry));
+            entry.Dispose();
+            throw new ObjectDisposedException(nameof(LoopbackMediaRelay));
+        }
+
         return string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{Port}{path}");
     }
 
@@ -630,6 +638,39 @@ public sealed partial class LoopbackMediaRelay : IAsyncDisposable
             _length = registration.Length is >= 0 and var length ? length : -1;
             _changedToken = _changed.Token;
             Removed = _removed.Token;
+            var retained = 0;
+            try
+            {
+                for (; retained < _preloaded.Length; retained++)
+                {
+                    var part = _preloaded[retained];
+                    if (part.Payload is { } payload)
+                    {
+                        ObjectDisposedException.ThrowIf(!payload.TryRetain(), this);
+                    }
+                    else if (part.Length > ChunkedPayload.ChunkSize)
+                    {
+                        // The public memory overload is a compatibility input.
+                        // Keep no large contiguous payload in the registered entry.
+                        using var copied = new ChunkedPayload(part.Length);
+                        copied.CopyFrom(0, part.Data.Span);
+                        var replacement = new RelayPreload(part.Offset, copied, 0, copied.Length);
+                        _ = copied.TryRetain(); // Entry ownership outlives the construction owner.
+                        _preloaded[retained] = replacement;
+                    }
+                }
+            }
+            catch
+            {
+                for (var i = 0; i < retained; i++)
+                {
+                    _preloaded[i].Payload?.Release();
+                }
+
+                _removed.Dispose();
+                _changed.Dispose();
+                throw;
+            }
         }
 
         public string Key { get; }
@@ -778,7 +819,7 @@ public sealed partial class LoopbackMediaRelay : IAsyncDisposable
         {
             foreach (var preload in _preloaded)
             {
-                if (offset >= preload.Offset && offset < preload.Offset + preload.Data.Length)
+                if (offset >= preload.Offset && offset < preload.Offset + preload.Length)
                 {
                     return preload;
                 }
@@ -844,6 +885,11 @@ public sealed partial class LoopbackMediaRelay : IAsyncDisposable
             if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
+            }
+
+            foreach (var part in _preloaded)
+            {
+                part.Payload?.Release();
             }
 
             CancellationTokenSource changed;
@@ -916,9 +962,22 @@ public sealed partial class LoopbackMediaRelay : IAsyncDisposable
                 {
                     EndThroughput();
                     var skip = (int)(offset - preload.Offset);
-                    var count = (int)Math.Min(preload.Data.Length - skip, to - offset + 1);
+                    var payload = preload.Payload;
+                    if (payload is not null && !payload.TryRetain()) return; // Registration was removed.
+                    int count;
                     var memoryStarted = _trace ? Stopwatch.GetTimestamp() : 0;
-                    await client.WriteAsync(preload.Data.Slice(skip, count), token).ConfigureAwait(false);
+                    try
+                    {
+                        var memory = preload.GetMemory(skip, (int)Math.Min(preload.Length - skip, to - offset + 1));
+                        count = memory.Length;
+                        await client.WriteAsync(memory, token).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        // Even if Unregister runs during WriteAsync, its buffer is still leased.
+                        payload?.Release();
+                    }
+
                     if (_trace) TraceRead("memory", offset, count, 0, Stopwatch.GetElapsedTime(memoryStarted).TotalMilliseconds, null, null);
                     offset += count;
                     Interlocked.Add(ref entry.PreloadedBytes, count);

@@ -49,6 +49,28 @@ public sealed class RelayPreload(long offset, ReadOnlyMemory<byte> data)
     /// The bytes.
     /// </summary>
     public ReadOnlyMemory<byte> Data { get; } = data;
+
+    internal RelayPreload(long offset, ChunkedPayload payload, int start, int length)
+        : this(offset, ReadOnlyMemory<byte>.Empty)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(start);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, payload.Length - start);
+        Payload = payload;
+        Start = start;
+        Length = length;
+    }
+
+    internal ChunkedPayload? Payload { get; }
+
+    internal int Length { get; } = data.Length;
+
+    private int Start { get; }
+
+    internal ReadOnlyMemory<byte> GetMemory(int offset, int maxLength)
+        => Payload is { } payload
+            ? payload.GetMemory(Start + offset, Math.Min(maxLength, Length - offset))
+            : Data.Slice(offset, Math.Min(maxLength, Length - offset));
 }
 
 /// <summary>
