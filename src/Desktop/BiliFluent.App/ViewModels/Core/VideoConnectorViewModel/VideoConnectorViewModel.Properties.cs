@@ -16,7 +16,6 @@ public sealed partial class VideoConnectorViewModel
     public event EventHandler RequestOpenExtraPanel;
     public event EventHandler<PlayerInformationUpdatedEventArgs> PropertiesUpdated;
 
-    private readonly CommentMainViewModel _comments;
     private MediaSnapshot _snapshot;
     internal VideoPlayerView _view;
     internal VideoPart? _part;
@@ -146,5 +145,5 @@ public sealed partial class VideoConnectorViewModel
     /// <summary>
     /// 播放视图模型.
     /// </summary>
-    public PlayerViewModel Parent { get; set; }
+    public PlayerViewModel Parent { get; set; } = parent;
 }

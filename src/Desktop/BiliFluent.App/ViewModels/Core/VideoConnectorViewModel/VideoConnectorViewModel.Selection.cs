@@ -29,7 +29,7 @@ public sealed partial class VideoConnectorViewModel
                 return _snapshot.Playlist[index - 1].Video;
             }
 
-            if (SettingsToolkit.ReadLocalSetting(SettingNames.EndWithPlaylist, true))
+            if (appSettings.ReadLocalSetting(SettingNames.EndWithPlaylist, true))
             {
                 return default;
             }
@@ -70,7 +70,7 @@ public sealed partial class VideoConnectorViewModel
                 return _snapshot.Playlist[index + 1].Video;
             }
 
-            if (SettingsToolkit.ReadLocalSetting(SettingNames.EndWithPlaylist, true))
+            if (appSettings.ReadLocalSetting(SettingNames.EndWithPlaylist, true))
             {
                 return default;
             }
@@ -88,8 +88,8 @@ public sealed partial class VideoConnectorViewModel
         }
 
         // 4. 检查推荐视频中是否有下一个视频.
-        var isAutoPlayRecommendVideo = SettingsToolkit.ReadLocalSetting(SettingNames.AutoPlayNextRecommendVideo, false);
-        var hidden = PlayerSideSectionPolicy.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
+        var isAutoPlayRecommendVideo = appSettings.ReadLocalSetting(SettingNames.AutoPlayNextRecommendVideo, false);
+        var hidden = PlayerSideSectionPolicy.Parse(appSettings.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
         if (PlayerSideSectionPolicy.CanAutoPlayRelated(hidden, isAutoPlayRecommendVideo)
             && Sections?.OfType<VideoPlayerRecommendSectionDetailViewModel>().FirstOrDefault() is { } recommendSection)
         {

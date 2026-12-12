@@ -70,6 +70,7 @@ internal static class GlobalDependencies
             .AddPlayerService()
 
             .AddTransient<CommentMainViewModel>()
+            .AddSingleton<Func<CommentMainViewModel>>(services => () => services.GetRequiredService<CommentMainViewModel>())
             .AddSingleton<PinnerViewModel>()
             .AddSingleton<AppViewModel>()
             .AddSingleton<BiliCopilot.UI.Live.Application.LiveApplicationBridge>()
@@ -104,6 +105,7 @@ internal static class GlobalDependencies
             .AddTransient<PgcMediaHistoryResolver>()
             .AddTransient<LiveMediaSourceResolver>()
             .AddSingleton<AdaptiveDeviceMemoryCoordinator>()
+            .AddSingleton<IVideoConnectorFactory, VideoConnectorFactory>()
             .AddTransient<PlayerViewModel>()
             .AddTransient<DanmakuSendViewModel>()
             .AddNotificationViewModel()

@@ -13,7 +13,10 @@ internal sealed class AppSettingsService(ISettingsToolkit toolkit) : IAppSetting
     private readonly object _mpvProfileMigrationLock = new();
 
     public T ReadLocalSetting<T>(SettingNames settingName, T defaultValue)
-        => toolkit.ReadLocalSetting(settingName.ToString(), defaultValue);
+        => ReadLocalSetting(settingName.ToString(), defaultValue);
+
+    public T ReadLocalSetting<T>(string settingKey, T defaultValue)
+        => toolkit.ReadLocalSetting(settingKey, defaultValue);
 
     public void WriteLocalSetting<T>(SettingNames settingName, T value)
     {
@@ -22,7 +25,7 @@ internal sealed class AppSettingsService(ISettingsToolkit toolkit) : IAppSetting
         var profileChanged = settingName == SettingNames.MpvBuiltInProfile && value is MpvBuiltInProfile profile
             && toolkit.ReadLocalSetting(settingName.ToString(), MpvBuiltInProfile.Auto) != profile;
 
-        toolkit.WriteLocalSetting(settingName.ToString(), value);
+        WriteLocalSetting(settingName.ToString(), value);
         if (decodingChanged || profileChanged)
         {
             toolkit.DeleteLocalSetting(SettingNames.AdaptiveDeviceCapMemory.ToString());
@@ -35,6 +38,9 @@ internal sealed class AppSettingsService(ISettingsToolkit toolkit) : IAppSetting
             AdaptiveDeviceMemory.InvalidateSettings();
         }
     }
+
+    public void WriteLocalSetting<T>(string settingKey, T value)
+        => toolkit.WriteLocalSetting(settingKey, value);
 
     public void DeleteLocalSetting(SettingNames settingName)
         => toolkit.DeleteLocalSetting(settingName.ToString());

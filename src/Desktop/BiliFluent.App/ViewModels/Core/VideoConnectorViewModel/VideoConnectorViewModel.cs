@@ -2,12 +2,15 @@
 
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Platform.Settings;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using Richasy.BiliKernel.Bili.Authorization;
 using Richasy.BiliKernel.Bili.Media;
+using Richasy.BiliKernel.Bili.User;
 using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.MpvKernel.Player;
@@ -16,17 +19,25 @@ using System.Globalization;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
-public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConnectorViewModel
+public sealed partial class VideoConnectorViewModel(
+    PlayerViewModel parent,
+    IPlayerService playerService,
+    IRelationshipService relationshipService,
+    IFavoriteService favoriteService,
+    IViewLaterService viewLaterService,
+    IBiliTokenResolver tokenResolver,
+    AppViewModel app,
+    NavigationViewModel navigation,
+    PinnerViewModel pinner,
+    ILogger<VideoConnectorViewModel> logger,
+    ILogger<VideoItemViewModel> videoItemLogger,
+    IAppSettingsService appSettings,
+    Func<CommentMainViewModel> createComments) : ViewModelBase, IPlayerConnectorViewModel
 {
+    private readonly CommentMainViewModel _comments = createComments();
     private long _requestGeneration;
     private CancellationToken _initializationCancellation;
     private bool _requestsInvalidated = true;
-
-    public VideoConnectorViewModel(PlayerViewModel parent)
-    {
-        Parent = parent;
-        _comments = this.Get<CommentMainViewModel>();
-    }
 
     public async Task InitializeAsync(MediaSnapshot snapshot, IMpvMediaSourceResolver sourceResolver, CancellationToken cancellationToken = default)
     {
@@ -198,10 +209,9 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
 
     private async Task LoadItemDetailAsync(MediaSnapshot snapshot, long generation, CancellationToken cancellationToken)
     {
-        var service = this.Get<IPlayerService>();
         try
         {
-            var view = await service.GetVideoPageDetailAsync(snapshot.Video.Identifier, cancellationToken);
+            var view = await playerService.GetVideoPageDetailAsync(snapshot.Video.Identifier, cancellationToken);
             ThrowIfRequestInvalid(generation, cancellationToken);
 
             _view = view;
@@ -215,7 +225,7 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
             InitializeSections();
             if (_part is { } part)
             {
-                _ = UpdateOnlineCountAsync(service, view.Information.Identifier.Id, part.Identifier.Id, generation, cancellationToken);
+                _ = UpdateOnlineCountAsync(view.Information.Identifier.Id, part.Identifier.Id, generation, cancellationToken);
             }
         }
         catch (OperationCanceledException)
@@ -225,16 +235,16 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
         catch (Exception ex)
         {
             ThrowIfRequestInvalid(generation, cancellationToken);
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "获取视频信息失败");
+            logger.LogError(ex, "获取视频信息失败");
             throw;
         }
     }
 
-    private async Task UpdateOnlineCountAsync(IPlayerService service, string aid, string cid, long generation, CancellationToken cancellationToken)
+    private async Task UpdateOnlineCountAsync(string aid, string cid, long generation, CancellationToken cancellationToken)
     {
         try
         {
-            var viewer = await service.GetOnlineViewerAsync(aid, cid, cancellationToken);
+            var viewer = await playerService.GetOnlineViewerAsync(aid, cid, cancellationToken);
             if (viewer.Count > 0 && IsRequestCurrent(generation, cancellationToken))
             {
                 OnlineCountText = string.Format(CultureInfo.CurrentCulture,
@@ -267,7 +277,7 @@ public sealed partial class VideoConnectorViewModel : ViewModelBase, IPlayerConn
         if (part == null)
         {
             var historyPartId = _view.Progress is { Status: not PlayerProgressStatus.NotStarted } progress ? progress.Cid : null;
-            var autoLoadHistory = SettingsToolkit.ReadLocalSetting(SettingNames.AutoLoadHistory, true);
+            var autoLoadHistory = appSettings.ReadLocalSetting(SettingNames.AutoLoadHistory, true);
             if (!string.IsNullOrEmpty(historyPartId) && (autoLoadHistory || _snapshot.IsHistoryStartPosition))
             {
                 part = _view.Parts.FirstOrDefault(p => p.Identifier.Id == historyPartId);
