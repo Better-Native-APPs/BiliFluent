@@ -1,0 +1,51 @@
+:root {
+  --vp-font-family-base: 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', system-ui, -apple-system, sans-serif;
+  --vp-c-brand-1: #0067c0;
+  --vp-c-brand-2: #005a9e;
+  --vp-c-brand-3: #0078d4;
+  --vp-c-brand-soft: rgba(0, 103, 192, 0.12);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(135deg, #005a9e 0%, #0078d4 52%, #00a2ed 100%);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 50% 45%, rgba(0, 120, 212, 0.28), rgba(76, 194, 255, 0.12) 48%, transparent 72%);
+  --vp-home-hero-image-filter: blur(56px);
+
+  --bf-surface: rgba(255, 255, 255, 0.78);
+  --bf-surface-border: rgba(15, 23, 42, 0.08);
+  --bf-surface-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --bf-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+.dark {
+  --vp-c-brand-1: #4cc2ff;
+  --vp-c-brand-2: #60cdff;
+  --vp-c-brand-3: #0078d4;
+  --vp-c-brand-soft: rgba(76, 194, 255, 0.16);
+
+  --vp-home-hero-name-background: linear-gradient(135deg, #60cdff 0%, #4cc2ff 52%, #99ebff 100%);
+  --vp-home-hero-image-background-image: radial-gradient(circle at 50% 45%, rgba(76, 194, 255, 0.30), rgba(0, 103, 192, 0.16) 50%, transparent 74%);
+
+  --bf-surface: rgba(32, 32, 32, 0.78);
+  --bf-surface-border: rgba(255, 255, 255, 0.10);
+  --bf-surface-shadow: 0 16px 42px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.VPFeature {
+  border-radius: 12px !important;
+  transition: transform 220ms var(--bf-ease), border-color 220ms var(--bf-ease), box-shadow 220ms var(--bf-ease) !important;
+}
+
+.VPFeature:hover {
+  transform: translateY(-2px);
+  border-color: var(--vp-c-brand-1) !important;
+  box-shadow: var(--bf-surface-shadow);
+}
+
+.VPButton.brand {
+  border-radius: 8px !important;
+  transition: background-color 180ms var(--bf-ease), transform 180ms var(--bf-ease) !important;
+}
+
+.VPButton.alt {
+  border-radius: 8px !important;
+}
