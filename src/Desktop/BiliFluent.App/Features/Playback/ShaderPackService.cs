@@ -20,7 +20,8 @@ internal sealed class ShaderPackService
     internal string? ResolveShaderFile(string packId, string relativeFileName)
         => _store.ResolveShaderFile(packId, relativeFileName);
 
-    internal string[] ResolveSelection(ShaderSelection selection) => ShaderPresetFiles.Resolve(_store, selection);
+    internal (string[] Paths, ShaderSelection Selection) ResolveSelection(ShaderSelection selection)
+        => ShaderPresetFiles.Resolve(_store, selection);
 
     internal string[] ListCustomShaders() => _store.ListCustomShaders();
 

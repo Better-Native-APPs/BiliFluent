@@ -70,6 +70,15 @@ public sealed partial class PlayerOverlay
     internal static string GetSourceItemName(int eotf, string? name)
         => GetHdrNoteVisibility(eotf, name) == Visibility.Visible ? $"{name} HDR" : name ?? string.Empty;
 
+    internal static string GetQualityToolTip(string? enhancement)
+        => GetQualityToolTip(enhancement, null);
+
+    internal static string GetQualityToolTip(string? enhancement, string? sourceName)
+    {
+        var quality = string.IsNullOrEmpty(sourceName) ? ResourceToolkit.GetLocalizedString(StringNames.Quality) : sourceName;
+        return string.IsNullOrEmpty(enhancement) ? quality : $"{quality} · {enhancement}";
+    }
+
     /// <summary>The danmaku of a room is drawn while its picture plays, not while it loads, pauses or has ended.</summary>
     internal static bool IsRoomPlaying(LiveMediaLoadState state)
         => state == LiveMediaLoadState.Ready;

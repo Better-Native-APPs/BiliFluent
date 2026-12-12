@@ -187,6 +187,7 @@ public sealed partial class PlayerViewModel
             // The normal media/request revision guards now apply to this CID, without new media details,
             // connector, player, or HWND. New CID metadata is launched against the new generation.
             version = _playbackSession.AdvanceGeneration(version);
+            ResetQualityEnhancementBadge();
             OnPropertyChanged(nameof(MediaGeneration));
             _pendingFanOutPosition = null;
             IsEnd = false;

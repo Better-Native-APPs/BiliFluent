@@ -2,10 +2,13 @@
 
 using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Toolkits;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Richasy.MpvKernel;
 using Richasy.MpvKernel.Core;
 using Richasy.MpvKernel.Core.Enums;
+using System.Globalization;
 
 namespace BiliCopilot.UI.ViewModels.Core;
 
@@ -25,11 +28,25 @@ public sealed partial class PlayerViewModel
     private string[]? _shaderBaseline;
     private string?[]? _vsrBaseline;
     private VsrScale _appliedVsr;
+    private (int Height, double Aspect) _enhancementSource;
+
+    /// <summary>Whether an enhancement is applied to the decoded source.</summary>
+    [ObservableProperty]
+    public partial bool IsQualityEnhancementActive { get; private set; }
+
+    /// <summary>The enhancement and estimated output resolution shown in the quality menu.</summary>
+    [ObservableProperty]
+    public partial string QualityEnhancementDetail { get; private set; } = string.Empty;
+
+    /// <summary>The enhancement summary shown in the quality button tooltip.</summary>
+    [ObservableProperty]
+    public partial string QualityEnhancementShortLabel { get; private set; } = string.Empty;
 
     // Called during media admission, after the usual mpv configuration and before loading the stream.
     private async Task ApplyPlaybackRenderingAsync(MpvClient client)
     {
         DetachShaderHeightWatcher();
+        ResetQualityEnhancementBadge();
         if (!ReferenceEquals(client, _renderingClient))
         {
             _renderingClient = client;
@@ -51,9 +68,13 @@ public sealed partial class PlayerViewModel
         await ApplyShaderDecisionAsync(client, _shaderInput, policy);
         CheckMediaAdmission();
         await ApplyHardwareVsrAsync(client, policy.HardwareVsr);
+        CheckMediaAdmission();
+        RefreshQualityEnhancementBadge();
 
-        if (settings.Mode == ShaderEnhancementMode.Off || (settings.Mode == ShaderEnhancementMode.Auto && IsLiveMedia))
-            return;
+        var mayUseShaders = settings.Mode != ShaderEnhancementMode.Off && (settings.Mode != ShaderEnhancementMode.Auto || !IsLiveMedia);
+        if (!mayUseShaders && _appliedShaders == default && _appliedVsr == VsrScale.None) return;
+
+        if (IsLiveMedia) WatchAdaptiveDisplay();
 
         _shaderHeightClient = client;
         client.ReachFileLoaded += OnShaderSourceHeightChanged;
@@ -101,11 +122,19 @@ public sealed partial class PlayerViewModel
                 bool IsCurrent() => ReferenceEquals(client, _shaderHeightClient) && IsCurrentPlayback(generation);
                 if (!IsCurrent()) return;
                 // Read the latest height, not a queued value that may belong to a superseded file or track.
-                var height = await Task.Run(client.GetSourceVideoHeight, token);
+                var source = await Task.Run(() =>
+                {
+                    var height = client.GetSourceVideoHeight();
+                    var aspect = height > 0 && client.GetProperty("video-params/aspect", out double value) == MpvError.Success ? value : 0;
+                    return (Height: height, Aspect: aspect);
+                }, token);
                 if (!IsCurrent()) return;
-                var input = _shaderInput with { VideoHeight = height };
+                var input = _shaderInput with { VideoHeight = source.Height };
                 if (input != _lastShaderDecision)
                     await ApplyShaderDecisionAsync(client, input, ShaderEnhancementPolicy.Resolve(input));
+                if (!IsCurrent()) return;
+                _enhancementSource = source;
+                RefreshQualityEnhancementBadge();
             }
             finally { _initializationGate.Release(); }
         }
@@ -117,13 +146,17 @@ public sealed partial class PlayerViewModel
         var reason = policy.Reason;
         try
         {
-            var shaders = policy.Shaders == default ? [] : ShaderPackService.Shared.ResolveSelection(policy.Shaders);
-            if (shaders.Length > 0 && !shaders.SequenceEqual(_appliedShaderPaths))
+            var (shaders, selection) = policy.Shaders == default ? (Array.Empty<string>(), default)
+                : ShaderPackService.Shared.ResolveSelection(policy.Shaders);
+            if (shaders.Length > 0)
             {
-                _shaderBaseline ??= await client.GetShadersAsync();
-                await client.SetShadersAsync(shaders);
-                _appliedShaders = policy.Shaders;
-                _appliedShaderPaths = shaders;
+                if (!shaders.SequenceEqual(_appliedShaderPaths))
+                {
+                    _shaderBaseline ??= await client.GetShadersAsync();
+                    await client.SetShadersAsync(shaders);
+                    _appliedShaderPaths = shaders;
+                }
+                _appliedShaders = selection;
             }
             else if (shaders.Length == 0 && _shaderBaseline is { } baseline)
             {
@@ -152,17 +185,85 @@ public sealed partial class PlayerViewModel
         }
     }
 
-    private static string SummarizeShaders(ShaderSelection shaders)
+    private void ResetQualityEnhancementBadge()
+    {
+        _enhancementSource = default;
+        ClearQualityEnhancementBadge();
+    }
+
+    private void ClearQualityEnhancementBadge()
+    {
+        IsQualityEnhancementActive = false;
+        QualityEnhancementDetail = string.Empty;
+        QualityEnhancementShortLabel = string.Empty;
+    }
+
+    private void RefreshQualityEnhancementBadge()
+    {
+        if (_enhancementSource.Height <= 0 || !IsCurrentPlayback(CurrentGeneration))
+        {
+            ClearQualityEnhancementBadge();
+            return;
+        }
+
+        (int Width, int Height) display;
+        lock (_adaptiveCapsSync) display = _adaptiveDisplayPixels;
+        var vsrLabel = _appliedVsr == VsrScale.None ? null : _hardwareVsrVendor switch
+        {
+            HardwareVsrVendor.Nvidia => "NVIDIA RTX VSR",
+            HardwareVsrVendor.Intel => "Intel VSR",
+            _ => null,
+        };
+        var badge = PlaybackEnhancementBadgePolicy.Calculate(_enhancementSource.Height, display.Width, display.Height,
+            _appliedShaders == default ? null : SummarizeShaders(_appliedShaders, localize: true), vsrLabel,
+            GetVsrFactor(_appliedVsr), _enhancementSource.Aspect);
+        if (!badge.IsActive)
+        {
+            ClearQualityEnhancementBadge();
+            return;
+        }
+
+        var upscaled = badge.SourceTier != badge.TargetTier;
+        var shortLabel = upscaled
+            ? $"{badge.SourceTier} → {badge.TargetTier}"
+            : ResourceToolkit.GetLocalizedString(StringNames.QualityEnhancementBadge);
+        var detail = upscaled
+            ? string.Format(CultureInfo.CurrentCulture, ResourceToolkit.GetLocalizedString(
+                badge.IsUpscaledToNative && display.Width > 0 && display.Height > 0
+                    ? StringNames.QualityEnhancementNativeDetail : StringNames.QualityEnhancementUpscaledDetail),
+                shortLabel, badge.MethodLabel)
+            : string.Format(CultureInfo.CurrentCulture,
+                ResourceToolkit.GetLocalizedString(StringNames.QualityEnhancementActiveDetail), badge.MethodLabel);
+        QualityEnhancementDetail = detail;
+        QualityEnhancementShortLabel = shortLabel;
+        IsQualityEnhancementActive = true;
+    }
+
+    private static string SummarizeShaders(ShaderSelection shaders, bool localize = false)
     {
         if (shaders == default) return "none";
         var names = new List<string>(7);
         if (shaders.Anime4K != Anime4KMode.None) names.Add($"Anime4K {shaders.Anime4K}");
         if (shaders.ArtCNN != ArtCNNMode.None) names.Add($"ArtCNN {shaders.ArtCNN}");
         if (shaders.Nnedi3 != Nnedi3Mode.None) names.Add($"NNEDI3 {shaders.Nnedi3}");
-        if (shaders.Ravu != RavuMode.None) names.Add($"RAVU {shaders.Ravu}");
+        if (shaders.Ravu != RavuMode.None)
+        {
+            var ravu = localize ? shaders.Ravu switch
+            {
+                RavuMode.LiteArR2 => "Lite AR R2",
+                RavuMode.LiteArR3 => "Lite AR R3",
+                RavuMode.LiteArR4 => "Lite AR R4",
+                RavuMode.LiteR2 => "Lite R2",
+                RavuMode.LiteR3 => "Lite R3",
+                RavuMode.LiteR4 => "Lite R4",
+                _ => shaders.Ravu.ToString(),
+            } : shaders.Ravu.ToString();
+            names.Add($"RAVU {ravu}");
+        }
         if (shaders.CuNNy != CuNNyMode.None) names.Add($"CuNNy {shaders.CuNNy}");
         if (shaders.AdaptiveSharpen) names.Add("Adaptive Sharpen");
-        if (shaders.CustomShaderFile is not null) names.Add("Custom shader");
+        if (shaders.CustomShaderFile is not null)
+            names.Add(localize ? ResourceToolkit.GetLocalizedString(StringNames.ShaderCustom) : "Custom shader");
         return string.Join(", ", names);
     }
 
@@ -197,13 +298,7 @@ public sealed partial class PlayerViewModel
                 await AwaitInitializationStepAsync(() => client.SetHardwareDecodeAsync(HardwareDecodeType.D3D11va));
             }
 
-            var factor = scale switch
-            {
-                VsrScale.x1_5 => 1.5,
-                VsrScale.x3_0 => 3.0,
-                VsrScale.x4_0 => 4.0,
-                _ => 2.0,
-            };
+            var factor = GetVsrFactor(scale);
             await AwaitInitializationStepAsync(() => client.SetHardwareVsrAsync(HardwareVsrPolicy.GetScalingMode(_hardwareVsrVendor), factor));
             _appliedVsr = scale;
         }
@@ -221,6 +316,15 @@ public sealed partial class PlayerViewModel
             }
         }
     }
+
+    private static double GetVsrFactor(VsrScale scale) => scale switch
+    {
+        VsrScale.None => 1.0,
+        VsrScale.x1_5 => 1.5,
+        VsrScale.x3_0 => 3.0,
+        VsrScale.x4_0 => 4.0,
+        _ => 2.0,
+    };
 
     private async Task RestoreVsrOptionsAsync(MpvClient client)
     {

@@ -850,6 +850,7 @@
                                 Margin="12,0,0,0"
                                 HorizontalContentAlignment="Stretch"
                                 VerticalContentAlignment="Center"
+                                ToolTipService.ToolTip="{x:Bind local:PlayerOverlay.GetQualityToolTip(ViewModel.QualityEnhancementShortLabel, ViewModel.QualityMenuSelection.Name), Mode=OneWay}"
                                 x:Load="{x:Bind ViewModel.HasQualityMenu, Mode=OneWay}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <ic:SymbolIcon
@@ -860,7 +861,6 @@
                                     <TextBlock
                                         MaxWidth="220"
                                         VerticalAlignment="Center"
-                                        controls:TextTrimmingToolTip.IsEnabled="True"
                                         MaxLines="1"
                                         Text="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis" />
@@ -873,6 +873,31 @@
                                         FlyoutPresenterStyle="{StaticResource DropDownFlyoutStyle}"
                                         Placement="Bottom">
                                         <StackPanel MaxWidth="360" XYFocusKeyboardNavigation="Enabled">
+                                            <Border
+                                                Margin="0,0,0,6"
+                                                Padding="10,6"
+                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                                Visibility="{x:Bind ViewModel.IsQualityEnhancementActive, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ic:SymbolIcon
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        FontSize="14"
+                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                        Symbol="Sparkle" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind ViewModel.QualityEnhancementDetail, Mode=OneWay}"
+                                                        TextWrapping="Wrap" />
+                                                </Grid>
+                                            </Border>
                                             <ItemsRepeater
                                                 x:Name="SourceListView"
                                                 ItemTemplate="{StaticResource SourceItemTemplate}"
@@ -1056,6 +1081,7 @@
                                 VerticalAlignment="Center"
                                 HorizontalContentAlignment="Stretch"
                                 VerticalContentAlignment="Center"
+                                ToolTipService.ToolTip="{x:Bind local:PlayerOverlay.GetQualityToolTip(ViewModel.QualityEnhancementShortLabel, ViewModel.QualityMenuSelection.Name), Mode=OneWay}"
                                 x:Load="{x:Bind ViewModel.HasQualityMenu, Mode=OneWay}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <ic:SymbolIcon
@@ -1066,7 +1092,6 @@
                                     <TextBlock
                                         MaxWidth="160"
                                         VerticalAlignment="Center"
-                                        controls:TextTrimmingToolTip.IsEnabled="True"
                                         MaxLines="1"
                                         Text="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis" />
@@ -1078,6 +1103,31 @@
                                         Opened="OnOverlayFlyoutOpened"
                                         Placement="Bottom">
                                         <StackPanel MaxWidth="360" XYFocusKeyboardNavigation="Enabled">
+                                            <Border
+                                                Margin="0,0,0,6"
+                                                Padding="10,6"
+                                                Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                                Visibility="{x:Bind ViewModel.IsQualityEnhancementActive, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ic:SymbolIcon
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        FontSize="14"
+                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                        Symbol="Sparkle" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind ViewModel.QualityEnhancementDetail, Mode=OneWay}"
+                                                        TextWrapping="Wrap" />
+                                                </Grid>
+                                            </Border>
                                             <ItemsRepeater ItemTemplate="{StaticResource SourceItemTemplate}" ItemsSource="{x:Bind ViewModel.QualityMenuSources, Mode=OneWay}">
                                                 <ItemsRepeater.Layout>
                                                     <StackLayout Spacing="4" />
