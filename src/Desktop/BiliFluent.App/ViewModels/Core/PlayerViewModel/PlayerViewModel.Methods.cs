@@ -425,7 +425,7 @@ public sealed partial class PlayerViewModel
         lock (_cacheStateUpdateLock)
         {
             _pendingCacheState = e;
-            _pendingCacheStateMediaVersion = _mediaVersion;
+            _pendingCacheStateMediaVersion = CurrentGeneration;
             if (_cacheStateUpdateQueued) return;
             _cacheStateUpdateQueued = true;
         }
@@ -453,12 +453,12 @@ public sealed partial class PlayerViewModel
     {
         if (!queue.HasThreadAccess)
         {
-            var version = _mediaVersion;
+            var version = CurrentGeneration;
             queue.TryEnqueue(() => { if (IsCurrentPlayback(version)) OnClientErrorOccurred(sender, e); });
             return;
         }
-        if (!IsCurrentPlayback(_mediaVersion) || Player is null || !ReferenceEquals(sender, Client) || IsLiveMedia) return;
-        var mediaVersion = _mediaVersion;
+        if (!IsCurrentPlayback(CurrentGeneration) || Player is null || !ReferenceEquals(sender, Client) || IsLiveMedia) return;
+        var mediaVersion = CurrentGeneration;
         if (e == MpvError.TlsError)
         {
             if (!_isTlsFailed)
@@ -538,8 +538,8 @@ public sealed partial class PlayerViewModel
 
     private void ShowMainWindow()
     {
-        var mainWnd = this.Get<Core.AppViewModel>().Windows.Find(p => p is MainWindow);
-        if (!this.Get<Core.AppViewModel>().IsClosed && mainWnd is not null)
+        var mainWnd = AppOwner.Windows.Find(p => p is MainWindow);
+        if (!AppOwner.IsClosed && mainWnd is not null)
         {
             var canReadHost = _hostReady && Window is { IsClosed: false, IsDisposed: false };
             if (canReadHost && !PInvoke.IsZoomed(new(Window!.Handle)))
@@ -586,7 +586,7 @@ public sealed partial class PlayerViewModel
             }
             return;
         }
-        if (!IsCurrentPlayback(_mediaVersion) || !ReferenceEquals(sender, Player))
+        if (!IsCurrentPlayback(CurrentGeneration) || !ReferenceEquals(sender, Player))
         {
             return;
         }
@@ -635,7 +635,7 @@ public sealed partial class PlayerViewModel
             _lastPositionFanOut = 0;
         }
 
-        var mediaVersion = _mediaVersion;
+        var mediaVersion = CurrentGeneration;
         try
         {
             ObserveSystemMediaPlayerPropertyChanged(e.PropertyName);
@@ -697,7 +697,7 @@ public sealed partial class PlayerViewModel
     {
         // One queued reread uses the current player's latest position, not an old event payload.
         Volatile.Write(ref _pendingPositionSender, sender);
-        Volatile.Write(ref _pendingPositionMediaVersion, _mediaVersion);
+        Volatile.Write(ref _pendingPositionMediaVersion, CurrentGeneration);
         if (Interlocked.Exchange(ref _positionUpdateQueued, 1) != 0)
         {
             return;
@@ -727,7 +727,7 @@ public sealed partial class PlayerViewModel
             Volatile.Write(ref _forceSponsorPositionObservation, 1);
         }
 
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         queue.TryEnqueue(() => { if (IsCurrentPlayback(version)) OnPlayerPropertyChanged(sender, e); });
     }
 
@@ -1004,7 +1004,7 @@ public sealed partial class PlayerViewModel
         }
         else if (e.PropertyName == nameof(Player.PlaybackState))
         {
-            this.Get<AppViewModel>().NotifyPlaybackActivityChanged();
+            AppOwner.NotifyPlaybackActivityChanged();
             CheckHardwareDecode();
             if (IsDanmakuControlVisible && Danmaku.IsShowDanmaku)
             {
@@ -1047,7 +1047,7 @@ public sealed partial class PlayerViewModel
 
     private void OnConnectorPlaylistInitialized(object? sender, PlaylistInitializedEventArgs e)
     {
-        if (!IsCurrentPlayback(_mediaVersion) || !ReferenceEquals(sender, Connector))
+        if (!IsCurrentPlayback(CurrentGeneration) || !ReferenceEquals(sender, Connector))
         {
             return;
         }
@@ -1062,7 +1062,7 @@ public sealed partial class PlayerViewModel
 
     private void OnRequestOpenExtraPanel(object? sender, EventArgs e)
     {
-        if (!IsCurrentPlayback(_mediaVersion) || !ReferenceEquals(sender, Connector)) return;
+        if (!IsCurrentPlayback(CurrentGeneration) || !ReferenceEquals(sender, Connector)) return;
         if (IsControlsVisible)
         {
             IsControlsVisible = false;
@@ -1082,13 +1082,13 @@ public sealed partial class PlayerViewModel
 
     private async Task VerifyChaptersAsync()
     {
-        if (!CanUseChapters || !IsCurrentPlayback(_mediaVersion) || !_chapterFileLoaded || Client is null || Player is not { Duration: > 0 } || _usingBilibiliChapters
+        if (!CanUseChapters || !IsCurrentPlayback(CurrentGeneration) || !_chapterFileLoaded || Client is null || Player is not { Duration: > 0 } || _usingBilibiliChapters
             || TryApplyVideoChapters() || Chapters.Count > 0)
         {
             return;
         }
 
-        var mediaVersion = _mediaVersion;
+        var mediaVersion = CurrentGeneration;
         var revision = _chapterRevision;
         try
         {
@@ -1111,7 +1111,7 @@ public sealed partial class PlayerViewModel
     private async Task LoadSourcesAsync()
     {
         if (!CanSelectOnDemandQuality) return;
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         try
         {
             if (_sourceResolver is VideoMediaSourceResolver videoResolver)
@@ -1168,8 +1168,8 @@ public sealed partial class PlayerViewModel
     private async Task LoadSubtitlesAsync()
     {
         if (!CanUseSubtitles) return;
-        var version = _mediaVersion;
-        var token = _activeMediaToken;
+        var version = CurrentGeneration;
+        var token = CurrentPlaybackToken;
         try
         {
             token.ThrowIfCancellationRequested();
@@ -1221,8 +1221,8 @@ public sealed partial class PlayerViewModel
     private async Task SelectSubtitleAsync(SubtitleItemViewModel vm)
     {
         if (!CanUseSubtitles) return;
-        var version = _mediaVersion;
-        var token = _activeMediaToken;
+        var version = CurrentGeneration;
+        var token = CurrentPlaybackToken;
         var entered = false;
         try
         {
@@ -1266,8 +1266,8 @@ public sealed partial class PlayerViewModel
     private async Task DeselectSubtitleAsync(SubtitleItemViewModel vm)
     {
         if (!CanUseSubtitles) return;
-        var version = _mediaVersion;
-        var token = _activeMediaToken;
+        var version = CurrentGeneration;
+        var token = CurrentPlaybackToken;
         var entered = false;
         try
         {

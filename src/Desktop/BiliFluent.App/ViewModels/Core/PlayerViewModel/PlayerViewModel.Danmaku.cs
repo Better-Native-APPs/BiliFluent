@@ -27,7 +27,7 @@ public sealed partial class PlayerViewModel
     [RelayCommand(CanExecute = nameof(CanLoadOnDemandDanmaku))]
     private Task InitializeDanmakuAsync()
     {
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (!CanLoadOnDemandDanmaku || !IsCurrentPlayback(version)) return Task.CompletedTask;
         if (_danmakuCacheVersion != version)
         {
@@ -47,7 +47,7 @@ public sealed partial class PlayerViewModel
             && _danmakuLoadingCancellation is { IsCancellationRequested: false }) return _danmakuLoadingTask;
 
         var previousTask = _danmakuLoadingTask;
-        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_activeMediaToken);
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CurrentPlaybackToken);
         _danmakuLoadingCancellation = cancellation;
         _danmakuLoadingVersion = version;
         return _danmakuLoadingTask = OwnWork(InitializeDanmakuCoreAsync(version, cancellation, previousTask));
@@ -216,7 +216,7 @@ public sealed partial class PlayerViewModel
             _danmakuLoadingCancellation?.Cancel();
             IsDanmakuLoading = false;
         }
-        else if (_danmakuCacheVersion == _mediaVersion && Player?.IsPlaybackInitialized == true)
+        else if (_danmakuCacheVersion == CurrentGeneration && Player?.IsPlaybackInitialized == true)
         {
             _ = InitializeDanmakuAsync();
         }
@@ -275,15 +275,15 @@ public sealed partial class PlayerViewModel
     /// </summary>
     internal async Task<(int Likes, bool IsLiked)?> GetDanmakuLikeStateAsync(string danmakuId)
     {
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (string.IsNullOrEmpty(danmakuId) || !IsCurrentPlayback(version) || !TryGetDanmakuCid(out var cid)) return null;
         try
         {
-            var states = await this.Get<IDanmakuService>().GetDanmakuLikeStatesAsync(cid, new[] { danmakuId }, _activeMediaToken);
+            var states = await this.Get<IDanmakuService>().GetDanmakuLikeStatesAsync(cid, new[] { danmakuId }, CurrentPlaybackToken);
             if (!IsCurrentPlayback(version)) return null;
             return states.TryGetValue(danmakuId, out var state) ? (state.Likes, state.UserLiked) : (0, false);
         }
-        catch (OperationCanceledException) when (_activeMediaToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (CurrentPlaybackToken.IsCancellationRequested)
         {
             return null;
         }
@@ -300,7 +300,7 @@ public sealed partial class PlayerViewModel
     /// </summary>
     internal async Task<bool> SetDanmakuLikeAsync(string danmakuId, bool isLike)
     {
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (string.IsNullOrEmpty(danmakuId) || !IsCurrentPlayback(version) || !TryGetDanmakuCid(out var cid)) return false;
         if (this.Get<IBiliTokenResolver>().GetToken() is null)
         {

@@ -24,7 +24,9 @@ public sealed partial class PlayerViewModel
     private IMpvMediaHistoryResolver? _historyResolver;
     private bool _uiElementSetted;
     private bool _isDanmakuInitialized;
+#pragma warning disable CA2213 // The coordinated close callback disposes the SMTC native player after the work drain; failures retain it.
     private Windows.Media.Playback.MediaPlayer? _nativeMp;
+#pragma warning restore CA2213
     private SystemMediaTransportControls? _smtc;
     private double _verticalSubtitlePosition = 100;
     private double _horizontalSubtitlePosition = 100;
@@ -51,7 +53,7 @@ public sealed partial class PlayerViewModel
     public bool IsEmbedded => _isEmbedded || Window?.IsEmbedded == true;
     public PlayerPresentationMode Presentation => Window?.Presentation ?? PlayerPresentationMode.Normal;
     public bool IsFullScreen => Presentation == PlayerPresentationMode.FullScreen;
-    public long MediaGeneration => _mediaVersion;
+    public long MediaGeneration => CurrentGeneration;
 
     internal void MarkEmbedded() => _isEmbedded = true;
 

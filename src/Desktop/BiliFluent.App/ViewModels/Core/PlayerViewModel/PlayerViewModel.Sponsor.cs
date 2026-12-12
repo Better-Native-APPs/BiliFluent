@@ -105,12 +105,12 @@ public sealed partial class PlayerViewModel
 
     private void BindSponsorPlayback()
     {
-        if (!IsCurrentPlayback(_mediaVersion) || Client is not { } client || Player is not { } player) return;
-        var version = _mediaVersion;
+        if (!IsCurrentPlayback(CurrentGeneration) || Client is not { } client || Player is not { } player) return;
+        var version = CurrentGeneration;
         _sponsor ??= CreateSponsorController();
         _sponsor.Bind(issuer => new MpvSponsorPlaybackBackend(client, issuer),
-            // Cleanup validity deliberately excludes media cancellation and _isClosing.
-            () => version == _mediaVersion && ReferenceEquals(client, Client)
+            // Cleanup validity deliberately excludes media cancellation and _playbackSession.IsClosing.
+            () => version == CurrentGeneration && ReferenceEquals(client, Client)
                 && ReferenceEquals(player, Player) && !client.IsDisposed,
             GetSelectedSponsorIdentity());
         ResumeSponsorCache();
@@ -193,14 +193,14 @@ public sealed partial class PlayerViewModel
         _audioResumeSourceResumeWanted = !paused;
         var pauseVersion = NoteUserPauseRequest(paused);
         if (!paused && sourceWork is not null)
-            return CompleteUserPauseRequestAsync(OwnWork(ResumeAfterAudioSourceWorkAsync(sourceWork, _mediaVersion, Interlocked.Read(ref _audioResumeUserIntent))), pauseVersion);
+            return CompleteUserPauseRequestAsync(OwnWork(ResumeAfterAudioSourceWorkAsync(sourceWork, CurrentGeneration, Interlocked.Read(ref _audioResumeUserIntent))), pauseVersion);
         if (_sponsor?.CanUseBinding != true)
         {
             ForgetUnsubmittedPauseRequest(pauseVersion);
             return Task.CompletedTask;
         }
         var audioIntent = Interlocked.Read(ref _audioResumeUserIntent);
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         var ticket = _sponsor.NoteUserIntent(PlayerIntentKind.Pause);
         return CompleteUserPauseRequestAsync(OwnWork(ApplyAsync()), pauseVersion);
         async Task ApplyAsync()
@@ -242,7 +242,7 @@ public sealed partial class PlayerViewModel
         var sourceWork = IsAudioResumeSourceWaiting ? _audioResumeSourceWork : null;
         if (!CanSeek || _sponsor?.CanUseBinding != true && sourceWork is null) return Task.CompletedTask;
         CancelAudioResumeUserIntent();
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         var request = NoteUserPosition(position);
         var audioIntent = Interlocked.Read(ref _audioResumeUserIntent);
         if (sourceWork is not null)
@@ -291,7 +291,7 @@ public sealed partial class PlayerViewModel
         if (!CanChangePlaybackRate || !double.IsFinite(speed) || speed < .1 || speed > 3 || _sponsor?.CanUseBinding != true) return Task.CompletedTask;
         var controller = _sponsor;
         var ticket = controller.NoteUserIntent(PlayerIntentKind.PersistentRate); // before physical drain/first await, even same value.
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         return OwnWork(ApplyAsync());
         async Task ApplyAsync()
         {

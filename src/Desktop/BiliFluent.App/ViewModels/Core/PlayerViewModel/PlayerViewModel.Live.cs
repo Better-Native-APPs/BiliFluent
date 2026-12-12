@@ -141,8 +141,8 @@ public sealed partial class PlayerViewModel
     {
         if (!IsLiveReady || IsPlaybackClosing || IsConnecting || Client is not { } client)
             return Task.CompletedTask;
-        var version = _mediaVersion;
-        var token = _activeMediaToken;
+        var version = CurrentGeneration;
+        var token = CurrentPlaybackToken;
         return OwnWork(ApplyAsync());
         async Task ApplyAsync()
         {
@@ -251,7 +251,7 @@ public sealed partial class PlayerViewModel
         var previous = _liveScope;
         var expectedRoom = ReferenceEquals(_liveInformation, _snapshot.Live) ? _liveCanonicalRoom : null;
         _liveInformation = _snapshot.Live;
-        var scope = room.PrepareRoom(_liveInformation!, _liveAccount!.Value, _activeMediaToken);
+        var scope = room.PrepareRoom(_liveInformation!, _liveAccount!.Value, CurrentPlaybackToken);
         _liveScope = scope;
         _liveAttempt?.Invalidate();
         LiveLoadState = LiveMediaLoadState.Resolving;
@@ -307,7 +307,7 @@ public sealed partial class PlayerViewModel
                 Player = new MpvPlayer(Client!, resolver, historyResolver: null, logger: NullLogger.Instance);
                 Player.PropertyChanged += OnPlayerPropertyChanged;
                 WatchAutomaticAudio();
-                var attempt = WatchLiveAttempt(Client!, scope, _mediaVersion);
+                var attempt = WatchLiveAttempt(Client!, scope, CurrentGeneration);
                 // Cache/reset through the compatible initializer, but never interpret its swallowed
                 // errors as load success. Replay returns the existing explicit command-submission result;
                 // both source reads are in-memory, not another live request. Frame readiness is separate.
@@ -354,7 +354,7 @@ public sealed partial class PlayerViewModel
             }
             if (cancelled || error is OperationCanceledException)
             {
-                if (!_isClosing) LiveLoadState = LiveMediaLoadState.Idle;
+                if (!_playbackSession.IsClosing) LiveLoadState = LiveMediaLoadState.Idle;
                 throw new OperationCanceledException("Live media opening was cancelled.", scope.Token);
             }
             LiveLoadState = LiveMediaLoadState.Failed;
@@ -479,7 +479,7 @@ public sealed partial class PlayerViewModel
         var binding = _liveRoom?.Binding;
         if (connector is null || !IsLiveMedia || IsPlaybackClosing || IsConnecting || _liveMediaPending || !binding.HasValue)
             throw new InvalidOperationException("The live room is not ready to send a message.");
-        var generation = _mediaVersion;
+        var generation = CurrentGeneration;
         var result = await connector.SendManuallyAsync(binding.Value, text, _liveScope!.Token);
         if (!IsCurrentPlayback(generation) || !ReferenceEquals(connector, LiveConnector) || _liveRoom?.Binding != binding)
             throw new OperationCanceledException("Live room changed; the message draft was retained.");
@@ -640,18 +640,20 @@ public sealed partial class PlayerViewModel
 
     internal Task RetryLiveCloseAsync()
     {
-        if (_closeTask is not { IsFaulted: true } || !HasOwnedLiveResources && !IsLiveMedia) return CloseAsync();
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _closeTask = completion.Task;
-        _liveCloseRetrying = true;
-        _liveCloseStartedAt = Stopwatch.GetTimestamp();
-        _liveCloseFailure = null;
-        LogLiveAction("close begin reason=retry");
-        _closeWorker = CompleteLiveCloseAsync(completion, null);
-        return completion.Task;
+        if (_playbackSession.CloseTask is not { IsFaulted: true } || !HasOwnedLiveResources && !IsLiveMedia) return CloseAsync();
+        return _playbackSession.CloseAsync(StartRetryAsync);
+
+        Task StartRetryAsync()
+        {
+            _liveCloseRetrying = true;
+            _liveCloseStartedAt = Stopwatch.GetTimestamp();
+            _liveCloseFailure = null;
+            LogLiveAction("close begin reason=retry");
+            return CompleteLiveCloseAsync(null);
+        }
     }
 
-    private async Task CompleteLiveCloseAsync(TaskCompletionSource completion, Action? cancelOpening)
+    private async Task CompleteLiveCloseAsync(Action? cancelOpening)
     {
         await Task.Yield();
         if (_liveCloseRetrying)
@@ -693,8 +695,8 @@ public sealed partial class PlayerViewModel
             finally { LogLiveCloseStep(name, failure, Stopwatch.GetElapsedTime(startedAt)); }
         }
 #pragma warning disable VSTHRD103 // Synchronous cancellation scopes finish before the real owned-work/native close drain.
-        Attempt("player-lifetime-cancel", () => _lifetime.Cancel());
-        Attempt("media-cancel", () => _mediaCancellation?.Cancel());
+        Attempt("player-lifetime-cancel", _playbackSession.CancelLifetime);
+        Attempt("media-cancel", _playbackSession.CancelCurrentSession);
 #pragma warning restore VSTHRD103
         Attempt("connector-work-retain", RetainConnectorWork);
         Attempt("overlay-input-cancel", () => _playerOverlay?.CancelPendingInput());
@@ -705,7 +707,6 @@ public sealed partial class PlayerViewModel
             await DisposeLiveCoreAsync();
             _liveReleaseBlocked = false;
             LogLiveCloseResult(success: true);
-            completion.SetResult();
         }
         catch (Exception error)
         {
@@ -716,8 +717,12 @@ public sealed partial class PlayerViewModel
                 _liveCloseFailure = LiveCloseDiagnostics.GetFailure(error);
             }
             LogLiveCloseResult(success: false);
-            completion.SetException(LiveCloseDiagnostics.Wrap("Live close is incomplete. Owned resources are retained.", error));
-            NotifyLivePropertiesChanged();
+            var failure = LiveCloseDiagnostics.Wrap("Live close is incomplete. Owned resources are retained.", error);
+            try { NotifyLivePropertiesChanged(); }
+#pragma warning disable RCS1075 // Notification cannot replace the retained close failure or unlock a failed release.
+            catch (Exception) { } // Preserve the actual failed close task even if notification fails.
+#pragma warning restore RCS1075
+            throw failure;
         }
     }
 
@@ -770,12 +775,8 @@ public sealed partial class PlayerViewModel
             });
         }
         ErrorTelemetryContext.ClearActivePlayback();
-        this.Get<AppViewModel>().ReleasePlayer(this);
+        AppOwner.ReleasePlayer(this);
         ClearLivePlayerOwners();
-        _mediaCancellation?.Dispose();
-        foreach (var retired in _retiredMediaCancellations) retired.Dispose();
-        _retiredMediaCancellations.Clear();
-        _lifetime.Dispose();
         _liveAccountActive = false;
         LiveLoadState = LiveMediaLoadState.Closed;
         NotifyLivePropertiesChanged();

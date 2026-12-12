@@ -163,7 +163,7 @@ public sealed partial class PlayerViewModel
             return;
         }
 
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         volume = PlayerVolumePolicy.Clamp(volume, MaxVolume);
         IsVolumeChanging = true;
         LastVolumeChangingTime = DateTimeOffset.Now;
@@ -265,7 +265,7 @@ public sealed partial class PlayerViewModel
     private async Task ReloadFontsAsync()
     {
         if (!CanUseSubtitles || IsPlaybackClosing) return;
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (Fonts.Count > 0)
         {
             return;
@@ -462,7 +462,7 @@ public sealed partial class PlayerViewModel
     private async Task CopyPlayUrlAsync()
     {
         if (IsPlaybackClosing) return;
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (_sourceResolver is null)
         {
             return;
@@ -543,9 +543,9 @@ public sealed partial class PlayerViewModel
             return;
         }
 
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         var position = Convert.ToInt32(Player.Position);
-        var token = _activeMediaToken;
+        var token = CurrentPlaybackToken;
         var wasPlaying = Player.IsPlaying;
         try
         {

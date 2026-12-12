@@ -118,7 +118,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
 
         if (!IsEmbedded && Window is not null)
         {
-            var app = this.Get<AppViewModel>();
+            var app = AppOwner;
             var hideMain = SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
             if ((hideMain && !UseIntegrationOperation) ||
                 (app.Players.Count <= 1 && !app.IsMainWindowVisible() && !app.IsClosed && !(hideMain && UseIntegrationOperation)))
@@ -135,13 +135,9 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         }
 
         ErrorTelemetryContext.ClearActivePlayback();
-        this.Get<AppViewModel>().ReleasePlayer(this);
-        _mediaCancellation?.Dispose();
-        foreach (var retired in _retiredMediaCancellations) retired.Dispose();
-        _retiredMediaCancellations.Clear();
-        _lifetime.Dispose();
+        AppOwner.ReleasePlayer(this);
         if (!IsEmbedded && UseIntegrationOperation && _independentInitializationCompleted
-            && this.Get<AppViewModel>().Windows.OfType<MainWindow>().FirstOrDefault() is not null)
+            && AppOwner.Windows.OfType<MainWindow>().FirstOrDefault() is not null)
         {
             App.TraceExitReason("independent-player-integration-close");
             _ = App.Current.RequestExitAsync();
@@ -154,12 +150,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         try { await DrainInputAndSponsorAsync(seal: false); }
         catch (Exception ex) { inputError = ex; }
         // A failed input restoration or cancellation callback cannot make live work disappear.
-        while (_ownedWork.Count > 0)
-        {
-            try { await Task.WhenAll(_ownedWork.ToArray()); }
-            catch (Exception ex) { logger.LogWarning(ex, "Owned player operation ended while closing."); }
-            _ownedWork.RemoveWhere(task => task.IsCompleted);
-        }
+        await _playbackSession.DrainOwnedWorkAsync(ex => logger.LogWarning(ex, "Owned player operation ended while closing."));
 
         await DrainTransportCommandsAsync();
         if (inputError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(inputError).Throw();
@@ -255,7 +246,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         if (Connector != null)
         {
             System.Diagnostics.Debug.WriteLine($"Player initialized with connector: {Connector.GetType().Name}");
-            await Connector.InitializeAsync(_snapshot, default, _activeMediaToken);
+            await Connector.InitializeAsync(_snapshot, default, CurrentPlaybackToken);
             CheckMediaAdmission();
             if (Connector is VideoConnectorViewModel { IsInteractionVideo: true } interactiveVideo)
             {
@@ -303,7 +294,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
 
         if (OnDemandResolver is { } onDemandResolver)
         {
-            onDemandResolver.SetInitializationCancellation(_activeMediaToken);
+            onDemandResolver.SetInitializationCancellation(CurrentPlaybackToken);
             onDemandResolver.WindowHandle = Window!.RenderHwnd;
         }
         StartNetworkMonitor();
@@ -372,7 +363,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         {
             await ResolvePlaybackAccessAsync();
         }
-        catch (Exception ex) when (IsInteractiveVideo && !_activeMediaToken.IsCancellationRequested && !IsPlaybackClosing)
+        catch (Exception ex) when (IsInteractiveVideo && !CurrentPlaybackToken.IsCancellationRequested && !IsPlaybackClosing)
         {
             ReportInteractionFailure(ex);
             ErrorMessage = ex.InnerException is PlaybackRestrictionException
@@ -456,7 +447,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
 
         if (hideMainWindowOnPlay && isFirstLoad)
         {
-            var mainWnd = this.Get<Core.AppViewModel>().Windows.First(p => p is MainWindow);
+            var mainWnd = AppOwner.Windows.First(p => p is MainWindow);
             if (mainWnd.AppWindow.IsVisible)
             {
                 var scaleFactor = HwndExtensions.GetDpiForWindow(mainWnd.GetWindowHandle()) / 96d;

@@ -76,7 +76,7 @@ public sealed partial class PlayerViewModel
 
         var client = Client!;
         var player = Player;
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         var controller = _sponsor;
         var ticket = controller.NoteUserIntent(PlayerIntentKind.PhysicalRate);
         _temporarySpeedIntentOwners[owner] = ticket.IntentId;
@@ -106,7 +106,7 @@ public sealed partial class PlayerViewModel
                     RefreshTemporarySpeedState(showFeedback: true);
                     await controller.WritePhysicalRateAsync(handoff, rate);
                 },
-                () => version == _mediaVersion && ReferenceEquals(client, Client)
+                () => version == CurrentGeneration && ReferenceEquals(client, Client)
                     && ReferenceEquals(player, Player) && !client.IsDisposed);
             RefreshTemporarySpeedState(showFeedback: wasHeld != _temporarySpeed.IsHeld);
             try
@@ -139,7 +139,7 @@ public sealed partial class PlayerViewModel
         await _physicalRateGate.WaitAsync();
         try
         {
-            var version = _mediaVersion;
+            var version = CurrentGeneration;
             var wasHeld = _temporarySpeed.IsHeld;
             var pending = _temporarySpeed.ReleaseAsync(owner);
             RefreshTemporarySpeedState(showFeedback: wasHeld != _temporarySpeed.IsHeld);
@@ -190,7 +190,7 @@ public sealed partial class PlayerViewModel
         }
     }
 
-    // Call before advancing _mediaVersion, stopping/reusing a client, or disposing it.
+    // Call before advancing CurrentGeneration, stopping/reusing a client, or disposing it.
     // Unlike event observers this task propagates restore failure to the transition.
     private Task CancelPlayerInputAsync() => CancelPlayerInputCoreAsync(true);
 

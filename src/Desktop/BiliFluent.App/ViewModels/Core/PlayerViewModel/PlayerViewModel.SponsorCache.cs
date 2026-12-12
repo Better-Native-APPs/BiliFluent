@@ -34,7 +34,7 @@ public sealed partial class PlayerViewModel
 
     private bool CanAccountSponsorCache => !_sponsorCacheBoundary && !_sponsorCacheFailed
         && CanUseOnDemandNetwork && CanUseSponsorContent && !IsLiveMedia && !IsPlaybackClosing
-        && _sponsorCacheProjectionVersion == _mediaVersion && _sponsorCacheBaseline.HasValue
+        && _sponsorCacheProjectionVersion == CurrentGeneration && _sponsorCacheBaseline.HasValue
         && ReferenceEquals(_sponsorCacheClient, Client);
 
     partial void ConfigureSponsorCacheClient(MpvClient client, bool managed)
@@ -63,7 +63,7 @@ public sealed partial class PlayerViewModel
 
     partial void UpdateSponsorCacheProjection(SponsorControllerResult result)
     {
-        _sponsorCacheProjectionVersion = _mediaVersion;
+        _sponsorCacheProjectionVersion = CurrentGeneration;
         _sponsorCacheSeekClaims = result.SeekClaims;
         var intervals = SponsorCachePolicy.Merge(result.AutomaticSeekIntervals.Select(interval => new SponsorCacheInterval(interval.Start, interval.End)));
         SetSponsorCacheIntervals(intervals);

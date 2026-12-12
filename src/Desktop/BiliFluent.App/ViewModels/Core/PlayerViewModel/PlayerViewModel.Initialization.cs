@@ -1,6 +1,7 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Toolkits;
@@ -13,25 +14,17 @@ namespace BiliCopilot.UI.ViewModels.Core;
 
 public sealed partial class PlayerViewModel
 {
-    private volatile bool _isClosing;
-    private long _mediaVersion;
-    private readonly CancellationTokenSource _lifetime = new();
-    // Successful DisposeAsync -> CloseAsync -> DisposeCoreAsync drains work and native/host owners
-    // before disposing current/retired CTSs; failed close intentionally retains them with this VM.
-#pragma warning disable CA2213
-    private CancellationTokenSource? _mediaCancellation;
-#pragma warning restore CA2213
-    private readonly List<CancellationTokenSource> _retiredMediaCancellations = [];
-    private Exception? _mediaCancellationError;
-    private CancellationToken _activeMediaToken;
+    private readonly PlaybackSessionCoordinator _playbackSession = new();
+    private long CurrentGeneration => _playbackSession.CurrentGeneration;
+    private CancellationToken CurrentPlaybackToken => _playbackSession.CurrentToken;
+    // AppViewModel is a singleton that also creates players; resolve lazily, never in this constructor.
+    private AppViewModel? _appOwner;
+    private AppViewModel AppOwner => _appOwner ??= this.Get<AppViewModel>();
     // Managed WaitAsync/Release gate (no AvailableWaitHandle); late callers may still use it.
     // It is collected with the VM, not disposed on close; a failed retained VM may live until exit.
 #pragma warning disable CA2213
     private readonly SemaphoreSlim _initializationGate = new(1, 1);
 #pragma warning restore CA2213
-    private readonly HashSet<Task> _ownedWork = [];
-    private Task? _closeTask;
-    private Task? _closeWorker;
     private readonly List<Exception> _closeCancellationErrors = [];
     private bool _hostReady;
     private bool _independentInitializationCompleted;
@@ -40,13 +33,12 @@ public sealed partial class PlayerViewModel
     internal bool HasUsableIndependentHost => !IsEmbedded && _independentInitializationCompleted
         && _hostReady && !IsPlaybackClosing && Window?.GetWindow().IsVisible == true;
 
-    internal bool IsPlaybackClosing => _isClosing || Window?.IsClosed == true
+    internal bool IsPlaybackClosing => _playbackSession.IsClosing || Window?.IsClosed == true
         || Window?.IsDisposed == true || Client?.IsDisposed == true || (_liveAccountActive && _liveAccountEnded);
 
-    internal bool HasPublishedClose => _closeTask is not null;
+    internal bool HasPublishedClose => _playbackSession.CloseTask is not null;
 
-    private bool IsCurrentPlayback(long version) => !IsPlaybackClosing && version == _mediaVersion
-        && !_activeMediaToken.IsCancellationRequested;
+    private bool IsCurrentPlayback(long version) => !IsPlaybackClosing && _playbackSession.CanPublish(version);
 
     private void CheckMediaAdmission()
     {
@@ -56,23 +48,13 @@ public sealed partial class PlayerViewModel
             Close();
             throw new OperationCanceledException("Live account scope ended.");
         }
-        _activeMediaToken.ThrowIfCancellationRequested();
+        CurrentPlaybackToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(IsPlaybackClosing, this);
     }
 
-    private Task OwnWork(Task task)
-    {
-        _ownedWork.Add(task);
-        return JoinAsync();
-        async Task JoinAsync()
-        {
-            // Observe the actual admitted task before removing it; this observer owns no media gate.
-#pragma warning disable VSTHRD003
-            try { await task; }
+#pragma warning disable VSTHRD003 // The coordinator joins this exact admitted operation; the wrapper owns no media gate.
+    private Task OwnWork(Task task) => _playbackSession.OwnWork(task);
 #pragma warning restore VSTHRD003
-            finally { _ownedWork.Remove(task); }
-        }
-    }
 
     private Task RunWithoutPlayerInputAsync(Func<Task> operation, bool nativeReplay = false)
     {
@@ -82,7 +64,7 @@ public sealed partial class PlayerViewModel
         else _sponsor?.CloseAdmission(RetirementReason.Paused);
         var intent = !nativeReplay && _sponsor?.CanUseBinding == true
             ? _sponsor.NoteUserIntent(PlayerIntentKind.Pause) : null;
-        return OwnWork(RunWithoutPlayerInputCoreAsync(operation, _mediaVersion, _activeMediaToken, nativeReplay, intent));
+        return OwnWork(RunWithoutPlayerInputCoreAsync(operation, CurrentGeneration, CurrentPlaybackToken, nativeReplay, intent));
     }
 
     private async Task RunWithoutPlayerInputCoreAsync(Func<Task> operation, long version, CancellationToken token,
@@ -104,7 +86,7 @@ public sealed partial class PlayerViewModel
                 token.ThrowIfCancellationRequested();
                 if (!IsCurrentPlayback(version)) return;
                 // Cancellation cannot retract native Play/Resume already started by Replay.
-                // Keep the gate until the real operation finishes; never join _ownedWork here.
+                // Keep the gate until the real operation finishes; never join coordinator-owned work here.
                 if (nativeReplay) await SuspendMpvDanmakuAsync();
                 if (nativeReplay || intent is null) await operation();
                 else await _sponsor!.OpaqueControlAsync(intent, operation);
@@ -133,7 +115,7 @@ public sealed partial class PlayerViewModel
             throw new InvalidOperationException("A player session cannot change hosts.");
         ObjectDisposedException.ThrowIf(IsPlaybackClosing, this);
         Window = host; // Retain partial native creation on failure for real cleanup.
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _playbackSession.LifetimeToken);
         await host.ReadyAsync(linked.Token);
         linked.Token.ThrowIfCancellationRequested();
         _hostReady = true;
@@ -165,39 +147,36 @@ public sealed partial class PlayerViewModel
         logger.LogError(ex, "Player cleanup failed; host ownership retained.");
         ErrorTelemetryReporter.ReportPlaybackFailure("PlayerCloseFailed", "player-close", ex);
         ErrorMessage = ex.Message;
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ex.Message, Richasy.WinUIKernel.Share.Base.InfoType.Error));
+        AppOwner.ShowTipCommand.Execute((ex.Message, Richasy.WinUIKernel.Share.Base.InfoType.Error));
     }
 
     // Cache before running cleanup: recursive/parallel close callers join the actual operation.
     public Task CloseAsync()
-        => _closeTask ?? CloseAsync(IsEmbedded ? CancelEmbeddedOpeningForClose : null);
+        => CloseAsync(IsEmbedded ? CancelEmbeddedOpeningForClose : null);
 
     // Resolve/capture only after publication, so even a capture failure has the same real close owner.
     private void CancelEmbeddedOpeningForClose()
-        => this.Get<AppViewModel>().CaptureEmbeddedOpeningCancellation(this)?.Invoke();
+        => AppOwner.CaptureEmbeddedOpeningCancellation(this)?.Invoke();
 
     internal Task CloseAsync(Action? cancelOpening)
+        => _playbackSession.CloseAsync(() => StartCloseAsync(cancelOpening), retryFailed: false);
+
+    private Task StartCloseAsync(Action? cancelOpening)
     {
-        if (_closeTask is not null) return _closeTask;
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _closeTask = completion.Task;
-        _isClosing = true;
         ResetInteractiveVideo();
         try { ReleaseSystemMediaTransportControls(_smtc); }
         catch (Exception ex) { _closeCancellationErrors.Add(ex); }
         if (HasOwnedLiveResources || IsLiveMedia)
         {
             BeginLiveClose();
-            _closeWorker = CompleteLiveCloseAsync(completion, cancelOpening);
-            return _closeTask;
+            return CompleteLiveCloseAsync(cancelOpening);
         }
         _ = SuspendPlaybackDiagnosticsAsync();
         _ = SuspendNetworkMonitorAsync();
         ClearActiveCommandDanmakus();
         HideMpvDanmaku();
         StartSponsorApplicationCleanup();
-        _closeWorker = CompleteCloseAsync(completion, cancelOpening);
-        return _closeTask;
+        return CompleteCloseAsync(cancelOpening);
     }
 
     private void CancelOpeningForClose(Action? cancelOpening)
@@ -211,22 +190,22 @@ public sealed partial class PlayerViewModel
     internal TaskCompletionSource BeginSynchronousCancellationScope()
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _ownedWork.Add(completion.Task);
+        _playbackSession.TrackWork(completion.Task);
         return completion;
     }
 
     internal void CompleteSynchronousCancellationScope(TaskCompletionSource completion)
     {
         completion.SetResult();
-        _ownedWork.Remove(completion.Task);
+        _playbackSession.CompleteWork(completion.Task);
     }
 
     internal void RetainOpeningCancellationFailure(Exception error)
     {
-        if (_isClosing) _closeCancellationErrors.Add(error);
+        if (_playbackSession.IsClosing) _closeCancellationErrors.Add(error);
     }
 
-    private async Task CompleteCloseAsync(TaskCompletionSource completion, Action? cancelOpening)
+    private async Task CompleteCloseAsync(Action? cancelOpening)
     {
         await Task.Yield(); // Publish the actual close worker before any cleanup callbacks.
         try
@@ -234,15 +213,14 @@ public sealed partial class PlayerViewModel
             if (Window is MainPlayerHost host) await host.PrepareForCloseAsync();
             await TrySponsorApplicationCleanupAsync();
             RetireSponsorBinding(RetirementReason.Closing);
-            var media = _mediaCancellation;
             CancelOpeningForClose(cancelOpening);
             // Keep synchronous callback completion, but one throwing source cannot skip the other.
 #pragma warning disable VSTHRD103
-            try { _lifetime.Cancel(); }
+            try { _playbackSession.CancelLifetime(); }
 #pragma warning restore VSTHRD103
             catch (Exception ex) { _closeCancellationErrors.Add(ex); }
 #pragma warning disable VSTHRD103
-            try { media?.Cancel(); }
+            try { _playbackSession.CancelCurrentSession(); }
 #pragma warning restore VSTHRD103
             catch (Exception ex) { _closeCancellationErrors.Add(ex); }
             try { RetainConnectorWork(); }
@@ -254,14 +232,17 @@ public sealed partial class PlayerViewModel
             try { _activeDanmakuDialog?.Hide(); }
             catch (Exception ex) { _closeCancellationErrors.Add(ex); }
             await DisposeCoreAsync();
-            completion.SetResult();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            // Publish the primary failure even if reporting a secondary callback error fails.
-            completion.SetException(ex);
             foreach (var cancellationError in _closeCancellationErrors)
-                logger.LogWarning(cancellationError, "Cancellation/invalidation failed while retaining the player owner.");
+            {
+                try { logger.LogWarning(cancellationError, "Cancellation/invalidation failed while retaining the player owner."); }
+#pragma warning disable RCS1075 // Reporting must not replace the primary cleanup failure published by the coordinator.
+                catch (Exception) { } // A reporting callback cannot replace the primary cleanup failure.
+#pragma warning restore RCS1075
+            }
+            throw;
         }
     }
 
@@ -275,10 +256,9 @@ public sealed partial class PlayerViewModel
             BindLiveAccount(_liveAccountActive ? _liveAccount!.Value : CaptureLiveAccount());
         }
         // Cancel callbacks run once; a later Cancel no-op must not turn a failed transition into reuse.
-        if (_mediaCancellationError is { } failure) return OwnWork(Task.FromException(failure));
+        if (_playbackSession.SessionCancellationError is { } failure) return OwnWork(Task.FromException(failure));
         RetireSponsorBinding(RetirementReason.Replacement);
         ClearActiveCommandDanmakus();
-        var previous = _mediaCancellation;
         // A callback may reenter CloseAsync before Cancel reports its error. Reserve this real
         // synchronous cancellation scope in the existing drain set, so close cannot release early.
         var cancellation = BeginSynchronousCancellationScope();
@@ -286,12 +266,11 @@ public sealed partial class PlayerViewModel
         {
             // On callback failure retain the exact old owner/source, without generation handoff.
 #pragma warning disable VSTHRD103
-            try { previous?.Cancel(); }
+            try { _playbackSession.CancelCurrentSession(); }
 #pragma warning restore VSTHRD103
             catch (Exception ex)
             {
-                _mediaCancellationError = ex;
-                if (_isClosing) _closeCancellationErrors.Add(ex);
+                if (_playbackSession.IsClosing) _closeCancellationErrors.Add(ex);
                 try { RetainConnectorWork(); Connector?.InvalidateRequests(); }
                 catch (Exception invalidationError) { logger.LogWarning(invalidationError, "Old media invalidation failed after cancellation failure; ownership retained."); }
                 return OwnWork(Task.FromException(ex));
@@ -299,11 +278,8 @@ public sealed partial class PlayerViewModel
             if (IsPlaybackClosing) return Task.CompletedTask;
             RetainConnectorWork();
             Connector?.InvalidateRequests();
-            if (previous is not null) _retiredMediaCancellations.Add(previous);
-            var request = snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live
-                ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token, _liveAccount!.Value.Lifetime)
-                : CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
-            _mediaCancellation = request;
+            var request = _playbackSession.PrepareSession(cancellationToken,
+                snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live ? _liveAccount!.Value.Lifetime : default);
             if (snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live) _liveMediaPending = true;
             var operation = OwnWork(InitializeCoreAsync(snapshot, request));
             if (snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live) _liveInitialization = operation;
@@ -315,25 +291,24 @@ public sealed partial class PlayerViewModel
         }
     }
 
-    private async Task InitializeCoreAsync(MediaSnapshot snapshot, CancellationTokenSource request)
+    private async Task InitializeCoreAsync(MediaSnapshot snapshot, PlaybackSessionLease request)
     {
         if (snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live) await Task.Yield();
         var entered = false;
         try
         {
-            await _initializationGate.WaitAsync(request.Token);
+            await _initializationGate.WaitAsync(request.CancellationToken);
             entered = true;
-            request.Token.ThrowIfCancellationRequested();
+            request.CancellationToken.ThrowIfCancellationRequested();
             IsConnecting = true;
             RetireSponsorBinding(RetirementReason.Replacement);
             await DrainInputAndSponsorAsync(seal: true);
             await SuspendMpvDanmakuAsync();
-            request.Token.ThrowIfCancellationRequested();
-            _activeMediaToken = request.Token;
-            Interlocked.Increment(ref _mediaVersion);
+            request.CancellationToken.ThrowIfCancellationRequested();
+            _playbackSession.BeginSession(request);
             OnPropertyChanged(nameof(MediaGeneration));
             await InitializeMediaAsync(snapshot);
-            request.Token.ThrowIfCancellationRequested();
+            request.CancellationToken.ThrowIfCancellationRequested();
             BindSponsorPlayback();
             await RefreshSponsorApplicationMetadataAsync();
             if (!IsEmbedded) _independentInitializationCompleted = true;
@@ -341,7 +316,7 @@ public sealed partial class PlayerViewModel
         // A close invalidates the connector requests and refuses new admissions before it cancels this
         // source: leaving while the media still loads is a cancellation as well, not a playback failure.
         catch (Exception ex) when (ex is OperationCanceledException
-            ? request.IsCancellationRequested || IsPlaybackClosing
+            ? request.CancellationToken.IsCancellationRequested || IsPlaybackClosing
             : ex is ObjectDisposedException && IsPlaybackClosing)
         {
             if (!IsEmbedded && !_independentInitializationCompleted) throw;
@@ -349,7 +324,7 @@ public sealed partial class PlayerViewModel
         catch (Exception ex)
         {
             SafeFailureContext.TryWrite(FailureStage.PlaybackInitialize, ex, () => logger);
-            if (!request.IsCancellationRequested) ReportPlaybackFailure(ex);
+            if (!request.CancellationToken.IsCancellationRequested) ReportPlaybackFailure(ex);
             // The opening caller closes only after this owned operation releases its gate.
             if (!IsEmbedded && !_independentInitializationCompleted) throw;
         }
@@ -360,13 +335,12 @@ public sealed partial class PlayerViewModel
                 IsConnecting = false;
                 _initializationGate.Release();
             }
-            if (snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live && ReferenceEquals(request, _mediaCancellation))
+            if (snapshot.Type == BiliCopilot.UI.Models.Constants.BiliMediaType.Live && _playbackSession.IsPreparedSession(request))
             {
                 _liveMediaPending = false;
                 NotifyLivePropertiesChanged();
             }
-            // Caller-owned tokens remain registerable while retired connector work drains.
-            // All current/retired CTSs are released only by successful session close.
+            // Requests carry tokens, never CTS owners; replacement/close disposal belongs to the coordinator.
         }
     }
 

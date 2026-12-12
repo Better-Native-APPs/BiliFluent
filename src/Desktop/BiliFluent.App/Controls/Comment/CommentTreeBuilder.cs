@@ -142,7 +142,7 @@ internal static class CommentTreeBuilder
             span = span[5..].TrimStart();
         }
 
-        span = span.TrimStart('：', ':').Trim();
+        span = span.TrimStart("：:").Trim();
         return span.IsEmpty ? null : span.ToString();
     }
 

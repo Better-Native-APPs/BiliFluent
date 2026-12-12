@@ -123,7 +123,7 @@ public sealed partial class PlayerViewModel
     private void OnAutomaticAudioFileLoaded(object? sender, EventArgs e)
     {
         var load = Interlocked.Increment(ref _automaticAudioLoads);
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         queue.TryEnqueue(() =>
         {
             if (IsCurrentPlayback(version) && ReferenceEquals(sender, Client))
@@ -140,7 +140,7 @@ public sealed partial class PlayerViewModel
         var resolver = OnDemandResolver;
         var player = Player;
         var client = Client;
-        var token = _activeMediaToken;
+        var token = CurrentPlaybackToken;
         bool IsCurrent() => IsCurrentPlayback(version) && Interlocked.Read(ref _automaticAudioLoads) == load
             && ReferenceEquals(resolver, _sourceResolver) && ReferenceEquals(player, Player) && ReferenceEquals(client, Client) && ReferenceEquals(snapshot, _snapshot);
         bool IsAutomaticSpecial() => !snapshot.IsAutomaticAudioStandardOnly && string.IsNullOrEmpty(snapshot.PreferAudioQualityId)

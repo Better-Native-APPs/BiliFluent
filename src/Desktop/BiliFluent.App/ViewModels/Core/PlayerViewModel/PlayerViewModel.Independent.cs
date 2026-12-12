@@ -22,8 +22,8 @@ public sealed partial class PlayerViewModel
 
     private async Task OpenInNewWindowCoreAsync()
     {
-        var version = _mediaVersion;
-        var token = _activeMediaToken;
+        var version = CurrentGeneration;
+        var token = CurrentPlaybackToken;
         var player = Player;
         var client = Client;
         var connector = Connector as VideoConnectorViewModel;
@@ -70,13 +70,13 @@ public sealed partial class PlayerViewModel
             if (!prepared || !IsCurrentSource()) return;
             // The media/input gate has been released. Reuse the App's complete independent-owner
             // lifecycle without registering the old media token to close the new owner.
-            await this.Get<AppViewModel>().OpenIndependentPlayerAsync(captured);
+            await AppOwner.OpenIndependentPlayerAsync(captured);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested || !IsCurrentSource()) { }
         catch (Exception)
         {
             if (IsCurrentSource())
-                this.Get<AppViewModel>().ShowTipCommand.Execute(("无法在新窗口打开当前视频，请重试。", InfoType.Error));
+                AppOwner.ShowTipCommand.Execute(("无法在新窗口打开当前视频，请重试。", InfoType.Error));
         }
         finally { _independentShortcutPending = false; }
     }

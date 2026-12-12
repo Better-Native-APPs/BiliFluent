@@ -152,7 +152,7 @@ public sealed partial class PlayerViewModel
     private void PostNetworkEvent(Action handler)
     {
         var epoch = Volatile.Read(ref _networkEpoch);
-        var version = Volatile.Read(ref _mediaVersion);
+        var version = CurrentGeneration;
         queue.TryEnqueue(() =>
         {
             if (CanUseOnDemandNetwork && OnDemandResolver is not null && epoch == Volatile.Read(ref _networkEpoch) && IsCurrentPlayback(version))
@@ -201,7 +201,7 @@ public sealed partial class PlayerViewModel
             }
             OnAdaptiveFileLoaded(loadedSelection);
             RestoreSubtitleAfterReload();
-            _ = OwnWork(ConfirmAudioTrackAsync(_networkLoads, Volatile.Read(ref _networkEpoch), _mediaVersion, _activeMediaToken));
+            _ = OwnWork(ConfirmAudioTrackAsync(_networkLoads, Volatile.Read(ref _networkEpoch), CurrentGeneration, CurrentPlaybackToken));
         });
     }
 
@@ -254,7 +254,7 @@ public sealed partial class PlayerViewModel
                 _seekRunNativeSeekPending = false;
                 if (_playbackPosition.PendingPosition is null) _failover.OnPlaybackRestart(NetworkNow);
                 else if (Player is { } player)
-                    _ = OwnWork(ObserveUserPositionCompletionAsync(player, _mediaVersion, _playbackPosition.Version));
+                    _ = OwnWork(ObserveUserPositionCompletionAsync(player, CurrentGeneration, _playbackPosition.Version));
             });
         }
     }
@@ -514,7 +514,7 @@ public sealed partial class PlayerViewModel
         }
 
         Volatile.Write(ref _networkSwitches, decision.Attempt);
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
 
         // What is observed while a file plays can be answered inside the relay: mpv keeps its file,
         // its position and its cache. Any other reason has no loaded file to keep.
@@ -524,7 +524,7 @@ public sealed partial class PlayerViewModel
             {
                 if (IsRelayingEvery(player, from))
                 {
-                    _ = ObserveNetworkReloadAsync(OwnWork(RefreshForFailoverAsync(player, resolver, from, decision, reason, version, _activeMediaToken)));
+                    _ = ObserveNetworkReloadAsync(OwnWork(RefreshForFailoverAsync(player, resolver, from, decision, reason, version, CurrentPlaybackToken)));
                     return;
                 }
             }
@@ -546,7 +546,7 @@ public sealed partial class PlayerViewModel
     {
         if (!CanUseOnDemandNetwork) return false;
         var epoch = Interlocked.Read(ref _selectedStreamEpoch);
-        var token = _activeMediaToken;
+        var token = CurrentPlaybackToken;
         var entered = false;
         try
         {
@@ -821,7 +821,7 @@ public sealed partial class PlayerViewModel
             {
                 // The addresses are requested again right away, instead of waiting for playback to stall.
                 _lastResumeRefresh = now;
-                _ = ObserveNetworkReloadAsync(OwnWork(RefreshRelayAsync(player, resolver, from, _mediaVersion, _activeMediaToken, "relay-expired", reloadOnFailure: false)));
+                _ = ObserveNetworkReloadAsync(OwnWork(RefreshRelayAsync(player, resolver, from, CurrentGeneration, CurrentPlaybackToken, "relay-expired", reloadOnFailure: false)));
             }
         });
 
@@ -912,16 +912,16 @@ public sealed partial class PlayerViewModel
 
         _lastResumeRefresh = now;
         if (Client?.EnablePausedAudioOutputRecovery == true) Client.AllowPausedAudioOutputRecovery = false;
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (audioRecovery)
         {
             Client!.PreparePausedAudioOutputRecoveryResume();
-            reload = ObserveNetworkReloadAsync(OwnWork(StartAudioResumeSourceRefresh(player, resolver, from, version, _activeMediaToken)));
+            reload = ObserveNetworkReloadAsync(OwnWork(StartAudioResumeSourceRefresh(player, resolver, from, version, CurrentPlaybackToken)));
             return true;
         }
         if (IsRelayingEvery(player, from))
         {
-            _ = ObserveNetworkReloadAsync(OwnWork(StartAudioResumeBackgroundSourceRefresh(player, resolver, from, version, _activeMediaToken)));
+            _ = ObserveNetworkReloadAsync(OwnWork(StartAudioResumeBackgroundSourceRefresh(player, resolver, from, version, CurrentPlaybackToken)));
             return false;
         }
 
