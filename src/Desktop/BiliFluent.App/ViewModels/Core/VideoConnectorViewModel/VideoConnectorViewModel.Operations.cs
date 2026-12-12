@@ -7,8 +7,6 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using Richasy.BiliKernel.Bili.Media;
-using Richasy.BiliKernel.Bili.User;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Models.User;
 using Richasy.WinUIKernel.Share.Base;
@@ -31,10 +29,9 @@ public sealed partial class VideoConnectorViewModel
 
         try
         {
-            var service = this.Get<IRelationshipService>();
             if (IsFollow)
             {
-                await service.UnfollowUserAsync(_view.Information.Publisher.User.Id, cancellationToken);
+                await relationshipService.UnfollowUserAsync(_view.Information.Publisher.User.Id, cancellationToken);
                 if (!IsRequestCurrent(generation, cancellationToken))
                 {
                     return;
@@ -45,7 +42,7 @@ public sealed partial class VideoConnectorViewModel
             }
             else
             {
-                await service.FollowUserAsync(_view.Information.Publisher.User.Id, cancellationToken);
+                await relationshipService.FollowUserAsync(_view.Information.Publisher.User.Id, cancellationToken);
                 if (!IsRequestCurrent(generation, cancellationToken))
                 {
                     return;
@@ -57,7 +54,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试关注/取消关注 UP 主时失败.");
+            logger.LogError(ex, "尝试关注/取消关注 UP 主时失败.");
         }
     }
 
@@ -75,15 +72,14 @@ public sealed partial class VideoConnectorViewModel
 
         try
         {
-            var service = this.Get<IRelationshipService>();
             var targetState = !collaborator.IsFollow;
             if (targetState)
             {
-                await service.FollowUserAsync(collaborator.UserId, cancellationToken);
+                await relationshipService.FollowUserAsync(collaborator.UserId, cancellationToken);
             }
             else
             {
-                await service.UnfollowUserAsync(collaborator.UserId, cancellationToken);
+                await relationshipService.UnfollowUserAsync(collaborator.UserId, cancellationToken);
             }
 
             if (!IsRequestCurrent(generation, cancellationToken))
@@ -99,7 +95,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "Failed to toggle collaborator follow state.");
+            logger.LogError(ex, "Failed to toggle collaborator follow state.");
         }
     }
 
@@ -119,7 +115,7 @@ public sealed partial class VideoConnectorViewModel
             return;
         }
 
-        this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), profile);
+        navigation.NavigateToOver(typeof(UserSpacePage), profile);
     }
 
     [RelayCommand]
@@ -135,7 +131,7 @@ public sealed partial class VideoConnectorViewModel
         try
         {
             var state = !IsLiked;
-            await this.Get<IPlayerService>().ToggleVideoLikeAsync(_view.Information.Identifier.Id, state, cancellationToken);
+            await playerService.ToggleVideoLikeAsync(_view.Information.Identifier.Id, state, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
@@ -145,7 +141,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试点赞/取消点赞视频时失败.");
+            logger.LogError(ex, "尝试点赞/取消点赞视频时失败.");
         }
     }
 
@@ -162,7 +158,7 @@ public sealed partial class VideoConnectorViewModel
         try
         {
             var alsoLike = IsCoinAlsoLike;
-            await this.Get<IPlayerService>().CoinVideoAsync(_view.Information.Identifier.Id, count, alsoLike, cancellationToken);
+            await playerService.CoinVideoAsync(_view.Information.Identifier.Id, count, alsoLike, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
@@ -176,7 +172,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试投币/取消投币视频时失败.");
+            logger.LogError(ex, "尝试投币/取消投币视频时失败.");
         }
     }
 
@@ -192,7 +188,7 @@ public sealed partial class VideoConnectorViewModel
 
         try
         {
-            await this.Get<IPlayerService>().TripleVideoAsync(_view.Information.Identifier.Id, cancellationToken);
+            await playerService.TripleVideoAsync(_view.Information.Identifier.Id, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
@@ -204,7 +200,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试一键三连视频时失败.");
+            logger.LogError(ex, "尝试一键三连视频时失败.");
         }
     }
 
@@ -220,7 +216,7 @@ public sealed partial class VideoConnectorViewModel
 
         try
         {
-            var (folders, ids) = await this.Get<IFavoriteService>().GetPlayingVideoFavoriteFoldersAsync(_view.Information.Identifier.Id, cancellationToken);
+            var (folders, ids) = await favoriteService.GetPlayingVideoFavoriteFoldersAsync(_view.Information.Identifier.Id, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
@@ -233,7 +229,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试获取收藏夹列表时失败.");
+            logger.LogError(ex, "尝试获取收藏夹列表时失败.");
         }
     }
 
@@ -251,7 +247,7 @@ public sealed partial class VideoConnectorViewModel
         var unselectedFolders = FavoriteFolders?.Where(p => !p.IsSelected).Select(p => p.Data.Id).ToList();
         try
         {
-            await this.Get<IPlayerService>().FavoriteVideoAsync(_view.Information.Identifier.Id, selectedFolders, unselectedFolders, cancellationToken);
+            await playerService.FavoriteVideoAsync(_view.Information.Identifier.Id, selectedFolders, unselectedFolders, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
@@ -262,7 +258,7 @@ public sealed partial class VideoConnectorViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<VideoConnectorViewModel>>().LogError(ex, "尝试收藏视频时失败.");
+            logger.LogError(ex, "尝试收藏视频时失败.");
         }
     }
 
@@ -295,7 +291,7 @@ public sealed partial class VideoConnectorViewModel
         dp.SetText(url);
         dp.SetWebLink(new Uri(url));
         Clipboard.SetContent(dp);
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+        app.ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
 
     [RelayCommand]
@@ -310,13 +306,13 @@ public sealed partial class VideoConnectorViewModel
 
         try
         {
-            await this.Get<IViewLaterService>().AddAsync(_view.Information.Identifier.Id, cancellationToken);
+            await viewLaterService.AddAsync(_view.Information.Identifier.Id, cancellationToken);
             if (!IsRequestCurrent(generation, cancellationToken))
             {
                 return;
             }
 
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterSucceed), InfoType.Success));
+            app.ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterSucceed), InfoType.Success));
         }
         catch (Exception ex)
         {
@@ -325,14 +321,14 @@ public sealed partial class VideoConnectorViewModel
                 return;
             }
 
-            this.Get<ILogger<VideoItemViewModel>>().LogError(ex, "添加稍后再看失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterFailed), InfoType.Error));
+            videoItemLogger.LogError(ex, "添加稍后再看失败");
+            app.ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.AddViewLaterFailed), InfoType.Error));
         }
     }
 
     [RelayCommand]
     private void ShareVideoUrl()
-        => PlayerShareToolkit.Show(Parent.Window, this.Get<AppViewModel>(), this.Get<ILogger<VideoConnectorViewModel>>(),
+        => PlayerShareToolkit.Show(Parent.Window, app, logger,
             GetWebLink, Title, Description, _view?.Information?.Identifier.Cover?.Uri);
 
     [RelayCommand]
@@ -343,7 +339,7 @@ public sealed partial class VideoConnectorViewModel
     private void OpenUserSpace()
     {
         var profile = _view.Information.Publisher.User;
-        this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), profile);
+        navigation.NavigateToOver(typeof(UserSpacePage), profile);
     }
 
     internal void OpenCollectionInUserSpace(Richasy.BiliKernel.Models.Media.VideoSeason? season, string? displayTitle)
@@ -356,7 +352,7 @@ public sealed partial class VideoConnectorViewModel
         {
             if (ownerProfile is not null)
             {
-                this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), ownerProfile);
+                navigation.NavigateToOver(typeof(UserSpacePage), ownerProfile);
             }
 
             return;
@@ -384,14 +380,14 @@ public sealed partial class VideoConnectorViewModel
             profile,
             Services.UserSpace.UserSpaceTab.Collections,
             targetCollection);
-        this.Get<NavigationViewModel>().NavigateToOver(typeof(UserSpacePage), request);
+        navigation.NavigateToOver(typeof(UserSpacePage), request);
     }
 
     [RelayCommand]
     private void Pin()
     {
         var pinItem = new PinItem(_view.Information.Identifier.Id, _view.Information.Identifier.Title, _view.Information.Identifier.Cover.Uri.ToString(), PinContentType.Video);
-        this.Get<PinnerViewModel>().AddItemCommand.Execute(pinItem);
+        pinner.AddItemCommand.Execute(pinItem);
     }
 
     [RelayCommand]
@@ -400,7 +396,7 @@ public sealed partial class VideoConnectorViewModel
         var dp = new DataPackage();
         dp.SetText(Title);
         Clipboard.SetContent(dp);
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+        app.ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
 
     [RelayCommand]
@@ -415,7 +411,7 @@ public sealed partial class VideoConnectorViewModel
         var dp = new DataPackage();
         dp.SetText(id);
         Clipboard.SetContent(dp);
-        this.Get<AppViewModel>().ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
+        app.ShowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Copied), InfoType.Success));
     }
 
     [RelayCommand]

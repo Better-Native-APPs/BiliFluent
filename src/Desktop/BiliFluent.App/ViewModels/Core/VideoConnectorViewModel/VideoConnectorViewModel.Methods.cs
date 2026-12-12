@@ -5,7 +5,6 @@ using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
 using BiliCopilot.UI.ViewModels.Items;
 using Humanizer;
-using Richasy.BiliKernel.Bili.Authorization;
 using Richasy.BiliKernel.Models.Media;
 using System.Globalization;
 
@@ -25,7 +24,7 @@ public sealed partial class VideoConnectorViewModel
         Title = view.Information.Identifier.Title;
         AvId = view.Information.Identifier.Id;
         BvId = view.Information.BvId;
-        var token = this.Get<IBiliTokenResolver>().GetToken();
+        var token = tokenResolver.GetToken();
         var currentUserId = token is { UserId: > 0 }
             ? token.UserId.ToString(CultureInfo.InvariantCulture)
             : null;
@@ -144,7 +143,7 @@ public sealed partial class VideoConnectorViewModel
             SeasonSectionHeader = default;
         }
 
-        var hidden = PlayerSideSectionPolicy.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
+        var hidden = PlayerSideSectionPolicy.Parse(appSettings.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
         var sections = new List<IPlayerSectionDetailViewModel>();
         if (PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Information))
         {

@@ -26,10 +26,10 @@ public sealed partial class SettingsPageViewModel
     private void LoadNavigationPreferences()
     {
         CardMiddleClickActionIndex = (int)CardMiddleClickPolicy.Resolve(
-            SettingsToolkit.ReadLocalSetting(SettingNames.CardMiddleClickAction, (int)CardMiddleClickAction.OpenInNewWindow));
+            appSettings.ReadLocalSetting(SettingNames.CardMiddleClickAction, (int)CardMiddleClickAction.OpenInNewWindow));
         StartupPageIndex = (int)StartupPagePolicy.Parse(
-            SettingsToolkit.ReadLocalSetting(SettingNames.StartupPage, (int)StartupPageChoice.RememberLast));
-        var hidden = PlayerSideSectionPolicy.Parse(SettingsToolkit.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
+            appSettings.ReadLocalSetting(SettingNames.StartupPage, (int)StartupPageChoice.RememberLast));
+        var hidden = PlayerSideSectionPolicy.Parse(appSettings.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0));
         IsPlayerInformationVisible = PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Information);
         IsPlayerCommentsVisible = PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Comments);
         IsPlayerRelatedVisible = PlayerSideSectionPolicy.IsVisible(hidden, PlayerSideSection.Related);
@@ -39,7 +39,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isInitialized && Enum.IsDefined((CardMiddleClickAction)value))
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.CardMiddleClickAction, value);
+            appSettings.WriteLocalSetting(SettingNames.CardMiddleClickAction, value);
         }
     }
 
@@ -47,7 +47,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isInitialized && Enum.IsDefined((StartupPageChoice)value))
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.StartupPage, value);
+            appSettings.WriteLocalSetting(SettingNames.StartupPage, value);
         }
     }
 
@@ -64,8 +64,8 @@ public sealed partial class SettingsPageViewModel
             return;
         }
 
-        var stored = SettingsToolkit.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0);
+        var stored = appSettings.ReadLocalSetting(SettingNames.HiddenPlayerSideSections, 0);
         var hidden = PlayerSideSectionPolicy.SetVisibility((PlayerSideSection)stored, section, isVisible);
-        SettingsToolkit.WriteLocalSetting(SettingNames.HiddenPlayerSideSections, (int)hidden);
+        appSettings.WriteLocalSetting(SettingNames.HiddenPlayerSideSections, (int)hidden);
     }
 }

@@ -24,7 +24,8 @@ namespace BiliCopilot.UI.ViewModels.Core;
 /// 播放器视图模型.
 /// </summary>
 public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<PlayerViewModel> logger,
-    IAppSettingsService appSettings, AdaptiveDeviceMemoryCoordinator deviceMemory) : ViewModelBase, IAsyncDisposable
+    IAppSettingsService appSettings, AdaptiveDeviceMemoryCoordinator deviceMemory,
+    IVideoConnectorFactory videoConnectorFactory) : ViewModelBase, IAsyncDisposable
 {
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()

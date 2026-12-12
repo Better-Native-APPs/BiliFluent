@@ -2,7 +2,6 @@
 
 using BiliCopilot.UI.Controls.Danmaku;
 using BiliCopilot.UI.Models.Constants;
-using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -76,43 +75,42 @@ public sealed partial class SettingsPageViewModel
         _isSyncingDanmakuSettings = true;
         try
         {
-            if (!SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRendererAutoMigrated, false))
+            if (!appSettings.ReadLocalSetting(SettingNames.DanmakuRendererAutoMigrated, false))
             {
-                SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Auto);
-                SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRendererAutoMigrated, true);
+                appSettings.WriteLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Auto);
+                appSettings.WriteLocalSetting(SettingNames.DanmakuRendererAutoMigrated, true);
             }
 
-            if (!SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuDefaultFontMigrated, false))
+            if (!appSettings.ReadLocalSetting(SettingNames.DanmakuDefaultFontMigrated, false))
             {
-                if (SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuFontFamily, DanmakuRenderViewModel.DefaultDanmakuFontFamily) == LegacyDefaultDanmakuFontFamily)
+                if (appSettings.ReadLocalSetting(SettingNames.DanmakuFontFamily, DanmakuRenderViewModel.DefaultDanmakuFontFamily) == LegacyDefaultDanmakuFontFamily)
                 {
-                    SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuFontFamily, DanmakuRenderViewModel.DefaultDanmakuFontFamily);
+                    appSettings.WriteLocalSetting(SettingNames.DanmakuFontFamily, DanmakuRenderViewModel.DefaultDanmakuFontFamily);
                 }
 
-                SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuDefaultFontMigrated, true);
+                appSettings.WriteLocalSetting(SettingNames.DanmakuDefaultFontMigrated, true);
             }
 
-            IsShowDanmaku = SettingsToolkit.ReadLocalSetting(SettingNames.IsShowDanmaku, true);
-            var renderer = SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Auto);
+            IsShowDanmaku = appSettings.ReadLocalSetting(SettingNames.IsShowDanmaku, true);
+            var renderer = appSettings.ReadLocalSetting(SettingNames.DanmakuRenderer, DanmakuRendererType.Auto);
             DanmakuRenderer = renderer is DanmakuRendererType.Auto or DanmakuRendererType.Composition
                 or DanmakuRendererType.Win2D or DanmakuRendererType.Mpv ? renderer : DanmakuRendererType.Win2D;
 
-            var font = SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuFontFamily, DanmakuRenderViewModel.DefaultDanmakuFontFamily);
+            var font = appSettings.ReadLocalSetting(SettingNames.DanmakuFontFamily, DanmakuRenderViewModel.DefaultDanmakuFontFamily);
             DanmakuFontFamily = string.IsNullOrWhiteSpace(font) ? DanmakuRenderViewModel.DefaultDanmakuFontFamily : font;
-            IsDanmakuBold = SettingsToolkit.ReadLocalSetting(SettingNames.IsDanmakuBold, true);
-            DanmakuOpacity = Math.Clamp(SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuOpacity, 0.8), 0.0, 1.0);
-            DanmakuFontSize = Math.Clamp(SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuFontSize, 1.2d), 0.5, 2.5);
-            DanmakuArea = Math.Clamp(SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuArea, 1.0d), 0.05, 1.0);
-            DanmakuSpeed = Math.Clamp(SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuSpeed, 1.2d), 0.1, 2.0);
-            DanmakuOutlineSize = Math.Clamp(SettingsToolkit.ReadLocalSetting(SettingNames.DanmakuOutlineSize, 1.0d), 0.1, 10.0);
+            IsDanmakuBold = appSettings.ReadLocalSetting(SettingNames.IsDanmakuBold, true);
+            DanmakuOpacity = Math.Clamp(appSettings.ReadLocalSetting(SettingNames.DanmakuOpacity, 0.8), 0.0, 1.0);
+            DanmakuFontSize = Math.Clamp(appSettings.ReadLocalSetting(SettingNames.DanmakuFontSize, 1.2d), 0.5, 2.5);
+            DanmakuArea = Math.Clamp(appSettings.ReadLocalSetting(SettingNames.DanmakuArea, 1.0d), 0.05, 1.0);
+            DanmakuSpeed = Math.Clamp(appSettings.ReadLocalSetting(SettingNames.DanmakuSpeed, 1.2d), 0.1, 2.0);
+            DanmakuOutlineSize = Math.Clamp(appSettings.ReadLocalSetting(SettingNames.DanmakuOutlineSize, 1.0d), 0.1, 10.0);
             DanmakuBlockLevel = DanmakuFilterSettings.BlockLevel;
-            IsRollingDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsRollingDanmakuEnabled, true);
-            IsTopDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsTopDanmakuEnabled, true);
-            IsBottomDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsBottomDanmakuEnabled, true);
+            IsRollingDanmakuEnabled = appSettings.ReadLocalSetting(SettingNames.IsRollingDanmakuEnabled, true);
+            IsTopDanmakuEnabled = appSettings.ReadLocalSetting(SettingNames.IsTopDanmakuEnabled, true);
+            IsBottomDanmakuEnabled = appSettings.ReadLocalSetting(SettingNames.IsBottomDanmakuEnabled, true);
 
-            var toolkit = this.Get<ISettingsToolkit>();
-            IsAdvancedDanmakuEnabled = toolkit.ReadLocalSetting(AdvancedDanmakuSettingKey, true);
-            IsDanmakuHoverActionsEnabled = toolkit.ReadLocalSetting(HoverActionsSettingKey, true);
+            IsAdvancedDanmakuEnabled = appSettings.ReadLocalSetting(AdvancedDanmakuSettingKey, true);
+            IsDanmakuHoverActionsEnabled = appSettings.ReadLocalSetting(HoverActionsSettingKey, true);
             _isDanmakuSettingsLoaded = true;
         }
         finally
@@ -152,7 +150,7 @@ public sealed partial class SettingsPageViewModel
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<SettingsPageViewModel>>().LogError(ex, "Failed to load system fonts for danmaku settings.");
+            logger.LogError(ex, "Failed to load system fonts for danmaku settings.");
             return;
         }
 
@@ -165,7 +163,6 @@ public sealed partial class SettingsPageViewModel
 
     private void ApplyToActiveDanmakuPlayers(Action<DanmakuRenderViewModel> apply)
     {
-        var app = this.Get<AppViewModel>();
         foreach (var player in app.Players)
         {
             apply(player.Danmaku);
@@ -180,28 +177,28 @@ public sealed partial class SettingsPageViewModel
     partial void OnIsShowDanmakuChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsShowDanmaku, value);
+        appSettings.WriteLocalSetting(SettingNames.IsShowDanmaku, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsShowDanmaku != value) d.IsShowDanmaku = value; });
     }
 
     partial void OnDanmakuRendererChanged(DanmakuRendererType value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuRenderer, value);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuRenderer, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.Renderer != value) d.Renderer = value; });
     }
 
     partial void OnDanmakuFontFamilyChanged(string value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded || string.IsNullOrWhiteSpace(value)) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuFontFamily, value);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuFontFamily, value);
         ApplyToActiveDanmakuPlayers(d => { if (!string.Equals(d.DanmakuFontFamily, value, StringComparison.Ordinal)) d.DanmakuFontFamily = value; });
     }
 
     partial void OnIsDanmakuBoldChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsDanmakuBold, value);
+        appSettings.WriteLocalSetting(SettingNames.IsDanmakuBold, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsDanmakuBold != value) d.IsDanmakuBold = value; });
     }
 
@@ -209,7 +206,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
         var clamped = Math.Round(Math.Clamp(value, 0.0, 1.0), 2);
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuOpacity, clamped);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuOpacity, clamped);
         ApplyToActiveDanmakuPlayers(d => { if (Math.Abs(d.DanmakuOpacity - clamped) > 0.001) d.DanmakuOpacity = clamped; });
     }
 
@@ -217,7 +214,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
         var clamped = Math.Round(Math.Clamp(value, 0.5, 2.5), 2);
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuFontSize, clamped);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuFontSize, clamped);
         ApplyToActiveDanmakuPlayers(d => { if (Math.Abs(d.DanmakuFontSize - clamped) > 0.001) d.DanmakuFontSize = clamped; });
     }
 
@@ -225,7 +222,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
         var clamped = Math.Round(Math.Clamp(value, 0.05, 1.0), 2);
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuArea, clamped);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuArea, clamped);
         ApplyToActiveDanmakuPlayers(d => { if (Math.Abs(d.DanmakuArea - clamped) > 0.001) d.DanmakuArea = clamped; });
     }
 
@@ -233,7 +230,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
         var clamped = Math.Round(Math.Clamp(value, 0.1, 2.0), 2);
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuSpeed, clamped);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuSpeed, clamped);
         ApplyToActiveDanmakuPlayers(d => { if (Math.Abs(d.DanmakuSpeed - clamped) > 0.001) d.DanmakuSpeed = clamped; });
     }
 
@@ -241,7 +238,7 @@ public sealed partial class SettingsPageViewModel
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
         var clamped = Math.Round(Math.Clamp(value, 0.1, 10.0), 2);
-        SettingsToolkit.WriteLocalSetting(SettingNames.DanmakuOutlineSize, clamped);
+        appSettings.WriteLocalSetting(SettingNames.DanmakuOutlineSize, clamped);
         ApplyToActiveDanmakuPlayers(d => { if (Math.Abs(d.OutlineSize - clamped) > 0.001) d.OutlineSize = clamped; });
     }
 
@@ -254,35 +251,35 @@ public sealed partial class SettingsPageViewModel
     partial void OnIsRollingDanmakuEnabledChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsRollingDanmakuEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsRollingDanmakuEnabled, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsRollingEnabled != value) d.IsRollingEnabled = value; });
     }
 
     partial void OnIsTopDanmakuEnabledChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsTopDanmakuEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsTopDanmakuEnabled, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsTopEnabled != value) d.IsTopEnabled = value; });
     }
 
     partial void OnIsBottomDanmakuEnabledChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsBottomDanmakuEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsBottomDanmakuEnabled, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsBottomEnabled != value) d.IsBottomEnabled = value; });
     }
 
     partial void OnIsAdvancedDanmakuEnabledChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        this.Get<ISettingsToolkit>().WriteLocalSetting(AdvancedDanmakuSettingKey, value);
+        appSettings.WriteLocalSetting(AdvancedDanmakuSettingKey, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsAdvancedEnabled != value) d.IsAdvancedEnabled = value; });
     }
 
     partial void OnIsDanmakuHoverActionsEnabledChanged(bool value)
     {
         if (_isSyncingDanmakuSettings || !_isDanmakuSettingsLoaded) return;
-        this.Get<ISettingsToolkit>().WriteLocalSetting(HoverActionsSettingKey, value);
+        appSettings.WriteLocalSetting(HoverActionsSettingKey, value);
         ApplyToActiveDanmakuPlayers(d => { if (d.IsHoverActionsEnabled != value) d.IsHoverActionsEnabled = value; });
     }
 }

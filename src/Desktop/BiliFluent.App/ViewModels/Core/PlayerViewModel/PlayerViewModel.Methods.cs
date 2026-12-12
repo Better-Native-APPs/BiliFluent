@@ -85,7 +85,7 @@ public sealed partial class PlayerViewModel
         {
             Connector = _snapshot.Type switch
             {
-                BiliMediaType.Video => new VideoConnectorViewModel(this),
+                BiliMediaType.Video => videoConnectorFactory.Create(this),
                 BiliMediaType.Pgc => new PgcConnectorViewModel(this),
                 BiliMediaType.Live => new LiveConnectorViewModel(_liveRoom!, () => IsLiveMedia && !IsConnecting && !_liveMediaPending && !IsPlaybackClosing && !IsLiveReleaseBlocked),
                 _ => default,

@@ -6,6 +6,7 @@ using BiliCopilot.UI.Controls;
 using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Services.Articles;
 using BiliCopilot.UI.Pages;
+using BiliCopilot.UI.Platform.Settings;
 using BiliCopilot.UI.Services.Favorites;
 using BiliCopilot.UI.Services.Notifications;
 using BiliCopilot.UI.Toolkits;
@@ -28,7 +29,16 @@ namespace BiliCopilot.UI.ViewModels.View;
 /// <summary>
 /// 设置页面视图模型.
 /// </summary>
-public sealed partial class SettingsPageViewModel : ViewModelBase
+public sealed partial class SettingsPageViewModel(
+    IAppSettingsService appSettings,
+    AppViewModel app,
+    NavigationViewModel navigation,
+    NotificationViewModel notifications,
+    IAppToolkit appToolkit,
+    IFileToolkit fileToolkit,
+    IXamlRootProvider xamlRootProvider,
+    IInvalidFavoriteRestoreService favoriteRestore,
+    ILogger<SettingsPageViewModel> logger) : ViewModelBase
 {
     private const long CacheSizeLifetimeMilliseconds = 30_000;
     private long _cacheSizeRefreshVersion;
@@ -40,43 +50,43 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     [RelayCommand]
     private void Initialize()
     {
-        IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
-        IsHighEnergyBarVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsHighEnergyBarVisible, true);
+        IsCommandDanmakuEnabled = appSettings.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
+        IsHighEnergyBarVisible = appSettings.ReadLocalSetting(SettingNames.IsHighEnergyBarVisible, true);
         RefreshDanmakuSettings();
         if (_isInitialized)
         {
-            IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
+            IsErrorTelemetryEnabled = appSettings.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
             return;
         }
 
-        AppTheme = SettingsToolkit.ReadLocalSetting(SettingNames.AppTheme, ElementTheme.Default);
+        AppTheme = appSettings.ReadLocalSetting(SettingNames.AppTheme, ElementTheme.Default);
         CheckTheme();
-        LogLevel = SettingsToolkit.ReadLocalSetting(SettingNames.MpvLogLevel, MpvLogLevel.Warn);
+        LogLevel = appSettings.ReadLocalSetting(SettingNames.MpvLogLevel, MpvLogLevel.Warn);
         AppLogLevel = AppLogLevelController.GetSelectedLevel();
-        PerformanceSamplingEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.PerformanceSamplingEnabled, false);
-        IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
-        PlaybackStutterDiagnosticsEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, false);
-        DisableMpvCurlForDiagnostics = SettingsToolkit.ReadLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, false);
-        UseDisplaySyncForDiagnostics = SettingsToolkit.ReadLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, false);
-        HideMainWindowOnPlay = SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
-        IsTopNavShown = SettingsToolkit.ReadLocalSetting(SettingNames.IsTopNavBarShown, true);
+        PerformanceSamplingEnabled = appSettings.ReadLocalSetting(SettingNames.PerformanceSamplingEnabled, false);
+        IsErrorTelemetryEnabled = appSettings.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
+        PlaybackStutterDiagnosticsEnabled = appSettings.ReadLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, false);
+        DisableMpvCurlForDiagnostics = appSettings.ReadLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, false);
+        UseDisplaySyncForDiagnostics = appSettings.ReadLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, false);
+        HideMainWindowOnPlay = appSettings.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true);
+        IsTopNavShown = appSettings.ReadLocalSetting(SettingNames.IsTopNavBarShown, true);
         VideoCardDensityIndex = (int)VideoCardDensityToolkit.Read();
-        IsAutoPlayNextRecommendVideo = SettingsToolkit.ReadLocalSetting(SettingNames.AutoPlayNextRecommendVideo, false);
-        PlayNextWithoutTip = SettingsToolkit.ReadLocalSetting(SettingNames.PlayNextWithoutTip, false);
-        EndWithPlaylist = SettingsToolkit.ReadLocalSetting(SettingNames.EndWithPlaylist, true);
-        IsCopyScreenshot = SettingsToolkit.ReadLocalSetting(SettingNames.CopyAfterScreenshot, true);
-        IsOpenScreenshotFile = SettingsToolkit.ReadLocalSetting(SettingNames.OpenAfterScreenshot, true);
-        PlayerSpeedEnhancement = SettingsToolkit.ReadLocalSetting(SettingNames.IsPlayerSpeedEnhancement, false);
-        GlobalPlayerSpeed = SettingsToolkit.ReadLocalSetting(SettingNames.IsPlayerSpeedShare, true);
-        HideWhenCloseWindow = SettingsToolkit.ReadLocalSetting(SettingNames.HideWhenCloseWindow, false);
-        IsNotificationEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsNotificationEnabled, true);
-        IsVideoMomentNotificationEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, true);
-        IsBackgroundNotificationEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsBackgroundNotificationEnabled, true);
-        var savedBgInterval = SettingsToolkit.ReadLocalSetting(SettingNames.BackgroundNotificationIntervalMinutes, VideoMomentNotificationPolicy.DefaultIntervalMinutes);
+        IsAutoPlayNextRecommendVideo = appSettings.ReadLocalSetting(SettingNames.AutoPlayNextRecommendVideo, false);
+        PlayNextWithoutTip = appSettings.ReadLocalSetting(SettingNames.PlayNextWithoutTip, false);
+        EndWithPlaylist = appSettings.ReadLocalSetting(SettingNames.EndWithPlaylist, true);
+        IsCopyScreenshot = appSettings.ReadLocalSetting(SettingNames.CopyAfterScreenshot, true);
+        IsOpenScreenshotFile = appSettings.ReadLocalSetting(SettingNames.OpenAfterScreenshot, true);
+        PlayerSpeedEnhancement = appSettings.ReadLocalSetting(SettingNames.IsPlayerSpeedEnhancement, false);
+        GlobalPlayerSpeed = appSettings.ReadLocalSetting(SettingNames.IsPlayerSpeedShare, true);
+        HideWhenCloseWindow = appSettings.ReadLocalSetting(SettingNames.HideWhenCloseWindow, false);
+        IsNotificationEnabled = appSettings.ReadLocalSetting(SettingNames.IsNotificationEnabled, true);
+        IsVideoMomentNotificationEnabled = appSettings.ReadLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, true);
+        IsBackgroundNotificationEnabled = appSettings.ReadLocalSetting(SettingNames.IsBackgroundNotificationEnabled, true);
+        var savedBgInterval = appSettings.ReadLocalSetting(SettingNames.BackgroundNotificationIntervalMinutes, VideoMomentNotificationPolicy.DefaultIntervalMinutes);
         BackgroundNotificationIntervalIndex = VideoMomentNotificationPolicy.GetIntervalIndex(savedBgInterval);
-        PauseBackgroundNotificationOnBatterySaver = SettingsToolkit.ReadLocalSetting(SettingNames.PauseBackgroundNotificationOnBatterySaver, true);
+        PauseBackgroundNotificationOnBatterySaver = appSettings.ReadLocalSetting(SettingNames.PauseBackgroundNotificationOnBatterySaver, true);
         RefreshNotificationSystemStatus();
-        NoP2P = SettingsToolkit.ReadLocalSetting(SettingNames.PlayWithoutP2P, false);
+        NoP2P = appSettings.ReadLocalSetting(SettingNames.PlayWithoutP2P, false);
         PlayerDisplayModeCollection = Enum.GetValues<PlayerDisplayMode>().ToList();
         PreferCodecCollection = Enum.GetValues<PreferCodecType>().ToList();
         // "High" plays what "Auto" plays, so the list offers it only as "Auto".
@@ -87,53 +97,53 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         ];
         PreferDecodeCollection = Enum.GetValues<PreferDecodeType>().ToList();
         MTCBehaviorCollection = Enum.GetValues<MTCBehavior>().ToList();
-        DefaultPlayerDisplayMode = SettingsToolkit.ReadLocalSetting(SettingNames.DefaultPlayerDisplayMode, PlayerDisplayMode.Default);
-        PreferCodec = SettingsToolkit.ReadLocalSetting(SettingNames.PreferCodec, PreferCodecType.H264);
-        var preferQuality = SettingsToolkit.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
+        DefaultPlayerDisplayMode = appSettings.ReadLocalSetting(SettingNames.DefaultPlayerDisplayMode, PlayerDisplayMode.Default);
+        PreferCodec = appSettings.ReadLocalSetting(SettingNames.PreferCodec, PreferCodecType.H264);
+        var preferQuality = appSettings.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
         PreferQuality = preferQuality == PreferQualityType.High ? PreferQualityType.Auto : preferQuality;
         HomeRecommendationFeedSourceCollection = [RecommendationFeedSource.Web, RecommendationFeedSource.App];
-        HomeRecommendationFeedSource = SettingsToolkit.ReadLocalSetting(SettingNames.HomeRecommendationFeedSource, RecommendationFeedSource.Web);
-        IsPopularNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(PopularPage).Name}Visible", true);
-        IsMomentNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(MomentPage).Name}Visible", true);
-        IsVideoNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(VideoPartitionPage).Name}Visible", true);
-        IsLiveNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(LivePartitionPage).Name}Visible", true);
-        IsAnimeNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(AnimePage).Name}Visible", true);
-        IsCinemaNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(CinemaPage).Name}Visible", true);
-        IsArticleNavVisible = this.Get<ISettingsToolkit>().ReadLocalSetting($"Is{typeof(ArticlePartitionPage).Name}Visible", true);
+        HomeRecommendationFeedSource = appSettings.ReadLocalSetting(SettingNames.HomeRecommendationFeedSource, RecommendationFeedSource.Web);
+        IsPopularNavVisible = appSettings.ReadLocalSetting($"Is{typeof(PopularPage).Name}Visible", true);
+        IsMomentNavVisible = appSettings.ReadLocalSetting($"Is{typeof(MomentPage).Name}Visible", true);
+        IsVideoNavVisible = appSettings.ReadLocalSetting($"Is{typeof(VideoPartitionPage).Name}Visible", true);
+        IsLiveNavVisible = appSettings.ReadLocalSetting($"Is{typeof(LivePartitionPage).Name}Visible", true);
+        IsAnimeNavVisible = appSettings.ReadLocalSetting($"Is{typeof(AnimePage).Name}Visible", true);
+        IsCinemaNavVisible = appSettings.ReadLocalSetting($"Is{typeof(CinemaPage).Name}Visible", true);
+        IsArticleNavVisible = appSettings.ReadLocalSetting($"Is{typeof(ArticlePartitionPage).Name}Visible", true);
         LoadNavigationPreferences();
-        StepBackwardSecond = SettingsToolkit.ReadLocalSetting(SettingNames.StepBackwardSecond, 10d);
-        StepForwardSecond = SettingsToolkit.ReadLocalSetting(SettingNames.StepForwardSecond, 30d);
-        PreferAudioChannelLayout = SettingsToolkit.ReadLocalSetting(SettingNames.PreferAudioChannelLayout, Richasy.MpvKernel.Core.Enums.AudioChannelLayoutType.Auto);
-        MpvBuiltInProfile = SettingsToolkit.ReadMpvBuiltInProfile();
-        UseIntegrationWhenSinglePlayWindow = SettingsToolkit.ReadLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, true);
-        MaxCacheSize = SettingsToolkit.ReadLocalSetting(SettingNames.MaxCacheSize, 64d); // Default to 64 MiB
-        MaxBackCacheSize = SettingsToolkit.ReadLocalSetting(SettingNames.MaxBackCacheSize, Resolvers.PlaybackNetworkPolicy.DefaultBackCacheMebibytes);
-        MaxCacheSeconds = SettingsToolkit.ReadLocalSetting(SettingNames.MaxCacheSeconds, 60d); // Default to 60 seconds
-        HrSeek = SettingsToolkit.ReadLocalSetting(SettingNames.HrSeek, HrSeekType.Default);
-        MaxVolume = SettingsToolkit.ReadLocalSetting(SettingNames.MaxVolume, 100d);
-        AudioExclusiveEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.AudioExclusiveEnabled, false);
-        CacheOnDisk = SettingsToolkit.ReadLocalSetting(SettingNames.CacheOnDisk, false);
-        var cacheDir = SettingsToolkit.ReadLocalSetting(SettingNames.CacheDir, string.Empty);
+        StepBackwardSecond = appSettings.ReadLocalSetting(SettingNames.StepBackwardSecond, 10d);
+        StepForwardSecond = appSettings.ReadLocalSetting(SettingNames.StepForwardSecond, 30d);
+        PreferAudioChannelLayout = appSettings.ReadLocalSetting(SettingNames.PreferAudioChannelLayout, Richasy.MpvKernel.Core.Enums.AudioChannelLayoutType.Auto);
+        MpvBuiltInProfile = appSettings.ReadMpvBuiltInProfile();
+        UseIntegrationWhenSinglePlayWindow = appSettings.ReadLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, true);
+        MaxCacheSize = appSettings.ReadLocalSetting(SettingNames.MaxCacheSize, 64d); // Default to 64 MiB
+        MaxBackCacheSize = appSettings.ReadLocalSetting(SettingNames.MaxBackCacheSize, Resolvers.PlaybackNetworkPolicy.DefaultBackCacheMebibytes);
+        MaxCacheSeconds = appSettings.ReadLocalSetting(SettingNames.MaxCacheSeconds, 60d); // Default to 60 seconds
+        HrSeek = appSettings.ReadLocalSetting(SettingNames.HrSeek, HrSeekType.Default);
+        MaxVolume = appSettings.ReadLocalSetting(SettingNames.MaxVolume, 100d);
+        AudioExclusiveEnabled = appSettings.ReadLocalSetting(SettingNames.AudioExclusiveEnabled, false);
+        CacheOnDisk = appSettings.ReadLocalSetting(SettingNames.CacheOnDisk, false);
+        var cacheDir = appSettings.ReadLocalSetting(SettingNames.CacheDir, string.Empty);
         HasCustomCacheDir = !string.IsNullOrEmpty(cacheDir);
         CacheDirDescription = string.IsNullOrEmpty(cacheDir) ? "--demuxer-cache-dir" : cacheDir;
         TempPlaybackRate = PlayerViewModel.ReadTemporaryAccelerationFactor();
         try
         {
-            PreferDecode = SettingsToolkit.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto);
+            PreferDecode = appSettings.ReadLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto);
         }
         catch (Exception)
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto);
+            appSettings.WriteLocalSetting(SettingNames.PreferDecode, PreferDecodeType.Auto);
             PreferDecode = PreferDecodeType.Auto;
         }
 
-        MTCBehavior = SettingsToolkit.ReadLocalSetting(SettingNames.MTCBehavior, MTCBehavior.Automatic);
-        BottomProgressVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsBottomProgressBarVisible, true);
-        ShowSearchRecommend = SettingsToolkit.ReadLocalSetting(SettingNames.ShowSearchRecommend, true);
-        RestoreInvalidFavoriteVideos = SettingsToolkit.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, InvalidFavoriteRestoreService.DefaultRestoreEnabled);
+        MTCBehavior = appSettings.ReadLocalSetting(SettingNames.MTCBehavior, MTCBehavior.Automatic);
+        BottomProgressVisible = appSettings.ReadLocalSetting(SettingNames.IsBottomProgressBarVisible, true);
+        ShowSearchRecommend = appSettings.ReadLocalSetting(SettingNames.ShowSearchRecommend, true);
+        RestoreInvalidFavoriteVideos = appSettings.ReadLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, InvalidFavoriteRestoreService.DefaultRestoreEnabled);
 
-        ScreenshotAction = SettingsToolkit.ReadLocalSetting(SettingNames.ScreenshotAction, ScreenshotAction.Open);
-        var customScreenshotFolderPath = SettingsToolkit.ReadLocalSetting(SettingNames.CustomScreenshotFolderPath, string.Empty);
+        ScreenshotAction = appSettings.ReadLocalSetting(SettingNames.ScreenshotAction, ScreenshotAction.Open);
+        var customScreenshotFolderPath = appSettings.ReadLocalSetting(SettingNames.CustomScreenshotFolderPath, string.Empty);
         if (string.IsNullOrEmpty(customScreenshotFolderPath) || !Directory.Exists(customScreenshotFolderPath))
         {
             ScreenshotFolderPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Bili screenshots");
@@ -145,7 +155,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
         var copyrightTemplate = ResourceToolkit.GetLocalizedString(StringNames.Copyright);
         Copyright = string.Format(copyrightTemplate, 2026);
-        PackageVersion = this.Get<IAppToolkit>().GetPackageVersion();
+        PackageVersion = appToolkit.GetPackageVersion();
         CheckMpvConfigVisible();
         LoadCustomLibmpvSettings();
         if (GpuDevices.Count == 0)
@@ -156,9 +166,9 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
                 GpuDevices.Add(name);
             }
 
-            var localD3D11Name = SettingsToolkit.ReadLocalSetting(SettingNames.D3D11AdapterName, "Auto")?.Trim();
+            var localD3D11Name = appSettings.ReadLocalSetting(SettingNames.D3D11AdapterName, "Auto")?.Trim();
             D3D11AdapterName = GpuDevices.FirstOrDefault(item => string.Equals(item, localD3D11Name, StringComparison.OrdinalIgnoreCase)) ?? "Auto";
-            var localVulkanName = SettingsToolkit.ReadLocalSetting(SettingNames.VulkanDeviceName, "Auto")?.Trim();
+            var localVulkanName = appSettings.ReadLocalSetting(SettingNames.VulkanDeviceName, "Auto")?.Trim();
             VulkanDeviceName = GpuDevices.FirstOrDefault(item => string.Equals(item, localVulkanName, StringComparison.OrdinalIgnoreCase)) ?? "Auto";
         }
 
@@ -178,7 +188,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
                 await AppToolkit.OpenAndSelectFileInExplorerAsync(file.Path, false);
             }
 
-            var isFirstOpen = SettingsToolkit.ReadLocalSetting(SettingNames.FirstOpenMpvEditor, true);
+            var isFirstOpen = appSettings.ReadLocalSetting(SettingNames.FirstOpenMpvEditor, true);
             if (isFirstOpen)
             {
                 var dialog = new ContentDialog
@@ -187,17 +197,17 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
                     Content = ResourceToolkit.GetLocalizedString(StringNames.FirstOpenMpvConfigTip),
                     CloseButtonText = ResourceToolkit.GetLocalizedString(StringNames.Confirm),
                     DefaultButton = ContentDialogButton.Close,
-                    XamlRoot = this.Get<IXamlRootProvider>().XamlRoot,
+                    XamlRoot = xamlRootProvider.XamlRoot,
                 };
 
                 await dialog.ShowAsync();
-                SettingsToolkit.WriteLocalSetting(SettingNames.FirstOpenMpvEditor, false);
+                appSettings.WriteLocalSetting(SettingNames.FirstOpenMpvEditor, false);
             }
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<SettingsPageViewModel>>().LogError(ex, "打开MPV配置文件失败");
-            this.Get<AppViewModel>().ShowTipCommand.Execute((ex.Message, InfoType.Error));
+            logger.LogError(ex, "打开MPV配置文件失败");
+            app.ShowTipCommand.Execute((ex.Message, InfoType.Error));
         }
     }
 
@@ -211,7 +221,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             PrimaryButtonText = ResourceToolkit.GetLocalizedString(StringNames.Confirm),
             CloseButtonText = ResourceToolkit.GetLocalizedString(StringNames.Cancel),
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = this.Get<IXamlRootProvider>().XamlRoot,
+            XamlRoot = xamlRootProvider.XamlRoot,
         };
         var result = await dialog.ShowAsync();
         if (result == ContentDialogResult.Primary)
@@ -224,7 +234,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
                 await Task.Run(async () =>
                 {
                     NativeCoverImageCache.Clear();
-                    this.Get<IInvalidFavoriteRestoreService>().ClearCache();
+                    favoriteRestore.ClearCache();
                     await ArticleTempCache.Shared.ClearAsync().ConfigureAwait(false);
                     ManagedTemporaryCache.ClearDirectory(ManagedTemporaryCache.GetDirectory("InvalidFavoriteCache"));
                     ManagedTemporaryCache.ClearDirectory(AppLogLevelController.GetEffectiveLogDirectory(), unlockedOnly: true);
@@ -287,22 +297,22 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            this.Get<ILogger<SettingsPageViewModel>>().LogError(ex, "计算临时缓存大小失败");
+            logger.LogError(ex, "计算临时缓存大小失败");
             if (refreshVersion == _cacheSizeRefreshVersion)
             {
                 // Keep the last displayed total; a failed scan is not an empty cache.
-                this.Get<AppViewModel>().ShowTipCommand.Execute((ex.Message, InfoType.Error));
+                app.ShowTipCommand.Execute((ex.Message, InfoType.Error));
             }
         }
     }
 
     private void LoadCustomLibmpvSettings()
     {
-        var customLibmpvPath = SettingsToolkit.ReadLocalSetting(SettingNames.CustomLibmpvPath, string.Empty);
+        var customLibmpvPath = appSettings.ReadLocalSetting(SettingNames.CustomLibmpvPath, string.Empty);
         var isValidMpvPath = !string.IsNullOrEmpty(customLibmpvPath) && File.Exists(customLibmpvPath);
         if (!isValidMpvPath && !string.IsNullOrEmpty(customLibmpvPath))
         {
-            SettingsToolkit.DeleteLocalSetting(SettingNames.CustomLibmpvPath);
+            appSettings.DeleteLocalSetting(SettingNames.CustomLibmpvPath);
         }
 
         _initialCustomLibMpvPath = isValidMpvPath ? customLibmpvPath : ResourceToolkit.GetLocalizedString(StringNames.InternalLibMpv);
@@ -316,11 +326,11 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     [RelayCommand]
     private async Task SelectLibMpvFileAsync()
     {
-        var file = await this.Get<IFileToolkit>().PickFileAsync(".dll", this.Get<AppViewModel>().ActivatedWindow);
+        var file = await fileToolkit.PickFileAsync(".dll", app.ActivatedWindow);
         if (file is not null)
         {
             CustomLibMpvPath = file.Path;
-            SettingsToolkit.WriteLocalSetting(SettingNames.CustomLibmpvPath, CustomLibMpvPath);
+            appSettings.WriteLocalSetting(SettingNames.CustomLibmpvPath, CustomLibMpvPath);
             CanResetLibMpvPath = true;
         }
 
@@ -331,7 +341,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     private void ResetLibMpvPath()
     {
         CustomLibMpvPath = ResourceToolkit.GetLocalizedString(StringNames.InternalLibMpv);
-        SettingsToolkit.DeleteLocalSetting(SettingNames.CustomLibmpvPath);
+        appSettings.DeleteLocalSetting(SettingNames.CustomLibmpvPath);
         CanResetLibMpvPath = false;
         CheckRestartTip();
     }
@@ -339,10 +349,10 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     [RelayCommand]
     private async Task PickScreenshotFolderAsync()
     {
-        var folder = await this.Get<IFileToolkit>().PickFolderAsync(this.Get<AppViewModel>().ActivatedWindow);
+        var folder = await fileToolkit.PickFolderAsync(app.ActivatedWindow);
         if (folder != null)
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.CustomScreenshotFolderPath, folder.Path);
+            appSettings.WriteLocalSetting(SettingNames.CustomScreenshotFolderPath, folder.Path);
             ScreenshotFolderPath = folder.Path;
         }
     }
@@ -368,30 +378,30 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
     private void WriteNavVisibleSetting(Type pageType, bool isVisible)
     {
-        this.Get<ISettingsToolkit>().WriteLocalSetting($"Is{pageType.Name}Visible", isVisible);
-        this.Get<NavigationViewModel>().SetNavItemVisibility(pageType, isVisible);
+        appSettings.WriteLocalSetting($"Is{pageType.Name}Visible", isVisible);
+        navigation.SetNavItemVisibility(pageType, isVisible);
     }
 
     partial void OnAppThemeChanged(ElementTheme value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.AppTheme, value);
+        appSettings.WriteLocalSetting(SettingNames.AppTheme, value);
         CheckTheme();
-        this.Get<AppViewModel>().ChangeThemeCommand.Execute(value);
+        app.ChangeThemeCommand.Execute(value);
     }
 
     partial void OnLogLevelChanged(MpvLogLevel value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.MpvLogLevel, value);
+        => appSettings.WriteLocalSetting(SettingNames.MpvLogLevel, value);
 
     partial void OnAppLogLevelChanged(AppLogLevel value)
     {
         if (!_isInitialized) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.AppLogLevel, value);
+        appSettings.WriteLocalSetting(SettingNames.AppLogLevel, value);
         AppLogLevelController.RefreshFromSettings();
     }
 
     partial void OnPerformanceSamplingEnabledChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.PerformanceSamplingEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.PerformanceSamplingEnabled, value);
         AppLogLevelController.RefreshFromSettings();
         App.Current.RefreshProcessCpuDiagnostics();
     }
@@ -399,7 +409,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     partial void OnIsErrorTelemetryEnabledChanged(bool value)
     {
         if (!_isInitialized) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsErrorTelemetryEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsErrorTelemetryEnabled, value);
     }
 
     internal void SyncErrorTelemetrySetting(bool enabled)
@@ -412,25 +422,24 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
     partial void OnPlaybackStutterDiagnosticsEnabledChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.PlaybackStutterDiagnosticsEnabled, value);
         AppLogLevelController.RefreshFromSettings();
         App.Current.UpdateProcessCpuStutterDiagnostics(value);
-        foreach (var player in this.Get<AppViewModel>().Players)
+        foreach (var player in app.Players)
         {
             player.RefreshPlaybackDiagnostics();
         }
     }
 
     partial void OnDisableMpvCurlForDiagnosticsChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, value);
+        => appSettings.WriteLocalSetting(SettingNames.DisableMpvCurlForDiagnostics, value);
 
     partial void OnUseDisplaySyncForDiagnosticsChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, value);
+        => appSettings.WriteLocalSetting(SettingNames.UseDisplaySyncForDiagnostics, value);
 
     partial void OnIsCommandDanmakuEnabledChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsCommandDanmakuEnabled, value);
-        var app = this.Get<AppViewModel>();
+        appSettings.WriteLocalSetting(SettingNames.IsCommandDanmakuEnabled, value);
         foreach (var player in app.Players) player.IsCommandDanmakuEnabled = value;
         if (app.EmbeddedPlayer is { } embedded) embedded.IsCommandDanmakuEnabled = value;
     }
@@ -438,109 +447,108 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     partial void OnIsHighEnergyBarVisibleChanged(bool value)
     {
         if (!_isInitialized) return;
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsHighEnergyBarVisible, value);
-        var app = this.Get<AppViewModel>();
+        appSettings.WriteLocalSetting(SettingNames.IsHighEnergyBarVisible, value);
         foreach (var player in app.Players) player.IsHighEnergyBarVisible = value;
         if (app.EmbeddedPlayer is { } embedded) embedded.IsHighEnergyBarVisible = value;
     }
 
     partial void OnHideMainWindowOnPlayChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.HideMainWindowOnPlay, value);
+        => appSettings.WriteLocalSetting(SettingNames.HideMainWindowOnPlay, value);
 
     partial void OnStepBackwardSecondChanged(double value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.StepBackwardSecond, value);
+        => appSettings.WriteLocalSetting(SettingNames.StepBackwardSecond, value);
 
     partial void OnStepForwardSecondChanged(double value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.StepForwardSecond, value);
+        => appSettings.WriteLocalSetting(SettingNames.StepForwardSecond, value);
 
     partial void OnMaxCacheSizeChanged(double value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.MaxCacheSize, value);
+        => appSettings.WriteLocalSetting(SettingNames.MaxCacheSize, value);
 
     partial void OnMaxCacheSecondsChanged(double value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.MaxCacheSeconds, value);
+        => appSettings.WriteLocalSetting(SettingNames.MaxCacheSeconds, value);
 
     partial void OnMpvBuiltInProfileChanged(MpvBuiltInProfile value)
     {
         if (_isInitialized)
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.MpvBuiltInProfile, value);
+            appSettings.WriteLocalSetting(SettingNames.MpvBuiltInProfile, value);
         }
     }
 
     partial void OnHrSeekChanged(HrSeekType value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.HrSeek, value);
+        => appSettings.WriteLocalSetting(SettingNames.HrSeek, value);
 
     partial void OnUseIntegrationWhenSinglePlayWindowChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, value);
+        => appSettings.WriteLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, value);
 
     partial void OnPreferAudioChannelLayoutChanged(AudioChannelLayoutType value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.PreferAudioChannelLayout, value);
+        => appSettings.WriteLocalSetting(SettingNames.PreferAudioChannelLayout, value);
 
     partial void OnDefaultPlayerDisplayModeChanged(PlayerDisplayMode value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.DefaultPlayerDisplayMode, value);
+        => appSettings.WriteLocalSetting(SettingNames.DefaultPlayerDisplayMode, value);
 
     partial void OnPreferCodecChanged(PreferCodecType value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.PreferCodec, value);
+        => appSettings.WriteLocalSetting(SettingNames.PreferCodec, value);
 
     partial void OnPreferDecodeChanged(PreferDecodeType value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.PreferDecode, value);
+        appSettings.WriteLocalSetting(SettingNames.PreferDecode, value);
         CheckMpvConfigVisible();
     }
 
     partial void OnIsCopyScreenshotChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.CopyAfterScreenshot, value);
+        => appSettings.WriteLocalSetting(SettingNames.CopyAfterScreenshot, value);
 
     partial void OnIsOpenScreenshotFileChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.OpenAfterScreenshot, value);
+        => appSettings.WriteLocalSetting(SettingNames.OpenAfterScreenshot, value);
 
     partial void OnPlayerSpeedEnhancementChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.IsPlayerSpeedEnhancement, value);
+        => appSettings.WriteLocalSetting(SettingNames.IsPlayerSpeedEnhancement, value);
 
     partial void OnGlobalPlayerSpeedChanged(bool value)
     {
         if (!value)
         {
-            SettingsToolkit.WriteLocalSetting(SettingNames.PlayerSpeed, 1.0d);
+            appSettings.WriteLocalSetting(SettingNames.PlayerSpeed, 1.0d);
         }
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsPlayerSpeedShare, value);
+        appSettings.WriteLocalSetting(SettingNames.IsPlayerSpeedShare, value);
     }
 
     partial void OnIsAutoPlayNextRecommendVideoChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.AutoPlayNextRecommendVideo, value);
+        => appSettings.WriteLocalSetting(SettingNames.AutoPlayNextRecommendVideo, value);
 
     partial void OnPreferQualityChanged(PreferQualityType value)
     {
-        var saved = SettingsToolkit.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
+        var saved = appSettings.ReadLocalSetting(SettingNames.PreferQuality, PreferQualityType.Auto);
         if (saved == value || (saved == PreferQualityType.High && value == PreferQualityType.Auto))
         {
             // Loading the page is not a change.
             return;
         }
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.PreferQuality, value);
+        appSettings.WriteLocalSetting(SettingNames.PreferQuality, value);
 
         // A new preference takes effect at once: a quality chosen by hand in the player no longer overrides it.
-        SettingsToolkit.DeleteLocalSetting(SettingNames.ManualVideoQuality);
+        appSettings.DeleteLocalSetting(SettingNames.ManualVideoQuality);
     }
 
     partial void OnHideWhenCloseWindowChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.HideWhenCloseWindow, value);
+        => appSettings.WriteLocalSetting(SettingNames.HideWhenCloseWindow, value);
 
     partial void OnIsNotificationEnabledChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsNotificationEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsNotificationEnabled, value);
         if (_isInitialized)
         {
-            this.Get<NotificationViewModel>().SetPollingEnabledCommand.Execute(value);
+            notifications.SetPollingEnabledCommand.Execute(value);
             _ = SyncBackgroundNotificationAndRefreshStatusAsync();
         }
     }
 
     partial void OnIsVideoMomentNotificationEnabledChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsVideoMomentNotificationEnabled, value);
         if (_isInitialized)
         {
             _ = SyncBackgroundNotificationAndRefreshStatusAsync();
@@ -549,7 +557,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
     partial void OnIsBackgroundNotificationEnabledChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsBackgroundNotificationEnabled, value);
+        appSettings.WriteLocalSetting(SettingNames.IsBackgroundNotificationEnabled, value);
         if (_isInitialized)
         {
             _ = SyncBackgroundNotificationAndRefreshStatusAsync();
@@ -559,7 +567,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
     partial void OnBackgroundNotificationIntervalIndexChanged(int value)
     {
         var minutes = VideoMomentNotificationPolicy.GetIntervalByIndex(value);
-        SettingsToolkit.WriteLocalSetting(SettingNames.BackgroundNotificationIntervalMinutes, minutes);
+        appSettings.WriteLocalSetting(SettingNames.BackgroundNotificationIntervalMinutes, minutes);
         if (_isInitialized)
         {
             _ = SyncBackgroundNotificationAndRefreshStatusAsync();
@@ -568,7 +576,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
     partial void OnPauseBackgroundNotificationOnBatterySaverChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.PauseBackgroundNotificationOnBatterySaver, value);
+        appSettings.WriteLocalSetting(SettingNames.PauseBackgroundNotificationOnBatterySaver, value);
         if (_isInitialized)
         {
             RefreshNotificationSystemStatus();
@@ -623,23 +631,23 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
 
     private async Task SyncBackgroundNotificationAndRefreshStatusAsync()
     {
-        await this.Get<NotificationViewModel>().SyncScheduleCommand.ExecuteAsync(default);
+        await notifications.SyncScheduleCommand.ExecuteAsync(default);
         RefreshNotificationSystemStatus();
     }
 
     partial void OnBottomProgressVisibleChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.IsBottomProgressBarVisible, value);
+        => appSettings.WriteLocalSetting(SettingNames.IsBottomProgressBarVisible, value);
 
     partial void OnNoP2PChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.PlayWithoutP2P, value);
+        => appSettings.WriteLocalSetting(SettingNames.PlayWithoutP2P, value);
 
     partial void OnPlayNextWithoutTipChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.PlayNextWithoutTip, value);
+        => appSettings.WriteLocalSetting(SettingNames.PlayNextWithoutTip, value);
 
     partial void OnIsTopNavShownChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.IsTopNavBarShown, value);
-        this.Get<NavigationViewModel>().IsTopNavBarShown = value;
+        appSettings.WriteLocalSetting(SettingNames.IsTopNavBarShown, value);
+        navigation.IsTopNavBarShown = value;
     }
 
     partial void OnVideoCardDensityIndexChanged(int value)
@@ -647,28 +655,28 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         var density = (VideoCardDensity)value;
         if (!VideoCardDensityToolkit.IsSupported(density) || density == VideoCardDensityToolkit.Read()) return;
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.VideoCardDensity, value);
+        appSettings.WriteLocalSetting(SettingNames.VideoCardDensity, value);
         VideoCardDensityToolkit.Apply(density);
     }
 
     partial void OnMTCBehaviorChanged(MTCBehavior value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.MTCBehavior, value);
+        => appSettings.WriteLocalSetting(SettingNames.MTCBehavior, value);
 
     partial void OnShowSearchRecommendChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.ShowSearchRecommend, value);
+        => appSettings.WriteLocalSetting(SettingNames.ShowSearchRecommend, value);
 
     partial void OnRestoreInvalidFavoriteVideosChanged(bool value)
     {
-        SettingsToolkit.WriteLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, value);
+        appSettings.WriteLocalSetting(SettingNames.RestoreInvalidFavoriteVideos, value);
         if (!value && _isInitialized)
         {
-            this.Get<IInvalidFavoriteRestoreService>().ClearCache();
+            favoriteRestore.ClearCache();
             InvalidateCacheSize();
         }
     }
 
     partial void OnHomeRecommendationFeedSourceChanged(RecommendationFeedSource value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.HomeRecommendationFeedSource, value);
+        => appSettings.WriteLocalSetting(SettingNames.HomeRecommendationFeedSource, value);
 
     partial void OnIsPopularNavVisibleChanged(bool value)
         => WriteNavVisibleSetting(typeof(PopularPage), value);
@@ -692,16 +700,16 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         => WriteNavVisibleSetting(typeof(ArticlePartitionPage), value);
 
     partial void OnScreenshotActionChanged(ScreenshotAction value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.ScreenshotAction, value);
+        => appSettings.WriteLocalSetting(SettingNames.ScreenshotAction, value);
 
     partial void OnScreenshotFolderPathChanged(string? value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.CustomScreenshotFolderPath, value ?? string.Empty);
+        => appSettings.WriteLocalSetting(SettingNames.CustomScreenshotFolderPath, value ?? string.Empty);
 
     partial void OnMaxVolumeChanged(double value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.MaxVolume, value);
+        => appSettings.WriteLocalSetting(SettingNames.MaxVolume, value);
 
     partial void OnAudioExclusiveEnabledChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.AudioExclusiveEnabled, value);
+        => appSettings.WriteLocalSetting(SettingNames.AudioExclusiveEnabled, value);
 
     partial void OnMaxBackCacheSizeChanged(double value)
     {
@@ -710,11 +718,11 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             return;
         }
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.MaxBackCacheSize, value);
+        appSettings.WriteLocalSetting(SettingNames.MaxBackCacheSize, value);
     }
 
     partial void OnCacheOnDiskChanged(bool value)
-        => SettingsToolkit.WriteLocalSetting(SettingNames.CacheOnDisk, value);
+        => appSettings.WriteLocalSetting(SettingNames.CacheOnDisk, value);
 
     partial void OnTempPlaybackRateChanged(double value)
         => PlayerViewModel.WriteTemporaryAccelerationFactor(value);
@@ -726,7 +734,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             return;
         }
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.D3D11AdapterName, string.IsNullOrWhiteSpace(value) ? "Auto" : value.Trim());
+        appSettings.WriteLocalSetting(SettingNames.D3D11AdapterName, string.IsNullOrWhiteSpace(value) ? "Auto" : value.Trim());
     }
 
     partial void OnVulkanDeviceNameChanged(string value)
@@ -736,6 +744,6 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             return;
         }
 
-        SettingsToolkit.WriteLocalSetting(SettingNames.VulkanDeviceName, string.IsNullOrWhiteSpace(value) ? "Auto" : value.Trim());
+        appSettings.WriteLocalSetting(SettingNames.VulkanDeviceName, string.IsNullOrWhiteSpace(value) ? "Auto" : value.Trim());
     }
 }

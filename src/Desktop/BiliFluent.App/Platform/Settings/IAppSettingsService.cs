@@ -12,8 +12,14 @@ public interface IAppSettingsService
     /// <summary>Reads a setting with the supplied default.</summary>
     T ReadLocalSetting<T>(SettingNames settingName, T defaultValue);
 
+    /// <summary>Reads a legacy string-keyed setting with the supplied default.</summary>
+    T ReadLocalSetting<T>(string settingKey, T defaultValue);
+
     /// <summary>Writes a setting and applies any compatibility side effects.</summary>
     void WriteLocalSetting<T>(SettingNames settingName, T value);
+
+    /// <summary>Writes a legacy string-keyed setting.</summary>
+    void WriteLocalSetting<T>(string settingKey, T value);
 
     /// <summary>Deletes a local setting.</summary>
     void DeleteLocalSetting(SettingNames settingName);
