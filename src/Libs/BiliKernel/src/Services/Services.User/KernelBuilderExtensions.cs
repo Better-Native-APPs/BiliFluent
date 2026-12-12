@@ -72,6 +72,8 @@ public static class KernelBuilderExtensions
     public static IServiceCollection AddUserService(this IServiceCollection builder)
     {
         builder.AddSingleton<IUserService, UserService>();
+        builder.AddSingleton<IMessageNotificationProtocol, MessageNotificationProtocol>();
+        builder.AddSingleton<IUserSpaceProtocol, UserSpaceProtocol>();
         return builder;
     }
 }

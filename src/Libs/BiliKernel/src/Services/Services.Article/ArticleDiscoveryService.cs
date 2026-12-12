@@ -14,7 +14,7 @@ namespace Richasy.BiliKernel.Services.Article;
 /// <summary>
 /// 专栏服务.
 /// </summary>
-public sealed class ArticleDiscoveryService : IArticleDiscoveryService
+public sealed class ArticleDiscoveryService : IArticleDiscoveryService, IArticleMetadataService
 {
     private readonly ArticleDiscoveryClient _client;
 
@@ -36,6 +36,15 @@ public sealed class ArticleDiscoveryService : IArticleDiscoveryService
     /// <inheritdoc/>
     public Task<ArticleDetail?> GetArticleContentAsync(ArticleIdentifier identifier, CancellationToken cancellationToken = default)
         => _client.GetArticleContentAsync(identifier, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ArticleMetadata> GetMetadataAsync(string articleId, string expectedAuthorId,
+        Func<string, ArticleMetadata?>? readCache = null, Action<string, ArticleMetadata>? writeCache = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _client.GetMetadataAsync(articleId, expectedAuthorId ?? throw new ArgumentNullException(nameof(expectedAuthorId)),
+            readCache, writeCache, cancellationToken);
+    }
 
     /// <inheritdoc/>
     public async Task<(IReadOnlyList<ArticleInformation> RecommendArticles, int NextPageNumber)> GetPartitionArticlesAsync(Partition partition, ArticleSortType sortType, int pageNumber = 0, CancellationToken cancellationToken = default)

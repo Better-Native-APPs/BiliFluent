@@ -1,5 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
+using Richasy.BiliKernel.Models.Article;
 using System.Security.Cryptography;
 
 namespace BiliCopilot.UI.Services.Articles;
@@ -11,7 +12,7 @@ internal sealed class ArticleTempCache
     private const int MetadataCapacity = 128;
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
     private readonly SemaphoreSlim _gate = new(1);
-    private readonly Dictionary<string, (ArticleReadMetadata Value, DateTime Expires)> _metadata = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (ArticleMetadata Value, DateTime Expires)> _metadata = new(StringComparer.Ordinal);
     private int _generation;
 
     internal static ArticleTempCache Shared { get; } = new();
@@ -72,7 +73,7 @@ internal sealed class ArticleTempCache
         }
     }
 
-    internal ArticleReadMetadata? ReadMetadata(string key)
+    internal ArticleMetadata? ReadMetadata(string key)
     {
         lock (_metadata)
         {
@@ -82,7 +83,7 @@ internal sealed class ArticleTempCache
         }
     }
 
-    internal void WriteMetadata(string key, ArticleReadMetadata value, int generation)
+    internal void WriteMetadata(string key, ArticleMetadata value, int generation)
     {
         lock (_metadata)
         {

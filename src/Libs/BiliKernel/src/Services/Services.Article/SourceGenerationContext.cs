@@ -36,12 +36,10 @@ namespace Richasy.BiliKernel;
 [JsonSerializable(typeof(Article))]
 [JsonSerializable(typeof(PublisherInfo))]
 [JsonSerializable(typeof(ArticleStats))]
-[JsonSerializable(typeof(ArticleViewResponse))]
 [JsonSerializable(typeof(Stats))]
 [JsonSerializable(typeof(BiliDataResponse<List<ArticleCategory>>))]
 [JsonSerializable(typeof(BiliDataResponse<List<Article>>))]
 [JsonSerializable(typeof(BiliDataResponse<ArticleRecommendResponse>))]
-[JsonSerializable(typeof(BiliDataResponse<ArticleViewResponse>))]
 internal sealed partial class SourceGenerationContext : JsonSerializerContext
 {
 }

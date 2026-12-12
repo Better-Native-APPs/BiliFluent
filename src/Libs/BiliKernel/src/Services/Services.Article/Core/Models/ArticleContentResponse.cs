@@ -183,3 +183,15 @@ internal sealed class ArticleTag
     public int tid { get; set; }
     public string name { get; set; }
 }
+
+internal sealed class Stats
+{
+    public int view { get; set; }
+    public int favorite { get; set; }
+    public int like { get; set; }
+    public int dislike { get; set; }
+    public int reply { get; set; }
+    public int share { get; set; }
+    public int coin { get; set; }
+    public int dynamic { get; set; }
+}
