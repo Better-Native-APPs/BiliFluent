@@ -695,55 +695,8 @@
         </Setter>
     </Style>
 
-    <!--  Legacy style key aliases (thin BasedOn references so existing XAML consumers remain 100% compatible)  -->
-    <Style
-        x:Key="RecommendVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="HotVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="RankVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="PartitionVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="SearchVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="HistoryVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="UgcSeasonFavoriteVideoCardStyle"
-        BasedOn="{StaticResource StandardGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-
-    <Style
-        x:Key="ViewLaterVideoCardStyle"
-        BasedOn="{StaticResource LibraryGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="FavoriteVideoCardStyle"
-        BasedOn="{StaticResource LibraryGridCardStyle}"
-        TargetType="local:VideoCardControl" />
-
     <Style
         x:Key="PlayerRecommendVideoCardStyle"
-        BasedOn="{StaticResource PlayerRowCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="PlayerSeasonVideoCardStyle"
-        BasedOn="{StaticResource PlayerRowCardStyle}"
-        TargetType="local:VideoCardControl" />
-    <Style
-        x:Key="PlayerPlaylistVideoCardStyle"
         BasedOn="{StaticResource PlayerRowCardStyle}"
         TargetType="local:VideoCardControl" />
 </ResourceDictionary>

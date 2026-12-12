@@ -3,7 +3,7 @@
     x:Class="BiliCopilot.UI.Controls.Settings.DanmakuSettingControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:base="using:Richasy.WinUIKernel.Share.Base"
+    xmlns:controls="using:BiliCopilot.UI.Controls"
     xmlns:community="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
@@ -195,10 +195,12 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         IsChecked="{x:Bind ViewModel.IsRollingDanmakuEnabled, Mode=TwoWay}">
-                        <base:TrimTextBlock
+                        <TextBlock
+                            controls:TextTrimmingToolTip.IsEnabled="True"
                             FontSize="12"
                             MaxLines="1"
-                            Text="{ext:Locale Name=RollingDanmaku}" />
+                            Text="{ext:Locale Name=RollingDanmaku}"
+                            TextTrimming="CharacterEllipsis" />
                     </ToggleButton>
                     <ToggleButton
                         Grid.Column="1"
@@ -207,10 +209,12 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         IsChecked="{x:Bind ViewModel.IsTopDanmakuEnabled, Mode=TwoWay}">
-                        <base:TrimTextBlock
+                        <TextBlock
+                            controls:TextTrimmingToolTip.IsEnabled="True"
                             FontSize="12"
                             MaxLines="1"
-                            Text="{ext:Locale Name=TopDanmaku}" />
+                            Text="{ext:Locale Name=TopDanmaku}"
+                            TextTrimming="CharacterEllipsis" />
                     </ToggleButton>
                     <ToggleButton
                         Grid.Column="2"
@@ -219,10 +223,12 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         IsChecked="{x:Bind ViewModel.IsBottomDanmakuEnabled, Mode=TwoWay}">
-                        <base:TrimTextBlock
+                        <TextBlock
+                            controls:TextTrimmingToolTip.IsEnabled="True"
                             FontSize="12"
                             MaxLines="1"
-                            Text="{ext:Locale Name=BottomDanmaku}" />
+                            Text="{ext:Locale Name=BottomDanmaku}"
+                            TextTrimming="CharacterEllipsis" />
                     </ToggleButton>
                     <ToggleButton
                         Grid.Column="3"
@@ -231,10 +237,12 @@
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
                         IsChecked="{x:Bind ViewModel.IsAdvancedDanmakuEnabled, Mode=TwoWay}">
-                        <base:TrimTextBlock
+                        <TextBlock
+                            controls:TextTrimmingToolTip.IsEnabled="True"
                             FontSize="12"
                             MaxLines="1"
-                            Text="{ext:Locale Name=DanmakuAdvanced}" />
+                            Text="{ext:Locale Name=DanmakuAdvanced}"
+                            TextTrimming="CharacterEllipsis" />
                     </ToggleButton>
                 </Grid>
             </community:SettingsCard>

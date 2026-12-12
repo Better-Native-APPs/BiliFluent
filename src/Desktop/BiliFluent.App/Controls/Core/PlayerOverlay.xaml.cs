@@ -115,6 +115,8 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     public PlayerOverlay()
     {
         InitializeComponent();
+        TrackLoadingRing(ConnectingPanel, ConnectingRing);
+        TrackLoadingRing(PlaybackLoadingPanel, PlaybackLoadingRing);
         _controlTimer = DispatcherQueue.CreateTimer();
         _controlTimer.Interval = TimeSpan.FromMilliseconds(1500);
         _controlTimer.Tick += OnControlTimerTick;
@@ -132,6 +134,18 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         BottomHighEnergyTrack.AttachProgressBar(BottomProgressBar);
         BottomProgressBar.SizeChanged += OnBottomProgressSizeChanged;
         BottomProgressBar.RegisterPropertyChangedCallback(ProgressBar.MaximumProperty, OnBottomProgressMaximumChanged);
+    }
+
+    private static Visibility GetPlaybackLoadingVisibility(bool isConnecting, bool isLoading)
+        => !isConnecting && isLoading ? Visibility.Visible : Visibility.Collapsed;
+
+    private static void TrackLoadingRing(StackPanel panel, ProgressRing ring)
+    {
+        // The panel and ring share the overlay's lifetime. Stop the ring immediately on collapse or unload.
+        panel.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
+            ring.IsActive = ring.IsLoaded && panel.Visibility == Visibility.Visible);
+        ring.Loaded += (_, _) => ring.IsActive = panel.Visibility == Visibility.Visible;
+        ring.Unloaded += (_, _) => ring.IsActive = false;
     }
 
     // A send of a live room that did not go through: the draft stays in the box and the tip tells why.

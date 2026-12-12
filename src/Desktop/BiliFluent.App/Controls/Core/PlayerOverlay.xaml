@@ -4,7 +4,6 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
-    xmlns:base="using:Richasy.WinUIKernel.Share.Base"
     xmlns:controls="using:BiliCopilot.UI.Controls"
     xmlns:core="using:BiliCopilot.UI.ViewModels.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -22,6 +21,26 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
+        <Style x:Key="PlayerLoadingPanelStyle" TargetType="StackPanel">
+            <Setter Property="Margin" Value="20" />
+            <Setter Property="Padding" Value="20,12" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{ThemeResource AcrylicInAppFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultSolidBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Spacing" Value="8" />
+        </Style>
+        <Style x:Key="PlayerLoadingRingStyle" TargetType="ProgressRing">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="MinWidth" Value="20" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="IsActive" Value="False" />
+        </Style>
         <DataTemplate x:Key="EmbeddedInteractionNoticeTemplate">
             <InfoBar
                 Margin="8"
@@ -166,7 +185,12 @@
                                 <ColumnDefinition />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <base:TrimTextBlock MaxLines="2" Text="{x:Bind Name, Mode=OneWay}" />
+                            <TextBlock
+                                controls:TextTrimmingToolTip.IsEnabled="True"
+                                MaxLines="2"
+                                Text="{x:Bind Name, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
                             <!--  The note of an HDR tier of a live room whose name does not say so. No other row has it.  -->
                             <TextBlock
                                 Grid.Column="1"
@@ -177,14 +201,6 @@
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="HDR"
                                 Visibility="{x:Bind local:PlayerOverlay.GetHdrNoteVisibility(Eotf, Name)}" />
-                            <!--<base:TrimTextBlock
-                                Grid.Row="1"
-                                Margin="0,4,0,0"
-                                FontSize="12"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                MaxLines="1"
-                                Text="{x:Bind Subtitle, Mode=OneWay}"
-                                Visibility="{x:Bind Subtitle, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />-->
                         </Grid>
                     </Grid>
                 </Grid>
@@ -237,11 +253,13 @@
                             RadiusX="2"
                             RadiusY="2"
                             Visibility="{x:Bind IsSelected, Mode=OneWay}" />
-                        <base:TrimTextBlock
+                        <TextBlock
                             Grid.Column="1"
                             VerticalAlignment="Center"
+                            controls:TextTrimmingToolTip.IsEnabled="True"
                             MaxLines="1"
-                            Text="{x:Bind Name}" />
+                            Text="{x:Bind Name}"
+                            TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             Grid.Column="2"
                             Margin="0,0,12,0"
@@ -325,18 +343,34 @@
             VerticalAlignment="Stretch"
             Fill="Transparent"
             Visibility="{x:Bind ViewModel.IsWindowDeactivated, Mode=OneWay}" />
-        <base:LoadingWidget
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Text="{ext:Locale Name=Connecting}"
-            Visibility="{x:Bind ViewModel.IsConnecting, Mode=OneWay}" />
-        <Grid Visibility="{x:Bind ViewModel.IsConnecting, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}">
-            <base:LoadingWidget
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Text="{ext:Locale Name=Loading}"
-                Visibility="{x:Bind ViewModel.Player.IsLoading, Mode=OneWay}" />
-        </Grid>
+        <StackPanel
+            x:Name="ConnectingPanel"
+            Style="{StaticResource PlayerLoadingPanelStyle}"
+            Visibility="{x:Bind ViewModel.IsConnecting, Mode=OneWay}">
+            <ProgressRing x:Name="ConnectingRing" Style="{StaticResource PlayerLoadingRingStyle}" />
+            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=Connecting}" />
+            <animations:Implicit.ShowAnimations>
+                <animations:OpacityAnimation From="0" To="1" Duration="0:0:0.24" />
+                <animations:TranslationAnimation From="0,20" To="0,0" Duration="0:0:0.2" />
+            </animations:Implicit.ShowAnimations>
+            <animations:Implicit.HideAnimations>
+                <animations:OpacityAnimation From="1" To="0" Duration="0:0:0.24" />
+            </animations:Implicit.HideAnimations>
+        </StackPanel>
+        <StackPanel
+            x:Name="PlaybackLoadingPanel"
+            Style="{StaticResource PlayerLoadingPanelStyle}"
+            Visibility="{x:Bind local:PlayerOverlay.GetPlaybackLoadingVisibility(ViewModel.IsConnecting, ViewModel.Player.IsLoading), Mode=OneWay}">
+            <ProgressRing x:Name="PlaybackLoadingRing" Style="{StaticResource PlayerLoadingRingStyle}" />
+            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=Loading}" />
+            <animations:Implicit.ShowAnimations>
+                <animations:OpacityAnimation From="0" To="1" Duration="0:0:0.24" />
+                <animations:TranslationAnimation From="0,20" To="0,0" Duration="0:0:0.2" />
+            </animations:Implicit.ShowAnimations>
+            <animations:Implicit.HideAnimations>
+                <animations:OpacityAnimation From="1" To="0" Duration="0:0:0.24" />
+            </animations:Implicit.HideAnimations>
+        </StackPanel>
         <!--
             The stream of a room has ended, or its connection dropped after it played. The picture behind is black,
             so the words are light whatever the app theme is. One button asks for the newest picture again; the
@@ -500,21 +534,38 @@
                         Duration="0:0:0.25" />
                 </animations:Implicit.HideAnimations>
             </Grid>
-            <base:EmptyHolder
-                Title="{x:Bind local:PlayerOverlay.GetErrorTitle(ViewModel.IsLiveFailure), Mode=OneWay}"
+            <StackPanel
                 Grid.RowSpan="2"
+                Padding="20"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Description="{x:Bind local:PlayerOverlay.GetErrorDescription(ViewModel.ErrorMessage, ViewModel.IsLiveFailure), Mode=OneWay}"
-                Emoji="&#x1F494;"
+                Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
                 Visibility="{x:Bind ViewModel.ErrorMessage, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
-                <!--<base:EmptyHolder.ActionElement>
-                    <HyperlinkButton
-                        HorizontalAlignment="Stretch"
-                        Command="{x:Bind ViewModel.ReloadCurrentSourceCommand, Mode=OneWay}"
-                        Content="{ext:Locale Name=Reload}" />
-                </base:EmptyHolder.ActionElement>-->
-            </base:EmptyHolder>
+                <FontIcon
+                    Margin="0,0,0,12"
+                    HorizontalAlignment="Center"
+                    FontFamily="Segoe UI Emoji"
+                    FontSize="40"
+                    Glyph="&#x1F494;" />
+                <TextBlock
+                    Margin="0,0,0,8"
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    Text="{x:Bind local:PlayerOverlay.GetErrorTitle(ViewModel.IsLiveFailure), Mode=OneWay}"
+                    TextAlignment="Center"
+                    Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ObjectToVisibilityConverter}}" />
+                <TextBlock
+                    MaxWidth="164"
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    LineHeight="20"
+                    MaxLines="5"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind local:PlayerOverlay.GetErrorDescription(ViewModel.ErrorMessage, ViewModel.IsLiveFailure), Mode=OneWay}"
+                    TextAlignment="Center"
+                    Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource ObjectToVisibilityConverter}}" />
+            </StackPanel>
             <!--  扩展面板仅占标题行（60）以下的 Row 1：不与全屏标题重叠，标题始终可点，顶部标签完整可点  -->
             <controls:OverlayPanel
                 Grid.Row="1"
@@ -806,11 +857,13 @@
                                         FontSize="14"
                                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                         Symbol="PlayCircle" />
-                                    <base:TrimTextBlock
+                                    <TextBlock
                                         MaxWidth="220"
                                         VerticalAlignment="Center"
+                                        controls:TextTrimmingToolTip.IsEnabled="True"
                                         MaxLines="1"
-                                        Text="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}" />
+                                        Text="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
 
                                 <DropDownButton.Flyout>
@@ -1027,11 +1080,13 @@
                                         FontSize="14"
                                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                         Symbol="PlayCircle" />
-                                    <base:TrimTextBlock
+                                    <TextBlock
                                         MaxWidth="160"
                                         VerticalAlignment="Center"
+                                        controls:TextTrimmingToolTip.IsEnabled="True"
                                         MaxLines="1"
-                                        Text="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}" />
+                                        Text="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <DropDownButton.Flyout>
                                     <Flyout
@@ -1191,12 +1246,15 @@
                                 OffContent=""
                                 OnContent="" />
                         </Grid>
-                        <base:TrimTextBlock
+                        <TextBlock
                             HorizontalAlignment="Left"
+                            controls:TextTrimmingToolTip.IsEnabled="True"
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             MaxLines="2"
-                            Text="{ext:Locale Name=SubtitlePositionTip}" />
+                            Text="{ext:Locale Name=SubtitlePositionTip}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="Wrap" />
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition />

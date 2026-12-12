@@ -3,7 +3,7 @@
     x:Class="BiliCopilot.UI.Controls.Player.StoreIsland.IslandFormatButton"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:base="using:Richasy.WinUIKernel.Share.Base"
+    xmlns:controls="using:BiliCopilot.UI.Controls"
     xmlns:core="using:BiliCopilot.UI.Controls.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
@@ -127,10 +127,12 @@
                                                     <ColumnDefinition />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <base:TrimTextBlock
+                                                <TextBlock
                                                     VerticalAlignment="Center"
+                                                    controls:TextTrimmingToolTip.IsEnabled="True"
                                                     MaxLines="1"
-                                                    Text="{x:Bind Name}" />
+                                                    Text="{x:Bind Name}"
+                                                    TextTrimming="CharacterEllipsis" />
                                                 <!--  A quiet note at the far end: this entry needs a premium membership.  -->
                                                 <TextBlock
                                                     Grid.Column="1"

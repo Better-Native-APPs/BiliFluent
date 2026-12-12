@@ -462,9 +462,6 @@
   <data name="HasUpdate" xml:space="preserve">
     <value>您已更新到新版本</value>
   </data>
-  <data name="HDFirst" xml:space="preserve">
-    <value>高清（1080P）优先</value>
-  </data>
   <data name="Hide" xml:space="preserve">
     <value>隐藏</value>
   </data>
@@ -1043,9 +1040,6 @@
   </data>
   <data name="UgcSeason" xml:space="preserve">
     <value>视频合集</value>
-  </data>
-  <data name="UHDFirst" xml:space="preserve">
-    <value>超高清（4K）优先</value>
   </data>
   <data name="UnfixContent" xml:space="preserve">
     <value>取消固定</value>
