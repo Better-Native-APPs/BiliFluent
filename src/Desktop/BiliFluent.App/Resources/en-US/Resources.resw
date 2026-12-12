@@ -1080,8 +1080,71 @@
   <data name="HighEnergyBar" xml:space="preserve">
     <value>High-energy progress curve</value>
   </data>
-  <data name="PlaybackOptions" xml:space="preserve">
-    <value>Playback options</value>
+  <data name="VideoStatsInfo" xml:space="preserve">
+    <value>Playback stats</value>
+  </data>
+  <data name="PlaybackRenderingAppliesNext" xml:space="preserve">
+    <value>Applies the next time you open a video or live stream.</value>
+  </data>
+  <data name="PlaybackRate" xml:space="preserve">
+    <value>Playback speed</value>
+  </data>
+  <data name="CutBlackArea" xml:space="preserve">
+    <value>Crop black bars</value>
+  </data>
+  <data name="SubtitleSetting" xml:space="preserve">
+    <value>Subtitle settings</value>
+  </data>
+  <data name="Share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Shaders" xml:space="preserve">
+    <value>Shaders</value>
+  </data>
+  <data name="ClearShaders" xml:space="preserve">
+    <value>Clear shaders</value>
+  </data>
+  <data name="NvidiaVsr" xml:space="preserve">
+    <value>NVIDIA Video Super Resolution</value>
+  </data>
+  <data name="Unset" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Anime4KAHigh" xml:space="preserve">
+    <value>A (High quality)</value>
+  </data>
+  <data name="Anime4KBHigh" xml:space="preserve">
+    <value>B (High quality)</value>
+  </data>
+  <data name="Anime4KCHigh" xml:space="preserve">
+    <value>C (High quality)</value>
+  </data>
+  <data name="Anime4KAAHigh" xml:space="preserve">
+    <value>A+A (High quality)</value>
+  </data>
+  <data name="Anime4KBBHigh" xml:space="preserve">
+    <value>B+B (High quality)</value>
+  </data>
+  <data name="Anime4KCAHigh" xml:space="preserve">
+    <value>C+A (High quality)</value>
+  </data>
+  <data name="Anime4KALow" xml:space="preserve">
+    <value>A (Fast)</value>
+  </data>
+  <data name="Anime4KBLow" xml:space="preserve">
+    <value>B (Fast)</value>
+  </data>
+  <data name="Anime4KCLow" xml:space="preserve">
+    <value>C (Fast)</value>
+  </data>
+  <data name="Anime4KAALow" xml:space="preserve">
+    <value>A+A (Fast)</value>
+  </data>
+  <data name="Anime4KBBLow" xml:space="preserve">
+    <value>B+B (Fast)</value>
+  </data>
+  <data name="Anime4KCALow" xml:space="preserve">
+    <value>C+A (Fast)</value>
   </data>
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>Highlight frequently sought moments above the video progress bar.</value>

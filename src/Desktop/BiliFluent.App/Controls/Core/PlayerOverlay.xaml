@@ -953,46 +953,29 @@
                                 <ic:SymbolIcon FontSize="14" Symbol="SkipForwardTab" />
                             </Button>
                             <Button
+                                Width="32"
+                                Height="32"
+                                Margin="8,0,0,0"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{ext:Locale Name=Share}"
+                                Click="OnSharePlaybackClick"
+                                ToolTipService.ToolTip="{ext:Locale Name=Share}"
+                                Visibility="{x:Bind ViewModel.CanSeek, Mode=OneWay}">
+                                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE72D;" />
+                            </Button>
+                            <Button
                                 x:Name="HeaderSettingButton"
                                 Width="32"
                                 Height="32"
                                 Margin="8,0,0,0"
                                 Padding="0"
                                 VerticalAlignment="Center"
-                                ToolTipService.ToolTip="{ext:Locale Name=Settings}"
-                                Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanUseSubtitles, ViewModel.HasAdmittedMedia), Mode=OneWay}">
+                                AutomationProperties.Name="{ext:Locale Name=Settings}"
+                                ToolTipService.ToolTip="{ext:Locale Name=Settings}">
                                 <ic:SymbolIcon FontSize="14" Symbol="Settings" />
                                 <Button.Flyout>
-                                    <MenuFlyout Opened="OnOverlayFlyoutOpened" Placement="Bottom">
-                                        <MenuFlyoutItem
-                                            MinWidth="140"
-                                            MinHeight="40"
-                                            Click="OnSubtitleSettingItemClick"
-                                            IsEnabled="{x:Bind ViewModel.Player.IsPlaybackInitialized, Mode=OneWay}"
-                                            Text="{ext:Locale Name=SubtitleSetting}" />
-                                        <MenuFlyoutSubItem
-                                            Text="{ext:Locale Name=PlaybackLoop}"
-                                            Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanNavigatePlaylist, ViewModel.HasAdmittedMedia), Mode=OneWay}">
-                                            <RadioMenuFlyoutItem
-                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
-                                                CommandParameter="None"
-                                                GroupName="IndependentPlaybackLoop"
-                                                IsChecked="{x:Bind ViewModel.IsPlaybackLoopOff, Mode=OneWay}"
-                                                Text="{ext:Locale Name=NoLoop}" />
-                                            <RadioMenuFlyoutItem
-                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
-                                                CommandParameter="Single"
-                                                GroupName="IndependentPlaybackLoop"
-                                                IsChecked="{x:Bind ViewModel.IsSinglePlaybackLoop, Mode=OneWay}"
-                                                Text="{ext:Locale Name=SingleLoop}" />
-                                            <RadioMenuFlyoutItem
-                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
-                                                CommandParameter="List"
-                                                GroupName="IndependentPlaybackLoop"
-                                                IsChecked="{x:Bind ViewModel.IsListPlaybackLoop, Mode=OneWay}"
-                                                Text="{ext:Locale Name=ListLoop}" />
-                                        </MenuFlyoutSubItem>
-                                    </MenuFlyout>
+                                    <MenuFlyout Opened="OnOverlayFlyoutOpened" Opening="OnPlayerSettingsOpening" Placement="Bottom" />
                                 </Button.Flyout>
                             </Button>
                         </StackPanel>
@@ -1142,43 +1125,21 @@
                                 <ic:SymbolIcon FontSize="14" Symbol="SkipForwardTab" />
                             </Button>
                             <Button
+                                AutomationProperties.Name="{ext:Locale Name=Share}"
+                                Click="OnSharePlaybackClick"
+                                Style="{StaticResource EmbeddedHeaderButtonStyle}"
+                                ToolTipService.ToolTip="{ext:Locale Name=Share}"
+                                Visibility="{x:Bind ViewModel.CanSeek, Mode=OneWay}">
+                                <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE72D;" />
+                            </Button>
+                            <Button
                                 x:Name="EmbeddedSettingButton"
                                 AutomationProperties.Name="{ext:Locale Name=Settings}"
                                 Style="{StaticResource EmbeddedHeaderButtonStyle}"
-                                ToolTipService.ToolTip="{ext:Locale Name=Settings}"
-                                Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanUseSubtitles, ViewModel.HasAdmittedMedia), Mode=OneWay}">
+                                ToolTipService.ToolTip="{ext:Locale Name=Settings}">
                                 <ic:SymbolIcon FontSize="14" Symbol="Settings" />
                                 <Button.Flyout>
-                                    <MenuFlyout Opened="OnOverlayFlyoutOpened" Placement="Bottom">
-                                        <MenuFlyoutItem
-                                            MinWidth="140"
-                                            MinHeight="40"
-                                            Click="OnSubtitleSettingItemClick"
-                                            IsEnabled="{x:Bind ViewModel.Player.IsPlaybackInitialized, Mode=OneWay}"
-                                            Text="{ext:Locale Name=SubtitleSetting}" />
-                                        <MenuFlyoutSubItem
-                                            Text="{ext:Locale Name=PlaybackLoop}"
-                                            Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanNavigatePlaylist, ViewModel.HasAdmittedMedia), Mode=OneWay}">
-                                            <RadioMenuFlyoutItem
-                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
-                                                CommandParameter="None"
-                                                GroupName="EmbeddedPlaybackLoop"
-                                                IsChecked="{x:Bind ViewModel.IsPlaybackLoopOff, Mode=OneWay}"
-                                                Text="{ext:Locale Name=NoLoop}" />
-                                            <RadioMenuFlyoutItem
-                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
-                                                CommandParameter="Single"
-                                                GroupName="EmbeddedPlaybackLoop"
-                                                IsChecked="{x:Bind ViewModel.IsSinglePlaybackLoop, Mode=OneWay}"
-                                                Text="{ext:Locale Name=SingleLoop}" />
-                                            <RadioMenuFlyoutItem
-                                                Command="{x:Bind ViewModel.SetPlaybackLoopModeCommand, Mode=OneWay}"
-                                                CommandParameter="List"
-                                                GroupName="EmbeddedPlaybackLoop"
-                                                IsChecked="{x:Bind ViewModel.IsListPlaybackLoop, Mode=OneWay}"
-                                                Text="{ext:Locale Name=ListLoop}" />
-                                        </MenuFlyoutSubItem>
-                                    </MenuFlyout>
+                                    <MenuFlyout Opened="OnOverlayFlyoutOpened" Opening="OnPlayerSettingsOpening" Placement="Bottom" />
                                 </Button.Flyout>
                             </Button>
                         </StackPanel>
@@ -1208,7 +1169,30 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-                <!--  目标按钮在打开前由代码按当前标题区（独立窗口/内嵌）设置，避免访问未加载的元素  -->
+                <animations:Implicit.ShowAnimations>
+                    <animations:OpacityAnimation
+                        From="0.0"
+                        To="1.0"
+                        Duration="0:0:0.2" />
+                    <animations:TranslationAnimation
+                        From="0,-40,0"
+                        To="0,0,0"
+                        Duration="0:0:0.25" />
+                </animations:Implicit.ShowAnimations>
+                <animations:Implicit.HideAnimations>
+                    <animations:OpacityAnimation
+                        From="1.0"
+                        To="0.0"
+                        Duration="0:0:0.2" />
+                    <animations:TranslationAnimation
+                        From="0,0,0"
+                        To="0,-40,0"
+                        Duration="0:0:0.25" />
+                </animations:Implicit.HideAnimations>
+            </Grid>
+
+            <!--  页面标题也可打开字幕设置；独立于会折叠的浮层标题区。  -->
+            <Grid HorizontalAlignment="Right" VerticalAlignment="Top">
                 <TeachingTip
                     x:Name="SubtitleSettingsTip"
                     IsLightDismissEnabled="True"
@@ -1375,26 +1359,6 @@
                             CornerRadius="2" />
                     </StackPanel>
                 </TeachingTip>
-                <animations:Implicit.ShowAnimations>
-                    <animations:OpacityAnimation
-                        From="0.0"
-                        To="1.0"
-                        Duration="0:0:0.2" />
-                    <animations:TranslationAnimation
-                        From="0,-40,0"
-                        To="0,0,0"
-                        Duration="0:0:0.25" />
-                </animations:Implicit.ShowAnimations>
-                <animations:Implicit.HideAnimations>
-                    <animations:OpacityAnimation
-                        From="1.0"
-                        To="0.0"
-                        Duration="0:0:0.2" />
-                    <animations:TranslationAnimation
-                        From="0,0,0"
-                        To="0,-40,0"
-                        Duration="0:0:0.25" />
-                </animations:Implicit.HideAnimations>
             </Grid>
 
             <Grid

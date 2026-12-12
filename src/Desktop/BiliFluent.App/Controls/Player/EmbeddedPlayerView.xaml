@@ -97,6 +97,22 @@
                             FontSize="14"
                             Glyph="&#xE72D;" />
                     </Button>
+                    <Button
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=Settings}"
+                        Loaded="OnHeaderButtonLoaded"
+                        Style="{StaticResource IconButtonStyle}"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{ext:Locale Name=Settings}"
+                        Unloaded="OnHeaderButtonUnloaded">
+                        <ic:SymbolIcon FontSize="14" Symbol="Settings" />
+                        <Button.Flyout>
+                            <MenuFlyout
+                                Opening="OnPlayerSettingsOpening"
+                                Placement="Bottom"
+                                ShouldConstrainToRootBounds="False" />
+                        </Button.Flyout>
+                    </Button>
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -143,6 +159,22 @@
                             FontFamily="{ThemeResource SymbolThemeFontFamily}"
                             FontSize="14"
                             Glyph="&#xE72D;" />
+                    </Button>
+                    <Button
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=Settings}"
+                        Loaded="OnHeaderButtonLoaded"
+                        Style="{StaticResource IconButtonStyle}"
+                        Tag="{x:Bind}"
+                        ToolTipService.ToolTip="{ext:Locale Name=Settings}"
+                        Unloaded="OnHeaderButtonUnloaded">
+                        <ic:SymbolIcon FontSize="14" Symbol="Settings" />
+                        <Button.Flyout>
+                            <MenuFlyout
+                                Opening="OnPlayerSettingsOpening"
+                                Placement="Bottom"
+                                ShouldConstrainToRootBounds="False" />
+                        </Button.Flyout>
                     </Button>
                 </StackPanel>
             </Grid>

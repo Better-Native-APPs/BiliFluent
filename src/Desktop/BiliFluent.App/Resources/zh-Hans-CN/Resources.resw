@@ -2712,8 +2712,11 @@
   <data name="HighEnergyBar" xml:space="preserve">
     <value>高能进度条</value>
   </data>
-  <data name="PlaybackOptions" xml:space="preserve">
-    <value>播放选项</value>
+  <data name="VideoStatsInfo" xml:space="preserve">
+    <value>视频信息</value>
+  </data>
+  <data name="PlaybackRenderingAppliesNext" xml:space="preserve">
+    <value>下次打开视频或直播时生效。</value>
   </data>
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>在视频进度条上方标出观众常跳转到的位置。</value>

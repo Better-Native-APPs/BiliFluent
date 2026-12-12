@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Controls;
+using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Services.Articles;
 using BiliCopilot.UI.Pages;
@@ -46,6 +47,13 @@ public sealed partial class SettingsPageViewModel(
     private long _cacheSizeValidUntil;
     private Task? _cacheSizeLoad;
     private int _cacheClearOperations;
+
+    internal bool HasNvidiaGpu => AppToolkit.GetGpuNames().Any(PlaybackRenderingPreferences.IsNvidiaAdapter);
+
+    internal PlaybackRenderingPreferences ReadPlaybackRendering() => PlaybackRenderingPreferences.Read(appSettings);
+
+    internal void WritePlaybackRenderingMode<T>(string key, T mode) where T : struct, Enum
+        => appSettings.WriteLocalSetting(key, mode);
 
     [RelayCommand]
     private void Initialize()

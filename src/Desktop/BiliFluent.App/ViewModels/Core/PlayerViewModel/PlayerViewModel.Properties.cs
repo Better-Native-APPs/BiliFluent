@@ -218,25 +218,7 @@ public sealed partial class PlayerViewModel
     public partial bool IsDanmakuOptionsVisible { get; set; }
 
     [ObservableProperty]
-    public partial Anime4KMode Anime4KMode { get; set; }
-
-    [ObservableProperty]
-    public partial ArtCNNMode ArtCNNMode { get; set; }
-
-    [ObservableProperty]
-    public partial Nnedi3Mode Nnedi3Mode { get; set; }
-
-    [ObservableProperty]
-    public partial RavuMode RavuMode { get; set; }
-
-    [ObservableProperty]
-    public partial VsrScale VsrScale { get; set; }
-
-    [ObservableProperty]
     public partial bool HasNvidiaGpu { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsClearShaderEnabled { get; set; }
 
     public bool IsTouching { get; set; }
 

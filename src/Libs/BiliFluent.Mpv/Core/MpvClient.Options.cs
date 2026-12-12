@@ -425,7 +425,7 @@ public sealed partial class MpvClient
 
         if (enabled)
         {
-            var filterStr = $"@NVvsr:d3d11vpp=format=nv12:scale={scale}:scaling-mode=nvidia";
+            var filterStr = FormattableString.Invariant($"@NVvsr:d3d11vpp=format=nv12:scale={scale}:scaling-mode=nvidia");
             await Task.Run(() => errorCode = _handle.CommandString($"vf append {filterStr}"));
             ThrowIfFailed(errorCode, "Mpv | enable NVIDIA VSR failed");
         }

@@ -2,6 +2,7 @@
 
 using BiliCopilot.UI.Controls.Danmaku;
 using BiliCopilot.UI.Diagnostics;
+using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Forms;
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models;
@@ -122,7 +123,7 @@ public sealed partial class PlayerViewModel
             InitializeSystemMediaTransportControls();
             var gpuNames = await Task.Run(AppToolkit.GetGpuNames);
             CheckMediaAdmission();
-            HasNvidiaGpu = gpuNames.Any(p => p.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase));
+            HasNvidiaGpu = gpuNames.Any(PlaybackRenderingPreferences.IsNvidiaAdapter);
             var mpvPath = SettingsToolkit.ReadLocalSetting(SettingNames.CustomLibmpvPath, string.Empty);
             if (string.IsNullOrEmpty(mpvPath) || !File.Exists(mpvPath))
             {
@@ -377,6 +378,8 @@ public sealed partial class PlayerViewModel
             await ApplySessionScreensaverAsync();
         }
 
+        await ApplyPlaybackRenderingAsync(Client!);
+        CheckMediaAdmission();
         RefreshPlaybackDiagnostics(startCurrentPlayback: false);
 
         if (_tripleTimer == null)
@@ -1491,21 +1494,14 @@ public sealed partial class PlayerViewModel
         string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
     }
 
-    private string[] GetCombinedShaders()
+    private static string[] GetCombinedShaders(PlaybackRenderingPreferences preferences)
     {
         var shaders = new List<string>();
-        shaders.AddRange(FindAnime4KShaders(Anime4KMode));
-        shaders.AddRange(FindArtCNNShaders(ArtCNNMode));
-        shaders.AddRange(FindRavuShaders(RavuMode));
-        shaders.AddRange(FindNnedi3Shaders(Nnedi3Mode));
+        shaders.AddRange(FindAnime4KShaders(preferences.Anime4K));
+        shaders.AddRange(FindArtCNNShaders(preferences.ArtCNN));
+        shaders.AddRange(FindRavuShaders(preferences.Ravu));
+        shaders.AddRange(FindNnedi3Shaders(preferences.Nnedi3));
         return [.. shaders.Distinct()];
     }
 
-    private void CheckClearShaderEnabled()
-    {
-        IsClearShaderEnabled = Anime4KMode != Anime4KMode.None ||
-                                 ArtCNNMode != ArtCNNMode.None ||
-                                 RavuMode != RavuMode.None ||
-                                 Nnedi3Mode != Nnedi3Mode.None;
-    }
 }

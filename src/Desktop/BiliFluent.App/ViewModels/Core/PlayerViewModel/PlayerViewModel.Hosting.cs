@@ -110,8 +110,7 @@ public sealed partial class PlayerViewModel
             ChangeSubtitleFontSizeCommand, ChangeSubtitleFontFamilyCommand, SwitchToPreviousChapterCommand,
             SwitchToNextChapterCommand, SendKeyCommand, ToggleStatsOverlayCommand, SetSubtitleDelaySecondsCommand,
             ToggleSubtitleEnabledCommand, TogglePanscanCommand, ToggleMuteStateCommand, CopyPlayUrlCommand,
-            TakeScreenshotCommand, SendDanmakuCommand, ChangeAnime4KModeCommand, ChangeArtCNNModeCommand,
-            ChangeNnedi3ModeCommand, ChangeRavuModeCommand, ChangeNvidiaVsrModeCommand, ClearShadersCommand,
+            TakeScreenshotCommand, SendDanmakuCommand,
             InitializeDanmakuCommand, ReloadDanmakuCommand,
         ];
         var tasks = commands.Select(command => command.ExecutionTask).Where(task => task is not null).Cast<Task>().ToArray();

@@ -978,12 +978,42 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     private void OnBackRequested(object sender, EventArgs e)
         => ViewModel.BackCommand.Execute(default);
 
-    private void OnSubtitleSettingItemClick(object sender, RoutedEventArgs e)
+    private void OnPlayerSettingsOpening(object sender, object e)
     {
-        // 只读取已加载的字段（不调用 FindName）：独立窗口指向标题栏内的设置按钮，内嵌指向纯视觉标题区的设置按钮.
-        SubtitleSettingsTip.Target = ViewModel.IsEmbedded ? EmbeddedSettingButton : HeaderSettingButton;
-        ViewModel.IsSubtitleSettingsVisible = false;
-        ViewModel.IsSubtitleSettingsVisible = true;
+        if (sender is MenuFlyout { Target: FrameworkElement source } flyout && ViewModel is { } owner)
+            PlayerSettingsMenu.Populate(flyout, owner, () => OpenSubtitleSettings(owner, source));
+    }
+
+    internal void OpenSubtitleSettings(PlayerViewModel owner, FrameworkElement source)
+    {
+        var generation = owner.MediaGeneration;
+        var presentation = owner.Presentation;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_loaded || !ReferenceEquals(owner, ViewModel) || owner.MediaGeneration != generation
+                || owner.Presentation != presentation || owner.IsPlaybackClosing || !owner.CanUseSubtitles
+                || owner.Player?.IsPlaybackInitialized != true || !source.IsLoaded || XamlRoot is null)
+                return;
+
+            // The embedded page heading can be in a separate XAML root from the video island.
+            var target = ReferenceEquals(source.XamlRoot, XamlRoot) ? source : null;
+            SubtitleSettingsTip.Target = target;
+            SubtitleSettingsTip.PreferredPlacement = target is null
+                ? TeachingTipPlacementMode.TopRight : TeachingTipPlacementMode.Bottom;
+            owner.IsSubtitleSettingsVisible = false;
+            owner.IsSubtitleSettingsVisible = true;
+        });
+    }
+
+    private void OnSharePlaybackClick(object sender, RoutedEventArgs e)
+    {
+        ICommand? command = ViewModel?.Connector switch
+        {
+            VideoConnectorViewModel video => video.ShareVideoUrlCommand,
+            PgcConnectorViewModel pgc => pgc.ShareEpisodeUrlCommand,
+            _ => null,
+        };
+        if (command?.CanExecute(null) == true) command.Execute(null);
     }
 
     private void OnSubtitlePositionChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)

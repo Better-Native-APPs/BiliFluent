@@ -50,6 +50,8 @@ public sealed partial class PlayerViewModel
 
     internal void FocusPlayerInput() => _playerOverlay?.Focus(FocusState.Pointer);
 
+    internal void OpenSubtitleSettings(FrameworkElement source) => _playerOverlay?.OpenSubtitleSettings(this, source);
+
     internal bool IsPlayerInputCancellationPending => _inputCancellations != 0;
 
     internal bool IsPlayerPauseOrSeekInputCancellationPending
@@ -421,7 +423,6 @@ public sealed partial class PlayerViewModel
                 VirtualKey.Escape => BackToDefaultModeCommand,
                 VirtualKey.PageUp => SwitchToPreviousChapterCommand,
                 VirtualKey.PageDown => SwitchToNextChapterCommand,
-                VirtualKey.I => ToggleStatsOverlayCommand,
                 _ => null,
             };
             if (command is null || !command.CanExecute(null))
