@@ -26,19 +26,21 @@ hero:
 features:
   - icon: 🚀
     title: Windows 原生体验
-    details: 采用 WinUI 3 原生控件与 Mica 材质，支持原生自动更新（App Installer）、bilibili:// 协议接管与系统后台动态通知。
+    details: 采用 WinUI 3 原生控件，支持 x64、ARM64 安装和 Windows 11 正式版原生自动更新。
   - icon: 🍃
     title: 省电与硬件自适应
-    details: 默认 mpv 内嵌省电弹幕，按显存自动切换「自动」渲染预设，窗口最小化空闲时调度 Windows 效率模式。
+    details: 弹幕默认在 Composition 与 Win2D 间自动选择；mpv 渲染预设按显存适配。
   - icon: 📺
     title: 统一播放与自适应画质
-    details: 视频与直播共用内置 mpv 内核，支持清晰度/音质无感切换、后台自动换节点、直播 HDR、互动弹幕与章节。
+    details: 视频、番剧与直播共用内置 mpv。支持自适应画质、HDR 直播、原生互动视频及高能进度条。
   - icon: 🛡️
     title: 无广告与独立共存
-    details: 开源无广告，DPAPI 加密凭据，独立包身份可与官方客户端共存，内置多节点社区空降助手与失效收藏还原。
+    details: 独立包身份可与官方客户端共存。使用 DPAPI 加密凭据，匿名错误报告由你选择是否开启。
 ---
 
 BiliFluent 基于 Richasy 的「哔哩助理」([Bili Copilot](https://github.com/Richasy/Bili.Copilot)) 二次开发，遵循 GPL-3.0 许可协议。
+
+[观看演示视频、阅读中英文指南](https://better-native-apps.github.io/BiliFluent/)
 
 <style>
 :root {

@@ -5,11 +5,11 @@ BiliFluent 是采用 Fluent UI 与 WinUI 3 原生控件、专为 Windows 优化�
 
 ## 如何安装与更新？是否会与官方客户端冲突？
 - **独立共存**：包身份为 `BiliFluent` / `CN=BiliFluent`，不覆盖官方桌面客户端或原「哔哩助理」，配置互相独立。
-- **首次安装**：从 [GitHub Releases](https://github.com/Better-Native-APPs/BiliFluent/releases) 下载 `BiliFluent-<version>.zip`（已内置离线 Windows App SDK 运行时），解压后双击 `安装 BiliFluent.cmd`，UAC 确认后完成安装；或通过 PowerShell 执行 `Install.ps1 -Install`。
-- **自动更新（自 2.2612.2.0 起）**：Windows 11 用户安装正式版后，Windows 系统会通过内嵌的 MSIX App Installer 在启动与后台静默检查并完成差分升级；Windows 10 或已信任证书的用户也可直接双击 Release 附件中的 `Update.appinstaller` 启用同一自动更新通道。也可随时下载新版 ZIP 覆盖升级。
+- **首次安装**：从 [GitHub Releases](https://github.com/Better-Native-APPs/BiliFluent/releases) 下载交付 ZIP。双架构交付包包含 x64、ARM64 应用与对应的离线运行时。解压后双击 `安装 BiliFluent.cmd`，并确认 Windows 权限提示。
+- **更新**：Windows 11 正式版可由 App Installer 更新；Windows 10 或需手动升级时，可重新下载 ZIP 运行安装脚本。各版本的架构和详细步骤见[安装指南](./install.md)。
 
 ## 低配设备和平板有哪些优化？
-1. **mpv 内嵌省电弹幕**：默认基于 libass 渲染，大幅降低 CPU 与显存占用。
+1. **自动选择弹幕引擎**：普通弹幕由 Composition 渲染，密集弹幕或 Mode 7 高级弹幕切换到 Win2D。[查看各模式说明](./danmaku.md)。
 2. **显存自适应渲染预设**：「设置 → 播放与画质 → MPV 附加设置 → 内置配置切换」默认「自动」，专用显存不足 1.5 GB（多数核显）自动启用 `profile=fast`。
 3. **动态清晰度与设备上限保护**：默认「自动」结合网速、显示器分辨率与解码能力选档，持续丢帧时自动降档并短期记忆上限。
 4. **播放资源及时释放**：关闭视频窗口时即时完全释放 mpv 实例与显存。
@@ -18,7 +18,7 @@ BiliFluent 是采用 Fluent UI 与 WinUI 3 原生控件、专为 Windows 优化�
 7. **WMP 风格全屏**：支持双击画面或 `F` / `F11` / `Esc` 快捷切换。
 
 ## 播放卡顿、掉帧如何处理？
-1. 在**播放器弹幕显示面板**确认弹幕渲染方式为「mpv 内嵌（省电）」。
+1. 暂时关闭弹幕做对照；若恢复流畅，试用「自动」渲染模式或缩小弹幕显示区域。
 2. 在「设置 → 播放与画质 → 播放控制」将编码偏好设置为「AVC/H.264」。
 3. 在「设置 → 播放与画质 → MPV 附加设置」确认「内置配置切换」为「自动」或手动改为「快速」。
 4. 适当降低播放清晰度，并更新显卡驱动以确保硬解支持正常。
@@ -35,7 +35,8 @@ BiliFluent 是采用 Fluent UI 与 WinUI 3 原生控件、专为 Windows 优化�
 
 ## 什么是空降助手？节点无法连接怎么办？
 内置基于 SponsorBlock 协议的片段跳过功能，支持自动或提示跳过合作广告、片头片尾与闲聊片段，可在「设置 → 空降助手」自定义策略。
-原 `bsbsb.top` 公共服务已于 2026-12-04 停服，BiliFluent 现默认接入社区接续项目 `BilibiliSponsorBlock/plugin` 的双 HTTPS 节点（`https://bsb.prts.cc` 与 `https://bsb.mugendaimewtype.com`），并支持自动故障切换与每 24 小时 OTA 刷新节点清单；如网络环境受限，可在「设置 → 空降助手 → 联网与隐私」点击手动更新节点清单或填写自定义服务器地址。
+
+先确认「设置 → 空降助手 → 联网与隐私 → 允许联网读取片段」已开启。默认使用社区 HTTPS 节点，支持故障切换；也可在「联网与隐私」手动更新节点清单或填写自定义服务器地址。参见[空降助手指南](https://better-native-apps.github.io/BiliFluent/guide/sponsorblock)。
 
 ## 如何反馈问题？
 前往 [BiliFluent Issues](https://github.com/Better-Native-APPs/BiliFluent/issues) 提交反馈，提供应用版本、Windows 版本、硬件信息与复现步骤。上传日志或截图前请务必脱敏，删除个人用户名、本地路径、Cookie 或 Token 等信息。
