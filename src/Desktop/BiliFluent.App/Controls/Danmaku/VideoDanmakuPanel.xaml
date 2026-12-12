@@ -10,51 +10,41 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <!--
-        The hover bar lives in a flyout, outside RootGrid: the Win2D renderer clears RootGrid's children.
-        It is shown at the frozen danmaku and never takes focus, so playback shortcuts keep working.
-    -->
-    <FlyoutBase.AttachedFlyout>
-        <Flyout
-            x:Name="HoverFlyout"
-            AreOpenCloseAnimationsEnabled="False"
-            Closed="OnHoverFlyoutClosed"
-            LightDismissOverlayMode="Off"
-            ShouldConstrainToRootBounds="False">
-            <Flyout.FlyoutPresenterStyle>
-                <Style BasedOn="{StaticResource DefaultFlyoutPresenterStyle}" TargetType="FlyoutPresenter">
-                    <Setter Property="Padding" Value="0" />
-                    <Setter Property="MinWidth" Value="0" />
-                    <Setter Property="MinHeight" Value="0" />
-                    <Setter Property="IsTabStop" Value="False" />
-                    <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled" />
-                    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
-                    <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled" />
-                    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-                </Style>
-            </Flyout.FlyoutPresenterStyle>
+    <Grid>
+        <Grid x:Name="RootGrid" Visibility="{x:Bind ViewModel.IsShowDanmaku, Mode=OneWay}" />
 
-            <!--  The transparent background makes the padding and the gaps count as "pointer inside the bar".  -->
-            <StackPanel
+        <!--  Sibling of the renderer host: Win2D can clear RootGrid without removing the popup.  -->
+        <Popup
+            x:Name="HoverPopup"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Closed="OnHoverPopupClosed"
+            IsLightDismissEnabled="False"
+            ShouldConstrainToRootBounds="True">
+            <Border
                 x:Name="HoverBar"
                 Padding="4"
-                Background="Transparent"
-                Orientation="Horizontal"
+                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                BorderThickness="1"
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
                 PointerCanceled="OnHoverBarPointerExited"
                 PointerEntered="OnHoverBarPointerEntered"
                 PointerExited="OnHoverBarPointerExited"
-                Spacing="2">
-                <Button
-                    x:Name="HoverCopyButton"
-                    AllowFocusOnInteraction="False"
-                    AutomationProperties.Name="{ext:Locale Name=Copy}"
-                    Click="OnHoverCopyClick"
-                    Style="{StaticResource SmallIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=Copy}">
-                    <ic:SymbolIcon FontSize="16" Symbol="Copy" />
-                </Button>
-                <!--  A disabled button shows no tooltip, so the sign-in hint sits on this host.  -->
-                <Grid x:Name="HoverLikeHost" Background="Transparent">
+                SizeChanged="OnHoverBarSizeChanged"
+                Translation="0,0,16">
+                <Border.Shadow>
+                    <ThemeShadow />
+                </Border.Shadow>
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button
+                        AllowFocusOnInteraction="False"
+                        AutomationProperties.Name="{ext:Locale Name=Copy}"
+                        Click="OnHoverCopyClick"
+                        IsTabStop="False"
+                        Style="{StaticResource SmallIconButtonStyle}">
+                        <ic:SymbolIcon FontSize="16" Symbol="Copy" />
+                    </Button>
                     <Button
                         x:Name="HoverLikeButton"
                         Height="32"
@@ -64,7 +54,8 @@
                         AllowFocusOnInteraction="False"
                         Background="Transparent"
                         BorderThickness="0"
-                        Click="OnHoverLikeClick">
+                        Click="OnHoverLikeClick"
+                        IsTabStop="False">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Grid VerticalAlignment="Center">
                                 <ic:SymbolIcon
@@ -86,10 +77,17 @@
                                 Visibility="Collapsed" />
                         </StackPanel>
                     </Button>
-                </Grid>
-            </StackPanel>
-        </Flyout>
-    </FlyoutBase.AttachedFlyout>
-
-    <Grid x:Name="RootGrid" Visibility="{x:Bind ViewModel.IsShowDanmaku, Mode=OneWay}" />
+                    <!--  Keep the hint in this visual tree: a WinUI ToolTip opens its own window.  -->
+                    <TextBlock
+                        x:Name="HoverSignInHint"
+                        Margin="2,0,4,0"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{ext:Locale Name=DanmakuLikeNeedSignIn}"
+                        Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
 </local:DanmakuControlBase>

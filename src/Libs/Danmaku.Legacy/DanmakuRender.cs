@@ -204,16 +204,22 @@ namespace Richasy.Danmaku.Legacy
             long lockWaitTicks = 0;
             if (!DanmakuRenderDiagnostics.IsEnabled)
             {
-                return TryHitTestCore(x, y, out info, false, ref lockWaitTicks);
+                return TryHitTestCore(x, y, null, out info, false, ref lockWaitTicks);
             }
 
             long start = Stopwatch.GetTimestamp();
-            bool hit = TryHitTestCore(x, y, out info, true, ref lockWaitTicks);
+            bool hit = TryHitTestCore(x, y, null, out info, true, ref lockWaitTicks);
             DanmakuRenderDiagnostics.Report("TryHitTest", Stopwatch.GetTimestamp() - start, lockWaitTicks, -1);
             return hit;
         }
 
-        private bool TryHitTestCore(double x, double y, out DanmakuHitInfo info, bool measure, ref long lockWaitTicks)
+        public bool TryFreezeItem(double x, double y, string sourceId, out DanmakuHitInfo info)
+        {
+            long lockWaitTicks = 0;
+            return TryHitTestCore(x, y, sourceId, out info, false, ref lockWaitTicks);
+        }
+
+        private bool TryHitTestCore(double x, double y, string freezeSourceId, out DanmakuHitInfo info, bool measure, ref long lockWaitTicks)
         {
             info = default;
             if (_canvas == null || _isStopped || !_isVisible || !double.IsFinite(x) || !double.IsFinite(y))
@@ -266,6 +272,13 @@ namespace Richasy.Danmaku.Legacy
                         if (canvasX >= position.X && canvasX <= position.X + item.Width
                             && canvasY >= position.Y && canvasY <= position.Y + item.Height)
                         {
+                            if (freezeSourceId != null)
+                            {
+                                if (!string.Equals(item.SourceId, freezeSourceId, StringComparison.Ordinal)) return false;
+                                item.FrozenPosition = position;
+                                _frozenItemId = item.Id;
+                            }
+
                             Rect bounds = new Rect(position.X / scale, position.Y / scale, item.Width / scale, item.Height / scale);
                             info = new DanmakuHitInfo(item.SourceId, item.Text, item.StartMs, item.Mode, bounds);
                             return true;
@@ -276,44 +289,6 @@ namespace Richasy.Danmaku.Legacy
             }
 
             return false;
-        }
-
-        public void FreezeItem(string sourceId)
-        {
-            if (string.IsNullOrEmpty(sourceId) || _isStopped)
-            {
-                return;
-            }
-
-            for (int layerId = _renderLayerList.Length - 1; layerId >= 0; layerId--)
-            {
-                RenderLayer layer = _renderLayerList[layerId];
-                if (!Monitor.TryEnter(layer.RenderList)) return;
-                try
-                {
-                    if (_isStopped)
-                    {
-                        return;
-                    }
-                    if (!layer.IsEnabled)
-                    {
-                        continue;
-                    }
-
-                    for (int i = layer.RenderList.Count - 1; i >= 0; i--)
-                    {
-                        DanmakuRenderItem item = layer.RenderList[i];
-                        if (item.HasBeenDrawn && IsOrdinaryMode(item.Mode)
-                            && string.Equals(item.SourceId, sourceId, StringComparison.Ordinal))
-                        {
-                            item.FrozenPosition = GetOrdinaryPosition(item);
-                            _frozenItemId = item.Id;
-                            return;
-                        }
-                    }
-                }
-                finally { Monitor.Exit(layer.RenderList); }
-            }
         }
 
         public void ReleaseFrozenItem()
