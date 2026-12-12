@@ -256,6 +256,8 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         ChoiceCard.Visibility = Visibility.Collapsed;
         HotspotCanvas.Visibility = Visibility.Collapsed;
         ChoiceScrim.Visibility = Visibility.Collapsed;
+        ChoiceCountdown.Visibility = Visibility.Collapsed;
+        ChoiceCountdown.Value = 0;
         if (prompt is null || _owner is null) return;
 
         RebuildPromptButtons();

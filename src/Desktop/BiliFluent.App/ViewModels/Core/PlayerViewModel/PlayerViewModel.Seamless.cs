@@ -355,6 +355,7 @@ public sealed partial class PlayerViewModel
         OnAdaptiveSeek(now);
         ResetSelectedRelayObservation();
         if (_reloadState is { } state) _reloadState = (position, state.Paused, state.Speed);
+        UpdateInteractionPlayback();
         return request;
     }
 

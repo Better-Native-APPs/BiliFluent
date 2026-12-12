@@ -250,8 +250,10 @@ public sealed partial class PlayerViewModel
     {
         if (IsPlaybackClosing || IsConnecting || IsInteractiveTransitioning || IsInteractiveVideoUnavailable
             || _interactiveGraph is not { } session || Player is not { IsPlaybackInitialized: true, IsLoading: false } player) return;
-        var atEnd = player.Duration > 0 && player.Position >= player.Duration - 0.05;
-        if (player.PlaybackState != MpvPlayerState.End)
+        var pendingPosition = _playbackPosition.PendingPosition;
+        var position = pendingPosition ?? player.Position;
+        var atEnd = player.Duration > 0 && position >= player.Duration - 0.05;
+        if (pendingPosition is not null || player.PlaybackState != MpvPlayerState.End)
         {
             _interactionEofCheckStarted = false;
             _interactionEofReached = false;
@@ -259,11 +261,22 @@ public sealed partial class PlayerViewModel
         else if (!atEnd && !_interactionEofCheckStarted && Client is { IsDisposed: false } client)
         {
             _interactionEofCheckStarted = true;
-            _ = OwnWork(ConfirmInteractionEofAsync(client, CurrentGeneration));
+            _ = OwnWork(ConfirmInteractionEofAsync(client, CurrentGeneration, _playbackPosition.Version));
         }
 
         var before = session.Prompt;
-        var step = session.Advance(player.Position, player.Duration, atEnd || _interactionEofReached, Environment.TickCount64);
+        InteractiveStep step;
+        if (pendingPosition is not null)
+        {
+            // The requested position can dismiss an old prompt immediately, but only a native
+            // position after the seek can open a new one or trigger an automatic choice.
+            if (!session.DismissPromptOutsideWindow(position, player.Duration, atEnd)) return;
+            step = default;
+        }
+        else
+        {
+            step = session.Advance(position, player.Duration, atEnd || _interactionEofReached, Environment.TickCount64);
+        }
         if (InteractionCountdown != step.Countdown)
         {
             InteractionCountdown = step.Countdown;
@@ -294,11 +307,12 @@ public sealed partial class PlayerViewModel
         else _interactionCountdownTimer?.Stop();
     }
 
-    private async Task ConfirmInteractionEofAsync(Richasy.MpvKernel.Core.MpvClient client, long version)
+    private async Task ConfirmInteractionEofAsync(Richasy.MpvKernel.Core.MpvClient client, long version, long positionVersion)
     {
         // Replacing or failing a file also reports End; only keep-open's native EOF is a story boundary.
         var reached = await Task.Run(() => client.GetProperty("eof-reached", out bool eof) == MpvError.Success && eof);
-        if (!reached || !IsCurrentPlayback(version) || Player?.PlaybackState != MpvPlayerState.End) return;
+        if (!reached || !IsCurrentPlayback(version) || !_playbackPosition.IsLatest(positionVersion)
+            || _playbackPosition.PendingPosition is not null || Player?.PlaybackState != MpvPlayerState.End) return;
         _interactionEofReached = true;
         UpdateInteractionPlayback();
     }
