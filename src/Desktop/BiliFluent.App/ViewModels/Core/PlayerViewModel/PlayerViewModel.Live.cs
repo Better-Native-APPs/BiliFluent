@@ -505,6 +505,7 @@ public sealed partial class PlayerViewModel
 
     private async Task RetireLivePlayerAsync(bool releaseRenderers = true, bool clearOwners = true)
     {
+        ResetQualityEnhancementBadge();
         UnwatchLiveAttempt();
         _liveClientRelease ??= new LiveReleaseBarrier();
         var player = Player;

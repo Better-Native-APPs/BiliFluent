@@ -21,16 +21,20 @@ internal static class ShaderPresetFiles
     private const string DenoiseM = "Anime4K_Upscale_Denoise_CNN_x2_M.glsl";
     private const string DenoiseVL = "Anime4K_Upscale_Denoise_CNN_x2_VL.glsl";
 
-    internal static string[] Resolve(ShaderPackStore store, ShaderSelection selection)
+    internal static (string[] Paths, ShaderSelection Selection) Resolve(ShaderPackStore store, ShaderSelection selection)
     {
         var shaders = new List<string>();
+        var resolved = new ShaderSelection();
         var anime = Anime4KFiles(selection.Anime4K)
             .Select(name => store.ResolveShaderFile(ShaderPackCatalog.Anime4K, $"Anime4K/{name}")).ToArray();
         // A preset is a chain of passes. Do not run a partial Anime4K chain without its download.
         if (anime.All(path => path is not null))
+        {
             shaders.AddRange(anime.OfType<string>());
+            resolved = resolved with { Anime4K = selection.Anime4K };
+        }
 
-        Add(ShaderPackCatalog.ArtCNN, selection.ArtCNN switch
+        if (Add(ShaderPackCatalog.ArtCNN, selection.ArtCNN switch
         {
             ArtCNNMode.C4F16 => "ArtCNN/ArtCNN_C4F16.glsl",
             ArtCNNMode.C4F16DN => "ArtCNN/ArtCNN_C4F16_DN.glsl",
@@ -39,8 +43,9 @@ internal static class ShaderPresetFiles
             ArtCNNMode.C4F32DN => "ArtCNN/ArtCNN_C4F32_DN.glsl",
             ArtCNNMode.C4F32DS => "ArtCNN/ArtCNN_C4F32_DS.glsl",
             _ => null,
-        });
-        Add(ShaderPackCatalog.Classic, selection.Ravu switch
+        }))
+            resolved = resolved with { ArtCNN = selection.ArtCNN };
+        if (Add(ShaderPackCatalog.Classic, selection.Ravu switch
         {
             RavuMode.LiteArR2 => "Ravu/ravu-lite-ar-r2.hook",
             RavuMode.LiteArR3 => "Ravu/ravu-lite-ar-r3.hook",
@@ -49,33 +54,40 @@ internal static class ShaderPresetFiles
             RavuMode.LiteR3 => "Ravu/ravu-lite-r3.hook",
             RavuMode.LiteR4 => "Ravu/ravu-lite-r4.hook",
             _ => null,
-        });
-        Add(ShaderPackCatalog.Classic, selection.Nnedi3 switch
+        }))
+            resolved = resolved with { Ravu = selection.Ravu };
+        if (Add(ShaderPackCatalog.Classic, selection.Nnedi3 switch
         {
             Nnedi3Mode.Basic => "nnedi3/nnedi3-nns32-win8x4.hook",
             Nnedi3Mode.Plus => "nnedi3/nnedi3-nns64-win8x4.hook",
             Nnedi3Mode.Pro => "nnedi3/nnedi3-nns128-win8x4.hook",
             Nnedi3Mode.ProMax => "nnedi3/nnedi3-nns256-win8x4.hook",
             _ => null,
-        });
-        Add(ShaderPackCatalog.CuNNy, selection.CuNNy switch
+        }))
+            resolved = resolved with { Nnedi3 = selection.Nnedi3 };
+        if (Add(ShaderPackCatalog.CuNNy, selection.CuNNy switch
         {
             CuNNyMode.VeryFastSoft => "CuNNy/CuNNy-veryfast-SOFT.glsl",
             CuNNyMode.FastSoft => "CuNNy/CuNNy-fast-SOFT.glsl",
             CuNNyMode.C4x12Soft => "CuNNy/CuNNy-4x12-SOFT.glsl",
             CuNNyMode.C4x12DS => "CuNNy/CuNNy-4x12-DS.glsl",
             _ => null,
-        });
-        if (selection.AdaptiveSharpen)
-            Add(null, "igv/adaptive-sharpen_luma.glsl");
+        }))
+            resolved = resolved with { CuNNy = selection.CuNNy };
+        if (selection.AdaptiveSharpen && Add(null, "igv/adaptive-sharpen_luma.glsl"))
+            resolved = resolved with { AdaptiveSharpen = true };
         if (store.ResolveCustomShader(selection.CustomShaderFile) is { } customShader)
-            shaders.Add(customShader);
-        return [.. shaders.Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        void Add(string? pack, string? relativePath)
         {
-            if (relativePath is not null && store.ResolveShaderFile(pack, relativePath) is { } path)
-                shaders.Add(path);
+            shaders.Add(customShader);
+            resolved = resolved with { CustomShaderFile = selection.CustomShaderFile };
+        }
+        return ([.. shaders.Distinct(StringComparer.OrdinalIgnoreCase)], resolved);
+
+        bool Add(string? pack, string? relativePath)
+        {
+            if (relativePath is null || store.ResolveShaderFile(pack, relativePath) is not { } path) return false;
+            shaders.Add(path);
+            return true;
         }
     }
 

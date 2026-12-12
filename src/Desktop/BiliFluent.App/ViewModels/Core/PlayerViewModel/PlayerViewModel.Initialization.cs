@@ -163,6 +163,7 @@ public sealed partial class PlayerViewModel
 
     private Task StartCloseAsync(Action? cancelOpening)
     {
+        ResetQualityEnhancementBadge();
         ResetInteractiveVideo();
         try { ReleaseSystemMediaTransportControls(_smtc); }
         catch (Exception ex) { _closeCancellationErrors.Add(ex); }
@@ -306,6 +307,7 @@ public sealed partial class PlayerViewModel
             await SuspendMpvDanmakuAsync();
             request.CancellationToken.ThrowIfCancellationRequested();
             _playbackSession.BeginSession(request);
+            ResetQualityEnhancementBadge();
             OnPropertyChanged(nameof(MediaGeneration));
             await InitializeMediaAsync(snapshot);
             request.CancellationToken.ThrowIfCancellationRequested();

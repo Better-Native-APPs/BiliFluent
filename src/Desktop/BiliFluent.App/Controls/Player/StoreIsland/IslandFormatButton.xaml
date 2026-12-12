@@ -30,7 +30,7 @@
         <Button
             AutomationProperties.Name="{ext:Locale Name=Quality}"
             Style="{StaticResource CircleIconButtonStyle}"
-            ToolTipService.ToolTip="{ext:Locale Name=Quality}">
+            ToolTipService.ToolTip="{x:Bind core:PlayerOverlay.GetQualityToolTip(ViewModel.QualityEnhancementShortLabel), Mode=OneWay}">
             <ic:SymbolIcon FontSize="14" Symbol="Hd" />
             <Button.Flyout>
                 <Flyout
@@ -45,6 +45,32 @@
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{ext:Locale Name=Quality}" />
+                        <Border
+                            Width="220"
+                            Margin="0,0,0,6"
+                            Padding="10,6"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                            Visibility="{x:Bind ViewModel.IsQualityEnhancementActive, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <ic:SymbolIcon
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                    Symbol="Sparkle" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.QualityEnhancementDetail, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Border>
                         <ItemsView
                             x:Name="FormatView"
                             Width="220"

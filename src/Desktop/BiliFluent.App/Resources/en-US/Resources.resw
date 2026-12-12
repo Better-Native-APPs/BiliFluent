@@ -1113,6 +1113,18 @@
   <data name="ShaderEnhancementMode" xml:space="preserve">
     <value>Enhancement mode</value>
   </data>
+  <data name="QualityEnhancementBadge" xml:space="preserve">
+    <value>Video enhanced</value>
+  </data>
+  <data name="QualityEnhancementNativeDetail" xml:space="preserve">
+    <value>Upscaled to the display’s native resolution: {0} ({1})</value>
+  </data>
+  <data name="QualityEnhancementUpscaledDetail" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="QualityEnhancementActiveDetail" xml:space="preserve">
+    <value>Video enhancement active · {0}</value>
+  </data>
   <data name="ShaderOff" xml:space="preserve">
     <value>Off</value>
   </data>

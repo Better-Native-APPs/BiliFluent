@@ -18,6 +18,12 @@ public sealed partial class PlayerViewModel
 
     partial void ConfigureAdaptiveCaps(IAdaptiveQualityResolver resolver)
     {
+        WatchAdaptiveDisplay();
+        if (_adaptiveCapWindow is not null) resolver.AutomaticCapProvider = ReadAutomaticCap;
+    }
+
+    private void WatchAdaptiveDisplay()
+    {
         if (Window is not { IsClosed: false, IsDisposed: false } host || IsPlaybackClosing) return;
         SuspendAdaptiveCaps();
         _adaptiveCapWindow = host.GetWindow();
@@ -32,7 +38,6 @@ public sealed partial class PlayerViewModel
         _adaptiveDisplayWatcher.Updated += OnAdaptiveDisplayChanged;
         _adaptiveDisplayWatcher.Removed += OnAdaptiveDisplayChanged;
         _adaptiveDisplayWatcher.Start();
-        resolver.AutomaticCapProvider = ReadAutomaticCap;
     }
 
     partial void ResetAdaptiveCaps()
@@ -110,6 +115,11 @@ public sealed partial class PlayerViewModel
         {
             // A removed display or an unavailable window has no display limit.
         }
-        lock (_adaptiveCapsSync) _adaptiveDisplayPixels = pixels;
+        lock (_adaptiveCapsSync)
+        {
+            if (_adaptiveDisplayPixels == pixels) return;
+            _adaptiveDisplayPixels = pixels;
+        }
+        RefreshQualityEnhancementBadge();
     }
 }

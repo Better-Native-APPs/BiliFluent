@@ -2727,6 +2727,18 @@
   <data name="ShaderEnhancementMode" xml:space="preserve">
     <value>画质增强模式</value>
   </data>
+  <data name="QualityEnhancementBadge" xml:space="preserve">
+    <value>画质增强</value>
+  </data>
+  <data name="QualityEnhancementNativeDetail" xml:space="preserve">
+    <value>已提升至屏幕原生画质：{0}（{1}）</value>
+  </data>
+  <data name="QualityEnhancementUpscaledDetail" xml:space="preserve">
+    <value>{0}（{1}）</value>
+  </data>
+  <data name="QualityEnhancementActiveDetail" xml:space="preserve">
+    <value>画质增强已生效 · {0}</value>
+  </data>
   <data name="ShaderOff" xml:space="preserve">
     <value>关闭</value>
   </data>
