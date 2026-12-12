@@ -127,6 +127,7 @@ internal sealed class InteractiveGraphSession(string videoId, long graphVersion,
     internal InteractiveStep Advance(double position, double duration, bool atEnd, long clockMilliseconds)
     {
         if (Edge is not { } edge) return default;
+        DismissPromptOutsideWindow(position, duration, atEnd);
         if (Prompt is null)
         {
             while (edge.IsLeaf == 0 && _questionIndex < edge.Questions.Count)
@@ -159,6 +160,19 @@ internal sealed class InteractiveGraphSession(string videoId, long graphVersion,
         var pause = !_pauseIssued && (atEnd || prompt.Question?.PauseVideo == 1);
         _pauseIssued |= pause;
         return new(null, pause, remaining);
+    }
+
+    internal bool DismissPromptOutsideWindow(double position, double duration, bool atEnd)
+    {
+        if (Prompt is not { } active || atEnd) return false;
+        var beforeQuestion = active.Question is { } question && duration > 0
+            && (duration - position) * 1000 > Math.Max(0, question.StartTimeR) + 250;
+        if (!active.IsEnding && !beforeQuestion) return false;
+
+        // Rewinding cancels this visit's pause and countdown. Keep a small margin for position jitter.
+        Prompt = null;
+        _pauseIssued = false;
+        return true;
     }
 
     private InteractiveChoice[] GetChoices(InteractiveQuestion question)
