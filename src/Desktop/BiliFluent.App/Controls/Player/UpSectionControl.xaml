@@ -165,10 +165,12 @@
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 Spacing="2">
-                <base:TrimTextBlock
+                <TextBlock
+                    controls:TextTrimmingToolTip.IsEnabled="True"
                     FontWeight="SemiBold"
                     MaxLines="1"
-                    Text="{x:Bind UserName, Mode=OneWay}" />
+                    Text="{x:Bind UserName, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
                 <TextBlock
                     HorizontalAlignment="Left"
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"

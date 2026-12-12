@@ -52,17 +52,22 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition />
                     </Grid.RowDefinitions>
-                    <base:TrimTextBlock
+                    <TextBlock
+                        controls:TextTrimmingToolTip.IsEnabled="True"
                         FontWeight="SemiBold"
                         MaxLines="1"
-                        Text="{x:Bind ViewModel.Title, Mode=OneWay}" />
-                    <base:TrimTextBlock
+                        Text="{x:Bind ViewModel.Title, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
                         Grid.Row="1"
                         Margin="0,8,0,0"
+                        controls:TextTrimmingToolTip.IsEnabled="True"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         MaxLines="2"
                         Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap"
                         Visibility="{x:Bind ViewModel.Subtitle, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
                 </Grid>
             </Grid>

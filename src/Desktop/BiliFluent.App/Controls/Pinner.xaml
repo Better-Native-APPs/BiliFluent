@@ -3,7 +3,6 @@
     x:Class="BiliCopilot.UI.Controls.Pinner"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:base="using:Richasy.WinUIKernel.Share.Base"
     xmlns:components="using:BiliCopilot.UI.Controls.Components"
     xmlns:converters="using:BiliCopilot.UI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -37,12 +36,15 @@
                         CornerRadius="21"
                         DecodeWidth="100"
                         Source="{x:Bind Cover}" />
-                    <base:TrimTextBlock
+                    <TextBlock
                         x:Name="TitleBlock"
                         Grid.Column="1"
                         VerticalAlignment="Center"
+                        local:TextTrimmingToolTip.IsEnabled="True"
                         MaxLines="2"
-                        Text="{x:Bind Title}" />
+                        Text="{x:Bind Title}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
                     <ic:SymbolIcon
                         Grid.Column="2"
                         Margin="12,0,0,0"

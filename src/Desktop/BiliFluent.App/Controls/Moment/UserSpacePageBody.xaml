@@ -292,7 +292,7 @@
         </DataTemplate>
 
         <!--
-            标准视频卡片：照搬 VideoCardControl 的 RecommendVideoCardStyle 视觉
+            标准视频卡片：沿用 VideoCardControl 的标准网格卡片视觉
             （base:CardControl、封面 4,4,0,0 圆角、底部 102 信息区、右下时长、两行标题、播放量图标）。
             尺寸由 App.xaml 中的 VideoLayout（与首页/搜索相同）决定。
         -->
