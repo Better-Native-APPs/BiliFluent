@@ -5,15 +5,69 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:components1="using:BiliCopilot.UI.ViewModels.Components"
     xmlns:controls="using:BiliCopilot.UI.Controls"
-    xmlns:converters="using:BiliCopilot.UI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
+    xmlns:ic="using:FluentIcons.WinUI"
+    xmlns:items="using:BiliCopilot.UI.ViewModels.Items"
     xmlns:local="using:BiliCopilot.UI.Controls.Comment"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:Richasy.BiliKernel.Models"
     mc:Ignorable="d">
 
-    <Grid Padding="0,12" RowSpacing="12">
+    <UserControl.Resources>
+        <DataTemplate x:Key="PreviewReplyTemplate" x:DataType="items:CommentItemViewModel">
+            <local:CommentItemControl
+                IsMoreEnabled="False"
+                IsReplyEnabled="True"
+                ShowBottomDivider="False"
+                ShowRootRail="False"
+                SponsorSurface="Reply"
+                ViewModel="{x:Bind}" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="CommentThreadTemplate" x:DataType="components1:CommentDetailViewModel">
+            <local:CommentItemControl
+                IsMoreEnabled="True"
+                IsReplyEnabled="True"
+                ShowBottomDivider="True"
+                ShowMoreCommand="{x:Bind ShowMoreCommand}"
+                ShowRootRail="False"
+                SponsorSurface="Comment"
+                ViewModel="{x:Bind Data, Mode=OneWay}">
+                <local:CommentItemControl.ChildContent>
+                    <StackPanel Visibility="{x:Bind Data.SponsorContent.AreRepliesVisible, Mode=OneWay}">
+                        <ItemsRepeater
+                            ItemTemplate="{StaticResource PreviewReplyTemplate}"
+                            ItemsSource="{x:Bind Data.PreviewReplies, Mode=OneWay}">
+                            <ItemsRepeater.Layout>
+                                <StackLayout Orientation="Vertical" Spacing="0" />
+                            </ItemsRepeater.Layout>
+                        </ItemsRepeater>
+                        <HyperlinkButton
+                            Margin="-4,2,0,0"
+                            Padding="4,3"
+                            HorizontalAlignment="Left"
+                            Command="{x:Bind ShowMoreCommand}"
+                            Visibility="{x:Bind Data.ViewAllRepliesText, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind Data.ViewAllRepliesText, Mode=OneWay}" />
+                                <ic:SymbolIcon
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Symbol="ChevronRight" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </StackPanel>
+                </local:CommentItemControl.ChildContent>
+            </local:CommentItemControl>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Padding="0,10,0,12" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition />
@@ -25,7 +79,6 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock
-                Margin="12,0,0,0"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 FontSize="14"
@@ -34,7 +87,7 @@
             <ComboBox
                 x:Name="SortTypeComboBox"
                 Grid.Column="1"
-                MinWidth="100"
+                MinWidth="96"
                 VerticalAlignment="Center"
                 IsEnabled="{x:Bind ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
                 ItemsSource="{x:Bind ViewModel.Sorts, Mode=OneWay}"
@@ -47,32 +100,43 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
         </Grid>
-        <HyperlinkButton
-            Margin="16,0"
+        <Button
+            Margin="12,0"
+            Padding="8,5"
             HorizontalAlignment="Left"
             Command="{x:Bind ViewModel.BackToMainCommand, Mode=OneWay}"
-            Content="{ext:Locale Name=BackToPrevious}"
-            Visibility="{x:Bind ViewModel.SelectedItem, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
+            Style="{StaticResource SubtleButtonStyle}"
+            Visibility="{x:Bind ViewModel.SelectedItem, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:SymbolIcon
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Symbol="ChevronLeft" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Text="{ext:Locale Name=BackToPrevious}" />
+            </StackPanel>
+        </Button>
         <Grid Grid.Row="1" Visibility="{x:Bind ViewModel.SelectedItem, Mode=OneWay, Converter={StaticResource ObjectToVisibilityReverseConverter}}">
-            <controls:IncrementVerticalScrollControl x:Name="View" LoadMoreCommand="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}">
+            <controls:IncrementVerticalScrollControl
+                x:Name="View"
+                LoadMoreCommand="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
+                ScrollPadding="16,0,16,0">
                 <controls:IncrementVerticalScrollControl.Element>
-                    <StackPanel Margin="0,0,0,12">
-                        <local:CommentItemControl
-                            Margin="0,0,0,4"
-                            ShowMoreCommand="{x:Bind ViewModel.TopItem.ShowMoreCommand, Mode=OneWay}"
-                            SponsorSurface="Comment"
-                            ViewModel="{x:Bind ViewModel.TopItem.Data, Mode=OneWay}"
+                    <StackPanel Margin="0,0,0,12" Spacing="0">
+                        <ContentControl
+                            Content="{x:Bind ViewModel.TopItem, Mode=OneWay}"
+                            ContentTemplate="{StaticResource CommentThreadTemplate}"
+                            Style="{StaticResource AppContentControlStyle}"
                             Visibility="{x:Bind ViewModel.TopItem, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
-                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.Comments, Mode=OneWay}">
-                            <ItemsRepeater.ItemTemplate>
-                                <DataTemplate x:DataType="components1:CommentDetailViewModel">
-                                    <local:CommentItemControl
-                                        Margin="0,2"
-                                        ShowMoreCommand="{x:Bind ShowMoreCommand}"
-                                        SponsorSurface="Comment"
-                                        ViewModel="{x:Bind Data}" />
-                                </DataTemplate>
-                            </ItemsRepeater.ItemTemplate>
+                        <ItemsRepeater
+                            ItemTemplate="{StaticResource CommentThreadTemplate}"
+                            ItemsSource="{x:Bind ViewModel.Comments, Mode=OneWay}">
+                            <ItemsRepeater.Layout>
+                                <StackLayout Orientation="Vertical" Spacing="0" />
+                            </ItemsRepeater.Layout>
                         </ItemsRepeater>
                     </StackPanel>
                 </controls:IncrementVerticalScrollControl.Element>
