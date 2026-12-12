@@ -69,3 +69,7 @@ scripts/local-release/Trust-Certificate.ps1 text eol=lf
 
 *.cmd text eol=crlf
 *.bat text eol=crlf
+
+# Vendored GPU shaders
+src/Desktop/BiliFluent.App/Assets/**/*.glsl linguist-vendored
+src/Desktop/BiliFluent.App/Assets/**/*.hook linguist-vendored
