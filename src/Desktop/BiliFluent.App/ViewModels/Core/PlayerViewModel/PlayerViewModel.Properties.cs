@@ -217,9 +217,6 @@ public sealed partial class PlayerViewModel
     [ObservableProperty]
     public partial bool IsDanmakuOptionsVisible { get; set; }
 
-    [ObservableProperty]
-    public partial bool HasNvidiaGpu { get; set; }
-
     public bool IsTouching { get; set; }
 
     public bool IsPopupVisible { get; set; }

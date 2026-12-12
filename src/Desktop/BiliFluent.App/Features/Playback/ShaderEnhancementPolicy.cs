@@ -30,7 +30,9 @@ internal readonly record struct ShaderSelection(
     ArtCNNMode ArtCNN = ArtCNNMode.None,
     Nnedi3Mode Nnedi3 = Nnedi3Mode.None,
     RavuMode Ravu = RavuMode.None,
-    bool AdaptiveSharpen = false);
+    bool AdaptiveSharpen = false,
+    CuNNyMode CuNNy = CuNNyMode.None,
+    string? CustomShaderFile = null);
 
 internal readonly record struct ShaderPolicyInput(
     ShaderEnhancementMode Mode,
@@ -41,20 +43,20 @@ internal readonly record struct ShaderPolicyInput(
     bool IsAnimePartition,
     int VideoHeight,
     bool IsLowPowerGpu,
-    bool HasNvidiaGpu,
+    HardwareVsrVendor VsrVendor,
     ShaderSelection CustomSelection,
-    VsrScale NvidiaVsr)
+    VsrScale HardwareVsr)
 {
     internal bool IsAnime => IsPgc || IsAnimePartition;
 }
 
-internal readonly record struct ShaderPolicyResult(ShaderSelection Shaders, VsrScale NvidiaVsr, string Reason);
+internal readonly record struct ShaderPolicyResult(ShaderSelection Shaders, VsrScale HardwareVsr, string Reason);
 
 internal static class ShaderEnhancementPolicy
 {
     internal static ShaderPolicyResult Resolve(ShaderPolicyInput input)
     {
-        var vsr = input.HasNvidiaGpu ? input.NvidiaVsr : VsrScale.None;
+        var vsr = HardwareVsrPolicy.GetScalingMode(input.VsrVendor) is not null ? input.HardwareVsr : VsrScale.None;
 
         if (input.Mode == ShaderEnhancementMode.Off)
             return new(default, vsr, "off");
@@ -82,6 +84,6 @@ internal static class ShaderEnhancementPolicy
 
         return input.IsAnime
             ? new(new(Anime4K: Anime4KMode.LowA), vsr, "auto-anime")
-            : new(new(ArtCNN: ArtCNNMode.C4F16), vsr, "auto-general");
+            : new(new(Ravu: RavuMode.LiteArR2), vsr, "auto-general");
     }
 }

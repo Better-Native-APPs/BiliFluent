@@ -46,8 +46,33 @@
                 <community:SettingsCard x:Name="RavuCard" Description="{ext:Locale Name=ShaderRavuDescription}" Header="RAVU" Visibility="Collapsed">
                     <ComboBox x:Name="RavuBox" MinWidth="120" AutomationProperties.Name="RAVU" />
                 </community:SettingsCard>
+                <community:SettingsCard x:Name="CuNNyCard" Description="{ext:Locale Name=ShaderCuNNyDescription}" Header="CuNNy" Visibility="Collapsed">
+                    <ComboBox x:Name="CuNNyBox" MinWidth="120" AutomationProperties.Name="CuNNy" />
+                </community:SettingsCard>
                 <community:SettingsCard x:Name="AdaptiveSharpenCard" Description="{ext:Locale Name=ShaderAdaptiveSharpenDescription}" Header="Adaptive Sharpen" Visibility="Collapsed">
                     <ToggleSwitch x:Name="AdaptiveSharpenSwitch" AutomationProperties.Name="Adaptive Sharpen" Toggled="OnAdaptiveSharpenToggled" />
+                </community:SettingsCard>
+                <community:SettingsExpander
+                    x:Name="ShaderPacksExpander"
+                    Description="{ext:Locale Name=ShaderPacksDescription}"
+                    Header="{ext:Locale Name=ShaderPacksHeader}"
+                    Visibility="Collapsed" />
+                <community:SettingsCard
+                    x:Name="CustomShaderCard"
+                    Description="{ext:Locale Name=ShaderCustomFolderDescription}"
+                    Header="{ext:Locale Name=ShaderCustomFolder}"
+                    Visibility="Collapsed">
+                    <StackPanel Spacing="8">
+                        <ComboBox
+                            x:Name="CustomShaderBox"
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="{ext:Locale Name=ShaderCustomFolder}"
+                            SelectionChanged="OnCustomShaderChanged" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Click="OnOpenCustomFolderClick" Content="{ext:Locale Name=ShaderOpenFolder}" />
+                            <Button Click="OnRefreshCustomShadersClick" Content="{ext:Locale Name=ShaderRefreshList}" />
+                        </StackPanel>
+                    </StackPanel>
                 </community:SettingsCard>
                 <community:SettingsCard
                     Description="{ext:Locale Name=ShaderResetDescription}"
@@ -57,14 +82,12 @@
             </community:SettingsExpander.Items>
         </community:SettingsExpander>
         <community:SettingsCard
-            x:Name="NvidiaVsrCard"
-            Description="{ext:Locale Name=ShaderNvidiaVsrDescription}"
-            Header="{ext:Locale Name=NvidiaVsr}"
+            x:Name="HardwareVsrCard"
             Visibility="Collapsed">
             <community:SettingsCard.HeaderIcon>
-                <ImageIcon Source="ms-appx:///Assets/nvidia-logo.png" />
+                <ic:SymbolIcon Symbol="Sparkle" />
             </community:SettingsCard.HeaderIcon>
-            <ComboBox x:Name="NvidiaVsrBox" MinWidth="120" AutomationProperties.Name="{ext:Locale Name=NvidiaVsr}" />
+            <ComboBox x:Name="HardwareVsrBox" MinWidth="120" />
         </community:SettingsCard>
     </StackPanel>
 </local:SettingsPageControlBase>

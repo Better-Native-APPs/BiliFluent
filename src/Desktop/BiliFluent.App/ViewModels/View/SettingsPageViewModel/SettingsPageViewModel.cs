@@ -49,8 +49,6 @@ public sealed partial class SettingsPageViewModel(
     private Task? _cacheSizeLoad;
     private int _cacheClearOperations;
 
-    internal bool HasNvidiaGpu => AppToolkit.GetGpuNames().Any(PlaybackRenderingPreferences.IsNvidiaAdapter);
-
     internal PlaybackRenderingPreferences ReadPlaybackRendering() => PlaybackRenderingPreferences.Read(appSettings);
 
     internal PlaybackRenderingPreferences SelectShaderMode(ShaderEnhancementMode mode)
@@ -59,18 +57,19 @@ public sealed partial class SettingsPageViewModel(
     internal void WriteShaderPreferences(PlaybackRenderingPreferences preferences)
         => preferences.WriteShaders(appSettings);
 
-    internal void WriteNvidiaVsr(VsrScale scale)
-        => PlaybackRenderingPreferences.WriteNvidiaVsr(appSettings, scale);
+    internal void WriteHardwareVsr(VsrScale scale)
+        => PlaybackRenderingPreferences.WriteHardwareVsr(appSettings, scale);
 
-    internal async Task<bool> IsLowPowerForShaderAutoAsync()
+    internal async Task<(bool LowPower, HardwareVsrVendor Vendor)> GetRenderingCapabilitiesAsync()
     {
         var hasCustomConfig = PreferDecode == PreferDecodeType.Custom;
         var profile = MpvBuiltInProfile;
         var preferredAdapter = MpvGpuAdapterPolicy.SelectPreferredAdapterName(
             PreferDecode, hasCustomConfig, D3D11AdapterName, VulkanDeviceName);
         var selection = await DxgiRenderAdapterQuery.TryQueryAdapterAsync(preferredAdapter);
-        return MpvRenderProfilePolicy.IsLowPowerForShaders(
-            MpvRenderProfilePolicy.Decide(profile, selection.Adapter, hasCustomConfig), selection.Adapter);
+        var adapter = selection.Adapter;
+        return (MpvRenderProfilePolicy.IsLowPowerForShaders(MpvRenderProfilePolicy.Decide(profile, adapter, hasCustomConfig), adapter),
+            adapter.IsSoftware ? HardwareVsrVendor.Unknown : HardwareVsrPolicy.ResolveVendor(adapter.VendorId));
     }
 
     [RelayCommand]

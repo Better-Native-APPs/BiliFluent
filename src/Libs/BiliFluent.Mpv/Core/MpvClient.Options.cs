@@ -402,11 +402,16 @@ public sealed partial class MpvClient
     /// <returns></returns>
     public async Task SetShadersAsync(string[] shaders)
     {
-        var errorCode = MpvError.Success;
-        var shadersStr = string.Join(';', shaders);
-        await Task.Run(() => errorCode = _handle.SetPropertyString("options/glsl-shaders", shadersStr));
+        // A user-supplied file name may contain the Windows path-list separator.
+        var errorCode = await Task.Run(() => _handle.SetPropertyNode("options/glsl-shaders", shaders));
         ThrowIfFailed(errorCode, "Mpv | set shaders failed");
     }
+
+    /// <summary>Gets the configured shader paths in their current order.</summary>
+    public Task<string[]> GetShadersAsync() => Task.Run(() =>
+        _handle.GetPropertyNode("options/glsl-shaders", out var value) == MpvError.Success && value is List<object?> entries
+            ? entries.OfType<string>().ToArray()
+            : []);
 
     /// <summary>
     /// 设置 NVIDIA VSR (Video Super Resolution) 开关.
@@ -416,19 +421,23 @@ public sealed partial class MpvClient
     /// <param name="enabled">是否启用 NVIDIA VSR.</param>
     /// <param name="scale">缩放倍数，默认为 2.</param>
     /// <returns><see cref="Task"/>.</returns>
-    public async Task SetNvidiaVsrAsync(bool enabled, double scale = 2)
+    public Task SetNvidiaVsrAsync(bool enabled, double scale = 2)
+        => SetHardwareVsrAsync(enabled ? "nvidia" : null, scale);
+
+    /// <summary>Applies the vendor's D3D11 video scaler, or removes it when <paramref name="scalingMode"/> is null.</summary>
+    public async Task SetHardwareVsrAsync(string? scalingMode, double scale = 2)
     {
-        var errorCode = MpvError.Success;
+        if (scalingMode is not (null or "nvidia" or "intel"))
+            throw new ArgumentOutOfRangeException(nameof(scalingMode));
 
-        // 先移除已存在的 NVIDIA VSR 滤镜，避免重复添加
-        await Task.Run(() => _handle.CommandString("vf remove @NVvsr"));
-
-        if (enabled)
+        await Task.Run(() =>
         {
-            var filterStr = FormattableString.Invariant($"@NVvsr:d3d11vpp=format=nv12:scale={scale}:scaling-mode=nvidia");
-            await Task.Run(() => errorCode = _handle.CommandString($"vf append {filterStr}"));
-            ThrowIfFailed(errorCode, "Mpv | enable NVIDIA VSR failed");
-        }
+            _handle.CommandString("vf remove @NVvsr");
+            if (scalingMode is null) return;
+
+            var filter = FormattableString.Invariant($"@NVvsr:d3d11vpp=format=nv12:scale={scale}:scaling-mode={scalingMode}");
+            ThrowIfFailed(_handle.CommandString($"vf append {filter}"), "Mpv | enable hardware VSR failed");
+        });
     }
 
 }

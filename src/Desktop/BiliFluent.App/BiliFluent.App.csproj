@@ -34,8 +34,6 @@
     <Content Remove="Assets\libmpv\arm64\libmpv-2.dll" />
     <Content Remove="Assets\libmpv\x64\libmpv-2.dll" />
 	<Content Remove="Assets\Anime4K\*" />
-	<Content Remove="Assets\ArtCNN\*" />
-	<Content Remove="Assets\nnedi3\*" />
 	<Content Remove="Assets\igv\*" />
 	<Content Remove="Assets\Ravu\*" />
   </ItemGroup>
@@ -390,12 +388,6 @@
   </ItemGroup>
   <ItemGroup>
   	<None Update="Assets\Anime4K\*">
-  		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  	</None>
-  	<None Update="Assets\ArtCNN\*">
-  		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  	</None>
-  	<None Update="Assets\nnedi3\*">
   		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
   	</None>
   	<None Update="Assets\igv\*">

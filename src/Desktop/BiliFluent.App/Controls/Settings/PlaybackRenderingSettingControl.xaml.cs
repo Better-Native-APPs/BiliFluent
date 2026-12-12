@@ -34,21 +34,26 @@ public sealed partial class PlaybackRenderingSettingControl : SettingsPageContro
                 Text(StringNames.Anime4KAHigh), Text(StringNames.Anime4KBHigh), Text(StringNames.Anime4KCHigh),
                 Text(StringNames.Anime4KAAHigh), Text(StringNames.Anime4KBBHigh), Text(StringNames.Anime4KCAHigh)]);
         Configure<ArtCNNMode>(ArtCNNBox, mode => SaveCustom(_preferences.CustomSelection with { ArtCNN = mode }),
-            [unset, "C4F16", "C4F16 DN", "C4F16 DS", "C4F32", "C4F32 DN", "C4F32 DS", "Ani4K C4F32 i2", "AniSD C4F32 i4"]);
+            [unset, "C4F16", "C4F16 DN", "C4F16 DS", "C4F32", "C4F32 DN", "C4F32 DS"]);
         Configure<Nnedi3Mode>(Nnedi3Box, mode => SaveCustom(_preferences.CustomSelection with { Nnedi3 = mode }),
             [unset, "NNS 32", "NNS 64", "NNS 128", "NNS 256"]);
         Configure<RavuMode>(RavuBox, mode => SaveCustom(_preferences.CustomSelection with { Ravu = mode }),
             [unset, "Lite AR R2", "Lite AR R3", "Lite AR R4", "Lite R2", "Lite R3", "Lite R4"]);
-        Configure<VsrScale>(NvidiaVsrBox, OnNvidiaVsrChanged,
+        Configure<CuNNyMode>(CuNNyBox, mode => SaveCustom(_preferences.CustomSelection with { CuNNy = mode }),
+            [unset, "VeryFast SOFT", "Fast SOFT", "4×12 SOFT", "4×12 DS"]);
+        Configure<VsrScale>(HardwareVsrBox, OnHardwareVsrChanged,
             [unset, "1.5×", "2.0×", "3.0×", "4.0×"]);
+        InitializeShaderPacks();
     }
 
     protected override void OnControlLoaded()
     {
         _preferences = ViewModel.ReadPlaybackRendering();
         ShowPreferences();
-        NvidiaVsrCard.Visibility = ViewModel.HasNvidiaGpu ? Visibility.Visible : Visibility.Collapsed;
         ViewModel.PropertyChanged += OnSettingsPropertyChanged;
+        ViewModel.ShaderPackActivityChanged += OnShaderPackActivityChanged;
+        RefreshShaderPackCards();
+        RefreshCustomShaders();
         _ = RefreshModeDescriptionAsync();
     }
 
@@ -57,6 +62,7 @@ public sealed partial class PlaybackRenderingSettingControl : SettingsPageContro
         _loaded = false;
         ++_statusVersion;
         ViewModel.PropertyChanged -= OnSettingsPropertyChanged;
+        ViewModel.ShaderPackActivityChanged -= OnShaderPackActivityChanged;
     }
 
     private void ShowPreferences()
@@ -70,14 +76,16 @@ public sealed partial class PlaybackRenderingSettingControl : SettingsPageContro
         ArtCNNBox.SelectedIndex = (int)custom.ArtCNN;
         Nnedi3Box.SelectedIndex = (int)custom.Nnedi3;
         RavuBox.SelectedIndex = (int)custom.Ravu;
+        CuNNyBox.SelectedIndex = (int)custom.CuNNy;
         AdaptiveSharpenSwitch.IsOn = custom.AdaptiveSharpen;
-        NvidiaVsrBox.SelectedIndex = (int)_preferences.NvidiaVsr;
+        HardwareVsrBox.SelectedIndex = (int)_preferences.HardwareVsr;
 
         ShaderScopeCard.Visibility = ShaderHeightCard.Visibility =
             _preferences.Mode != ShaderEnhancementMode.Off ? Visibility.Visible : Visibility.Collapsed;
         var customVisibility = _preferences.Mode == ShaderEnhancementMode.Custom ? Visibility.Visible : Visibility.Collapsed;
         Anime4KCard.Visibility = ArtCNNCard.Visibility = Nnedi3Card.Visibility = RavuCard.Visibility =
-            AdaptiveSharpenCard.Visibility = customVisibility;
+            CuNNyCard.Visibility = AdaptiveSharpenCard.Visibility = ShaderPacksExpander.Visibility =
+                CustomShaderCard.Visibility = customVisibility;
         _loaded = true;
     }
 
@@ -85,6 +93,8 @@ public sealed partial class PlaybackRenderingSettingControl : SettingsPageContro
     {
         _preferences = ViewModel.SelectShaderMode(mode);
         ShowPreferences();
+        if (mode == ShaderEnhancementMode.Custom)
+            RefreshCustomShaders();
         _ = RefreshModeDescriptionAsync();
     }
 
@@ -111,34 +121,51 @@ public sealed partial class PlaybackRenderingSettingControl : SettingsPageContro
             _ => StringNames.ShaderOffDescription,
         };
         SetDescription(description);
-        if (_preferences.Mode != ShaderEnhancementMode.Auto) return;
-
-        var isLowPower = await ViewModel.IsLowPowerForShaderAutoAsync();
+        var (isLowPower, vendor) = await ViewModel.GetRenderingCapabilitiesAsync();
         if (_loaded && version == _statusVersion)
         {
-            SetDescription(isLowPower ? StringNames.ShaderAutoLowPowerGpu : _preferences.Scope switch
-            {
-                ShaderContentScope.AnimeAndPgcOnly => StringNames.ShaderAutoAnime,
-                ShaderContentScope.RegularVideosOnly => StringNames.ShaderAutoRegular,
-                _ => StringNames.ShaderAutoAll,
-            });
+            ShowHardwareVsr(vendor);
+            if (_preferences.Mode == ShaderEnhancementMode.Auto)
+                SetDescription(isLowPower ? StringNames.ShaderAutoLowPowerGpu : _preferences.Scope switch
+                {
+                    ShaderContentScope.AnimeAndPgcOnly => StringNames.ShaderAutoAnime,
+                    ShaderContentScope.RegularVideosOnly => StringNames.ShaderAutoRegular,
+                    _ => StringNames.ShaderAutoAll,
+                });
         }
 
         void SetDescription(StringNames name)
             => ShaderModeCard.Description = $"{Text(name)} {Text(StringNames.PlaybackRenderingAppliesNext)}";
     }
 
+    private void ShowHardwareVsr(HardwareVsrVendor vendor)
+    {
+        HardwareVsrCard.Visibility = vendor == HardwareVsrVendor.Unknown ? Visibility.Collapsed : Visibility.Visible;
+        if (vendor == HardwareVsrVendor.Unknown) return;
+        var (header, description) = vendor switch
+        {
+            HardwareVsrVendor.Nvidia => (StringNames.NvidiaVsr, StringNames.ShaderNvidiaVsrDescription),
+            HardwareVsrVendor.Intel => (StringNames.ShaderIntelVsr, StringNames.ShaderIntelVsrDescription),
+            _ => (StringNames.ShaderAmdVsr, StringNames.ShaderAmdVsrDescription),
+        };
+        HardwareVsrCard.Header = Text(header);
+        HardwareVsrCard.Description = Text(description);
+        HardwareVsrBox.Visibility = HardwareVsrPolicy.GetScalingMode(vendor) is not null ? Visibility.Visible : Visibility.Collapsed;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HardwareVsrBox, Text(header));
+    }
+
     private void OnResetShadersClick(object sender, RoutedEventArgs e)
     {
-        SaveShaders(PlaybackRenderingPreferences.Defaults with { NvidiaVsr = _preferences.NvidiaVsr });
+        SaveShaders(PlaybackRenderingPreferences.Defaults with { HardwareVsr = _preferences.HardwareVsr });
         ShowPreferences();
+        RefreshCustomShaders();
         _ = RefreshModeDescriptionAsync();
     }
 
-    private void OnNvidiaVsrChanged(VsrScale scale)
+    private void OnHardwareVsrChanged(VsrScale scale)
     {
-        ViewModel.WriteNvidiaVsr(scale);
-        _preferences = _preferences with { NvidiaVsr = scale };
+        ViewModel.WriteHardwareVsr(scale);
+        _preferences = _preferences with { HardwareVsr = scale };
     }
 
     private void OnAdaptiveSharpenToggled(object sender, RoutedEventArgs e)
@@ -159,7 +186,8 @@ public sealed partial class PlaybackRenderingSettingControl : SettingsPageContro
     private void Configure<T>(ComboBox box, Action<T> changed, string[] labels, T[]? orderedModes = null) where T : struct, Enum
     {
         var modes = orderedModes ?? Enum.GetValues<T>();
-        box.ItemsSource = labels;
+        foreach (var label in labels)
+            box.Items.Add(new ComboBoxItem { Content = label });
         box.SelectionChanged += (_, _) =>
         {
             var index = box.SelectedIndex;

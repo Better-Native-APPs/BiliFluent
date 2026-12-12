@@ -2,7 +2,6 @@
 
 using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Models.Constants;
-using BiliCopilot.UI.Toolkits;
 using Microsoft.Extensions.Logging;
 using Richasy.MpvKernel;
 using Richasy.MpvKernel.Core;
@@ -17,10 +16,13 @@ public sealed partial class PlayerViewModel
     private MpvClient? _shaderHeightClient;
     private bool _observesShaderHeight;
     private bool _isLowPowerShaderGpu;
+    private HardwareVsrVendor _hardwareVsrVendor;
+    private string? _hardwareVsrAdapterName;
     private ShaderPolicyInput _shaderInput;
     private ShaderPolicyInput? _lastShaderDecision;
     private ShaderSelection _appliedShaders;
-    private string? _shaderBaseline;
+    private string[] _appliedShaderPaths = [];
+    private string[]? _shaderBaseline;
     private string?[]? _vsrBaseline;
     private VsrScale _appliedVsr;
 
@@ -33,6 +35,7 @@ public sealed partial class PlayerViewModel
             _renderingClient = client;
             _observesShaderHeight = false;
             _appliedShaders = default;
+            _appliedShaderPaths = [];
             _shaderBaseline = null;
             _vsrBaseline = null;
             _appliedVsr = VsrScale.None;
@@ -42,12 +45,12 @@ public sealed partial class PlayerViewModel
         // MediaSnapshot identifies PGC but doesn't carry a reliable partition for regular uploads.
         _shaderInput = new(settings.Mode, settings.Scope, settings.MaxSourceHeight, IsLiveMedia,
             _snapshot?.Type == BiliMediaType.Pgc, IsAnimePartition: false, VideoHeight: 0,
-            _isLowPowerShaderGpu, HasNvidiaGpu, settings.CustomSelection, settings.NvidiaVsr);
+            _isLowPowerShaderGpu, _hardwareVsrVendor, settings.CustomSelection, settings.HardwareVsr);
         _lastShaderDecision = null;
         var policy = ShaderEnhancementPolicy.Resolve(_shaderInput);
         await ApplyShaderDecisionAsync(client, _shaderInput, policy);
         CheckMediaAdmission();
-        await ApplyNvidiaVsrAsync(client, policy.NvidiaVsr);
+        await ApplyHardwareVsrAsync(client, policy.HardwareVsr);
 
         if (settings.Mode == ShaderEnhancementMode.Off || (settings.Mode == ShaderEnhancementMode.Auto && IsLiveMedia))
             return;
@@ -114,21 +117,24 @@ public sealed partial class PlayerViewModel
         var reason = policy.Reason;
         try
         {
-            if (policy.Shaders != _appliedShaders && policy.Shaders != default)
+            var shaders = policy.Shaders == default ? [] : ShaderPackService.Shared.ResolveSelection(policy.Shaders);
+            if (shaders.Length > 0 && !shaders.SequenceEqual(_appliedShaderPaths))
             {
-                _shaderBaseline ??= await Task.Run(() => client.GetPropertyString("options/glsl-shaders") ?? string.Empty);
-                await client.SetShadersAsync(GetCombinedShaders(policy.Shaders));
+                _shaderBaseline ??= await client.GetShadersAsync();
+                await client.SetShadersAsync(shaders);
                 _appliedShaders = policy.Shaders;
+                _appliedShaderPaths = shaders;
             }
-            else if (policy.Shaders == default && _shaderBaseline is { } baseline)
+            else if (shaders.Length == 0 && _shaderBaseline is { } baseline)
             {
-                var result = await Task.Run(() => client.SetPropertyString("options/glsl-shaders", baseline));
-                if (result != MpvError.Success)
-                    throw new InvalidOperationException($"mpv rejected restoring glsl-shaders ({result}).");
+                await client.SetShadersAsync(baseline);
                 _shaderBaseline = null;
                 _appliedShaders = default;
+                _appliedShaderPaths = [];
             }
 
+            if (policy.Shaders != default && shaders.Length == 0)
+                reason = "shader-files-unavailable";
             _lastShaderDecision = input;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -149,16 +155,18 @@ public sealed partial class PlayerViewModel
     private static string SummarizeShaders(ShaderSelection shaders)
     {
         if (shaders == default) return "none";
-        var names = new List<string>(5);
+        var names = new List<string>(7);
         if (shaders.Anime4K != Anime4KMode.None) names.Add($"Anime4K {shaders.Anime4K}");
         if (shaders.ArtCNN != ArtCNNMode.None) names.Add($"ArtCNN {shaders.ArtCNN}");
         if (shaders.Nnedi3 != Nnedi3Mode.None) names.Add($"NNEDI3 {shaders.Nnedi3}");
         if (shaders.Ravu != RavuMode.None) names.Add($"RAVU {shaders.Ravu}");
+        if (shaders.CuNNy != CuNNyMode.None) names.Add($"CuNNy {shaders.CuNNy}");
         if (shaders.AdaptiveSharpen) names.Add("Adaptive Sharpen");
+        if (shaders.CustomShaderFile is not null) names.Add("Custom shader");
         return string.Join(", ", names);
     }
 
-    private async Task ApplyNvidiaVsrAsync(MpvClient client, VsrScale scale)
+    private async Task ApplyHardwareVsrAsync(MpvClient client, VsrScale scale)
     {
         if (scale == _appliedVsr && (scale != VsrScale.None || _vsrBaseline is null)) return;
 
@@ -179,11 +187,10 @@ public sealed partial class PlayerViewModel
 
             if (_appliedVsr == VsrScale.None)
             {
-                if (!PlaybackRenderingPreferences.IsNvidiaAdapter(_vsrBaseline[^1]))
-                {
-                    var adapter = AppToolkit.GetGpuNames().First(PlaybackRenderingPreferences.IsNvidiaAdapter);
-                    await AwaitInitializationStepAsync(() => client.SetD3D11AdapterAsync(adapter));
-                }
+                var currentAdapter = _vsrBaseline[^1] ?? string.Empty;
+                var selectedAdapter = _hardwareVsrAdapterName ?? string.Empty;
+                if (!string.Equals(currentAdapter, selectedAdapter, StringComparison.OrdinalIgnoreCase))
+                    await AwaitInitializationStepAsync(() => SetRenderingOptionAsync(client, "d3d11-adapter", selectedAdapter));
 
                 await AwaitInitializationStepAsync(() => client.SetGpuApiAsync(GpuApiType.D3D11));
                 await AwaitInitializationStepAsync(() => client.SetGpuContextAsync(GpuContextType.D3D11));
@@ -197,19 +204,19 @@ public sealed partial class PlayerViewModel
                 VsrScale.x4_0 => 4.0,
                 _ => 2.0,
             };
-            await AwaitInitializationStepAsync(() => client.SetNvidiaVsrAsync(true, factor));
+            await AwaitInitializationStepAsync(() => client.SetHardwareVsrAsync(HardwareVsrPolicy.GetScalingMode(_hardwareVsrVendor), factor));
             _appliedVsr = scale;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(ex, "Could not apply the configured NVIDIA video super resolution.");
+            logger.LogWarning(ex, "Could not apply {Vendor} video super resolution.", _hardwareVsrVendor);
             CheckMediaAdmission();
             if (_vsrBaseline is not null && scale != VsrScale.None)
             {
                 try { await RestoreVsrOptionsAsync(client); }
                 catch (Exception restoreError) when (restoreError is not OperationCanceledException)
                 {
-                    logger.LogWarning(restoreError, "Could not restore the mpv configuration after NVIDIA VSR failed.");
+                    logger.LogWarning(restoreError, "Could not restore the mpv configuration after hardware VSR failed.");
                 }
             }
         }
@@ -218,7 +225,7 @@ public sealed partial class PlayerViewModel
     private async Task RestoreVsrOptionsAsync(MpvClient client)
     {
         if (_vsrBaseline is not { } baseline) return;
-        await AwaitInitializationStepAsync(() => client.SetNvidiaVsrAsync(false));
+        await AwaitInitializationStepAsync(() => client.SetHardwareVsrAsync(null));
         _appliedVsr = VsrScale.None;
         for (var i = 0; i < VsrOptions.Length; i++)
         {
