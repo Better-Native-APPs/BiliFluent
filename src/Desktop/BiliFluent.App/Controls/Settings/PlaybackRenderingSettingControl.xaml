@@ -10,32 +10,55 @@
 
     <StackPanel Spacing="4">
         <community:SettingsExpander
-            Description="{ext:Locale Name=PlaybackRenderingAppliesNext}"
-            Header="{ext:Locale Name=Shaders}">
+            Description="{ext:Locale Name=ShaderEnhancementDescription}"
+            Header="{ext:Locale Name=ShaderEnhancement}"
+            IsExpanded="True">
             <community:SettingsExpander.HeaderIcon>
                 <ic:SymbolIcon Symbol="VideoClipWand" />
             </community:SettingsExpander.HeaderIcon>
             <community:SettingsExpander.Items>
-                <community:SettingsCard Header="Anime4K">
+                <community:SettingsCard x:Name="ShaderModeCard" Header="{ext:Locale Name=ShaderEnhancementMode}">
+                    <ComboBox x:Name="ShaderModeBox" MinWidth="120" AutomationProperties.Name="{ext:Locale Name=ShaderEnhancementMode}" />
+                </community:SettingsCard>
+                <community:SettingsCard
+                    x:Name="ShaderScopeCard"
+                    Description="{ext:Locale Name=ShaderContentScopeDescription}"
+                    Header="{ext:Locale Name=ShaderContentScope}"
+                    Visibility="Collapsed">
+                    <ComboBox x:Name="ShaderScopeBox" MinWidth="120" AutomationProperties.Name="{ext:Locale Name=ShaderContentScope}" />
+                </community:SettingsCard>
+                <community:SettingsCard
+                    x:Name="ShaderHeightCard"
+                    Description="{ext:Locale Name=ShaderMaxSourceHeightDescription}"
+                    Header="{ext:Locale Name=ShaderMaxSourceHeight}"
+                    Visibility="Collapsed">
+                    <ComboBox x:Name="ShaderHeightBox" MinWidth="120" AutomationProperties.Name="{ext:Locale Name=ShaderMaxSourceHeight}" />
+                </community:SettingsCard>
+                <community:SettingsCard x:Name="Anime4KCard" Description="{ext:Locale Name=ShaderAnime4KDescription}" Header="Anime4K" Visibility="Collapsed">
                     <ComboBox x:Name="Anime4KBox" MinWidth="120" AutomationProperties.Name="Anime4K" />
                 </community:SettingsCard>
-                <community:SettingsCard Header="ArtCNN">
+                <community:SettingsCard x:Name="ArtCNNCard" Description="{ext:Locale Name=ShaderArtCNNDescription}" Header="ArtCNN" Visibility="Collapsed">
                     <ComboBox x:Name="ArtCNNBox" MinWidth="120" AutomationProperties.Name="ArtCNN" />
                 </community:SettingsCard>
-                <community:SettingsCard Header="nnedi3">
-                    <ComboBox x:Name="Nnedi3Box" MinWidth="120" AutomationProperties.Name="nnedi3" />
+                <community:SettingsCard x:Name="Nnedi3Card" Description="{ext:Locale Name=ShaderNnedi3Description}" Header="NNEDI3" Visibility="Collapsed">
+                    <ComboBox x:Name="Nnedi3Box" MinWidth="120" AutomationProperties.Name="NNEDI3" />
                 </community:SettingsCard>
-                <community:SettingsCard Header="ravu">
-                    <ComboBox x:Name="RavuBox" MinWidth="120" AutomationProperties.Name="ravu" />
+                <community:SettingsCard x:Name="RavuCard" Description="{ext:Locale Name=ShaderRavuDescription}" Header="RAVU" Visibility="Collapsed">
+                    <ComboBox x:Name="RavuBox" MinWidth="120" AutomationProperties.Name="RAVU" />
                 </community:SettingsCard>
-                <community:SettingsCard Header="{ext:Locale Name=ClearShaders}">
-                    <Button Click="OnClearShadersClick" Content="{ext:Locale Name=ClearShaders}" />
+                <community:SettingsCard x:Name="AdaptiveSharpenCard" Description="{ext:Locale Name=ShaderAdaptiveSharpenDescription}" Header="Adaptive Sharpen" Visibility="Collapsed">
+                    <ToggleSwitch x:Name="AdaptiveSharpenSwitch" AutomationProperties.Name="Adaptive Sharpen" Toggled="OnAdaptiveSharpenToggled" />
+                </community:SettingsCard>
+                <community:SettingsCard
+                    Description="{ext:Locale Name=ShaderResetDescription}"
+                    Header="{ext:Locale Name=ShaderReset}">
+                    <Button Click="OnResetShadersClick" Content="{ext:Locale Name=ShaderReset}" />
                 </community:SettingsCard>
             </community:SettingsExpander.Items>
         </community:SettingsExpander>
         <community:SettingsCard
             x:Name="NvidiaVsrCard"
-            Description="{ext:Locale Name=PlaybackRenderingAppliesNext}"
+            Description="{ext:Locale Name=ShaderNvidiaVsrDescription}"
             Header="{ext:Locale Name=NvidiaVsr}"
             Visibility="Collapsed">
             <community:SettingsCard.HeaderIcon>

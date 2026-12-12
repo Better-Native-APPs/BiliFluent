@@ -531,6 +531,7 @@ public sealed partial class PlayerViewModel
                     client.ErrorOccurred -= OnClientErrorOccurred;
                     client.CacheStateChanged -= OnClientCacheStateChanged;
                     client.ReachFileLoaded -= OnChapterFileLoaded;
+                    DetachShaderHeightWatcher();
                 }
                 return Task.CompletedTask;
             }),

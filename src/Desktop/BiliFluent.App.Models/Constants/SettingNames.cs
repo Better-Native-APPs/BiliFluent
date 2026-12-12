@@ -170,4 +170,8 @@ public enum SettingNames
     DanmakuBlockLevel = 161,
     DanmakuRendererWin2DMigrated = 165,
     DanmakuRendererAutoMigrated = 166,
+    ShaderEnhancementMode = 167,
+    ShaderContentScope = 168,
+    ShaderMaxSourceHeight = 169,
+    ShaderAdaptiveSharpen = 170,
 }

@@ -4,7 +4,7 @@ using BiliCopilot.UI.Models.Constants;
 
 namespace BiliCopilot.UI.Resolvers;
 
-internal readonly record struct RenderAdapterInfo(bool QuerySucceeded, uint VendorId, ulong DedicatedVideoMemory)
+internal readonly record struct RenderAdapterInfo(bool QuerySucceeded, uint VendorId, ulong DedicatedVideoMemory, bool IsSoftware = false)
 {
     public ulong DedicatedMebibytes => DedicatedVideoMemory / (1024 * 1024);
 }
@@ -12,7 +12,7 @@ internal readonly record struct RenderAdapterInfo(bool QuerySucceeded, uint Vend
 internal readonly record struct DxgiAdapterEntry(string Description, uint VendorId, ulong DedicatedVideoMemory, bool IsSoftware)
 {
     internal RenderAdapterInfo ToRenderAdapterInfo()
-        => new(true, VendorId, DedicatedVideoMemory);
+        => new(true, VendorId, DedicatedVideoMemory, IsSoftware);
 }
 
 internal readonly record struct RenderAdapterSelection(
@@ -26,6 +26,10 @@ internal readonly record struct RenderProfileDecision(bool UseFast, string Reaso
 internal static class MpvRenderProfilePolicy
 {
     internal const ulong WeakGpuMemoryThreshold = 1536UL * 1024 * 1024;
+
+    internal static bool IsLowPowerForShaders(RenderProfileDecision profile, RenderAdapterInfo adapter)
+        => profile.UseFast || !adapter.QuerySucceeded || adapter.IsSoftware || adapter.VendorId == 0x1414
+            || adapter.DedicatedVideoMemory < WeakGpuMemoryThreshold;
 
     internal static string? NormalizeAdapterPreference(string? adapterName)
     {

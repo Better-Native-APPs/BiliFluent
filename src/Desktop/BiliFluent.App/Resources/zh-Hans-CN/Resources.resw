@@ -2718,6 +2718,99 @@
   <data name="PlaybackRenderingAppliesNext" xml:space="preserve">
     <value>下次打开视频或直播时生效。</value>
   </data>
+  <data name="ShaderEnhancement" xml:space="preserve">
+    <value>画质增强</value>
+  </data>
+  <data name="ShaderEnhancementDescription" xml:space="preserve">
+    <value>放大低清视频时，由显卡实时增强细节与锐度。高分辨率原画通常无需开启，核显建议保持关闭。</value>
+  </data>
+  <data name="ShaderEnhancementMode" xml:space="preserve">
+    <value>画质增强模式</value>
+  </data>
+  <data name="ShaderOff" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="ShaderAutoRecommended" xml:space="preserve">
+    <value>自动（推荐）</value>
+  </data>
+  <data name="ShaderCustom" xml:space="preserve">
+    <value>自定义着色器</value>
+  </data>
+  <data name="ShaderOffDescription" xml:space="preserve">
+    <value>不使用开源着色器。NVIDIA 视频超分独立设置。</value>
+  </data>
+  <data name="ShaderCustomDescription" xml:space="preserve">
+    <value>视频满足下方两个条件时，使用你选择的着色器。</value>
+  </data>
+  <data name="ShaderAutoCheckingGpu" xml:space="preserve">
+    <value>正在检查播放器使用的显卡。</value>
+  </data>
+  <data name="ShaderAutoLowPowerGpu" xml:space="preserve">
+    <value>当前显卡性能受限、无法识别或使用了快速渲染配置，自动模式将保持关闭。</value>
+  </data>
+  <data name="ShaderAutoAnime" xml:space="preserve">
+    <value>显卡就绪：为符合条件的番剧与动画启用 Anime4K，跳过直播。</value>
+  </data>
+  <data name="ShaderAutoRegular" xml:space="preserve">
+    <value>显卡就绪：为符合条件的普通视频启用 ArtCNN，跳过直播。</value>
+  </data>
+  <data name="ShaderAutoAll" xml:space="preserve">
+    <value>显卡就绪：番剧与动画用 Anime4K，普通视频用 ArtCNN，跳过直播。</value>
+  </data>
+  <data name="ShaderContentScope" xml:space="preserve">
+    <value>生效范围</value>
+  </data>
+  <data name="ShaderContentScopeDescription" xml:space="preserve">
+    <value>按视频类型决定是否使用着色器。番剧与动画以哔哩哔哩的剧集信息识别。</value>
+  </data>
+  <data name="ShaderScopeAnime" xml:space="preserve">
+    <value>仅番剧与动画</value>
+  </data>
+  <data name="ShaderScopeAll" xml:space="preserve">
+    <value>所有视频</value>
+  </data>
+  <data name="ShaderScopeRegular" xml:space="preserve">
+    <value>仅普通视频</value>
+  </data>
+  <data name="ShaderMaxSourceHeight" xml:space="preserve">
+    <value>分辨率门槛</value>
+  </data>
+  <data name="ShaderMaxSourceHeightDescription" xml:space="preserve">
+    <value>按片源的原始高度判断，切换播放清晰度时自动重新判断。</value>
+  </data>
+  <data name="ShaderHeight1080p" xml:space="preserve">
+    <value>仅 ≤ 1080P（2K/4K 不超分）</value>
+  </data>
+  <data name="ShaderHeight720p" xml:space="preserve">
+    <value>仅 ≤ 720P（仅低清片源）</value>
+  </data>
+  <data name="ShaderHeightUnlimited" xml:space="preserve">
+    <value>不限制</value>
+  </data>
+  <data name="ShaderAnime4KDescription" xml:space="preserve">
+    <value>为动画做实时神经网络超分和线条修复，显卡占用中等至较高。</value>
+  </data>
+  <data name="ShaderArtCNNDescription" xml:space="preserve">
+    <value>适合普通视频和动画的轻量卷积神经网络 2× 超分，保留自然细节。</value>
+  </data>
+  <data name="ShaderNnedi3Description" xml:space="preserve">
+    <value>沿边缘插值放大，减少白边振铃，显卡占用较高。</value>
+  </data>
+  <data name="ShaderRavuDescription" xml:space="preserve">
+    <value>快速轻量的实时放大，兼顾清晰度和性能。</value>
+  </data>
+  <data name="ShaderAdaptiveSharpenDescription" xml:space="preserve">
+    <value>自适应增强局部边缘，抑制噪点放大，不改变分辨率，显卡占用较低。</value>
+  </data>
+  <data name="ShaderNvidiaVsrDescription" xml:space="preserve">
+    <value>调用 NVIDIA 显卡驱动的原生视频超分辨率，与开源着色器独立。下次打开视频或直播时生效。</value>
+  </data>
+  <data name="ShaderReset" xml:space="preserve">
+    <value>重置着色器</value>
+  </data>
+  <data name="ShaderResetDescription" xml:space="preserve">
+    <value>关闭开源着色器并恢复默认设置，不影响 NVIDIA 视频超分。</value>
+  </data>
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>在视频进度条上方标出观众常跳转到的位置。</value>
   </data>

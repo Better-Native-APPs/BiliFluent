@@ -1104,6 +1104,99 @@
   <data name="ClearShaders" xml:space="preserve">
     <value>Clear shaders</value>
   </data>
+  <data name="ShaderEnhancement" xml:space="preserve">
+    <value>Video enhancement</value>
+  </data>
+  <data name="ShaderEnhancementDescription" xml:space="preserve">
+    <value>Use the GPU to sharpen details while upscaling low-resolution video. High-resolution sources rarely need it; leave it off on integrated graphics.</value>
+  </data>
+  <data name="ShaderEnhancementMode" xml:space="preserve">
+    <value>Enhancement mode</value>
+  </data>
+  <data name="ShaderOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="ShaderAutoRecommended" xml:space="preserve">
+    <value>Auto (recommended)</value>
+  </data>
+  <data name="ShaderCustom" xml:space="preserve">
+    <value>Custom shaders</value>
+  </data>
+  <data name="ShaderOffDescription" xml:space="preserve">
+    <value>Open-source shaders are off. NVIDIA VSR is separate.</value>
+  </data>
+  <data name="ShaderCustomDescription" xml:space="preserve">
+    <value>Use the shaders you select below when a video meets both conditions.</value>
+  </data>
+  <data name="ShaderAutoCheckingGpu" xml:space="preserve">
+    <value>Checking the configured GPU.</value>
+  </data>
+  <data name="ShaderAutoLowPowerGpu" xml:space="preserve">
+    <value>Auto keeps shaders off on this device because of its graphics hardware or Fast rendering profile.</value>
+  </data>
+  <data name="ShaderAutoAnime" xml:space="preserve">
+    <value>GPU ready: uses Anime4K for eligible anime and series. Skips live streams.</value>
+  </data>
+  <data name="ShaderAutoRegular" xml:space="preserve">
+    <value>GPU ready: uses ArtCNN for eligible regular videos. Skips live streams.</value>
+  </data>
+  <data name="ShaderAutoAll" xml:space="preserve">
+    <value>GPU ready: uses Anime4K for anime and series, and ArtCNN for regular videos. Skips live streams.</value>
+  </data>
+  <data name="ShaderContentScope" xml:space="preserve">
+    <value>Video types</value>
+  </data>
+  <data name="ShaderContentScopeDescription" xml:space="preserve">
+    <value>Choose which videos can use shaders. Anime and series are identified by their Bilibili series metadata.</value>
+  </data>
+  <data name="ShaderScopeAnime" xml:space="preserve">
+    <value>Anime and series only</value>
+  </data>
+  <data name="ShaderScopeAll" xml:space="preserve">
+    <value>All videos</value>
+  </data>
+  <data name="ShaderScopeRegular" xml:space="preserve">
+    <value>Regular videos only</value>
+  </data>
+  <data name="ShaderMaxSourceHeight" xml:space="preserve">
+    <value>Source resolution limit</value>
+  </data>
+  <data name="ShaderMaxSourceHeightDescription" xml:space="preserve">
+    <value>Based on the current video's source height. Rechecked when playback quality changes.</value>
+  </data>
+  <data name="ShaderHeight1080p" xml:space="preserve">
+    <value>Up to 1080p (skip 2K/4K)</value>
+  </data>
+  <data name="ShaderHeight720p" xml:space="preserve">
+    <value>Up to 720p (low-res only)</value>
+  </data>
+  <data name="ShaderHeightUnlimited" xml:space="preserve">
+    <value>No limit</value>
+  </data>
+  <data name="ShaderAnime4KDescription" xml:space="preserve">
+    <value>Neural upscaling and line restoration for animation; medium to high GPU load.</value>
+  </data>
+  <data name="ShaderArtCNNDescription" xml:space="preserve">
+    <value>Lightweight neural 2× upscaling for natural-looking detail in regular video and animation.</value>
+  </data>
+  <data name="ShaderNnedi3Description" xml:space="preserve">
+    <value>Edge-directed interpolation with minimal ringing; high GPU load.</value>
+  </data>
+  <data name="ShaderRavuDescription" xml:space="preserve">
+    <value>Fast, lightweight upscaling that balances clarity and performance.</value>
+  </data>
+  <data name="ShaderAdaptiveSharpenDescription" xml:space="preserve">
+    <value>Sharpens local edges without upscaling and limits noise amplification; light GPU load.</value>
+  </data>
+  <data name="ShaderNvidiaVsrDescription" xml:space="preserve">
+    <value>Use NVIDIA's driver-based video super resolution, independently of the open-source shaders. Applies the next time you open a video or live stream.</value>
+  </data>
+  <data name="ShaderReset" xml:space="preserve">
+    <value>Reset shaders</value>
+  </data>
+  <data name="ShaderResetDescription" xml:space="preserve">
+    <value>Turns off open-source shaders and restores their defaults. NVIDIA VSR stays unchanged.</value>
+  </data>
   <data name="NvidiaVsr" xml:space="preserve">
     <value>NVIDIA Video Super Resolution</value>
   </data>
