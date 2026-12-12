@@ -1,6 +1,6 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
-using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Controls.Player.StoreIsland;
 using BiliCopilot.UI.Platform.Display;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Core;
@@ -27,6 +27,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
     private ScreenBrightnessDrag? _brightnessDrag;
     private byte _brightnessPercent;
     private readonly PlayerTapAggregationState _taps = new();
+    private readonly IslandPopupClaims _contextPopups = new();
     private PlayerTapContext _contactContext;
     private long _inputEpoch;
     private XamlRoot? _inputRoot;
@@ -59,9 +60,6 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
         HorizontalAlignment = HorizontalAlignment.Stretch;
         VerticalAlignment = VerticalAlignment.Stretch;
     }
-
-    internal static string GetPanscanText(bool usingPanscan)
-        => usingPanscan ? ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.CancelCutBlackArea) : ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.CutBlackArea);
 
     protected override void OnPointerWheelChanged(PointerRoutedEventArgs e)
     {
@@ -160,8 +158,9 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
             var scale = _contactContext.Scale;
             var position = TransformToVisual(null).TransformPoint(point.Position);
             var dpi = (uint)Math.Max(1, Math.Round(96 * scale));
+            var systemWindow = PInvoke.GetDoubleClickTime();
             var tap = _taps.Press(_contactContext, position.X * scale, position.Y * scale, TapNow,
-                PInvoke.GetDoubleClickTime(),
+                _isTouch ? systemWindow : PlayerTapAggregationState.MouseDoubleClickWindow(systemWindow),
                 PInvoke.GetSystemMetricsForDpi(Windows.Win32.UI.WindowsAndMessaging.SYSTEM_METRICS_INDEX.SM_CXDOUBLECLK, dpi),
                 PInvoke.GetSystemMetricsForDpi(Windows.Win32.UI.WindowsAndMessaging.SYSTEM_METRICS_INDEX.SM_CYDOUBLECLK, dpi));
             ExecuteTap(tap);
@@ -299,6 +298,7 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
 
     protected override void OnControlUnloaded()
     {
+        _contextPopups.Cancel();
         CleanupInteractionState();
         _isTempControlActive = false;
         _tempControlTimer.Stop();
@@ -314,12 +314,16 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
 
     protected override void OnViewModelChanged(PlayerViewModel? oldValue, PlayerViewModel? newValue)
     {
+        _contextPopups.Cancel();
         CleanupInteractionState(oldValue);
         SubscribeViewModel(IsLoaded ? newValue : null);
     }
 
     internal void CancelPendingInput()
-        => CleanupInteractionState();
+    {
+        _contextPopups.Cancel();
+        CleanupInteractionState();
+    }
 
     internal void CancelSurfaceInput()
     {
@@ -679,61 +683,10 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
 
     private void OnFlyoutOpened(object sender, object e)
     {
-        ViewModel.IsPopupVisible = true;
-        foreach (var item in Anime4KItem.Items.OfType<RadioMenuFlyoutItem>())
-        {
-            var tag = item.Tag.ToString();
-            if (Enum.TryParse<Anime4KMode>(tag, out var mode))
-            {
-                item.IsChecked = ViewModel.Anime4KMode == mode;
-            }
-        }
-
-        foreach (var item in ArtCNNItem.Items.OfType<RadioMenuFlyoutItem>())
-        {
-            var tag = item.Tag.ToString();
-            if (Enum.TryParse<ArtCNNMode>(tag, out var mode))
-            {
-                item.IsChecked = ViewModel.ArtCNNMode == mode;
-            }
-        }
-
-        foreach (var item in NNEDI3Item.Items.OfType<RadioMenuFlyoutItem>())
-        {
-            var tag = item.Tag.ToString();
-            if (Enum.TryParse<Nnedi3Mode>(tag, out var mode))
-            {
-                item.IsChecked = ViewModel.Nnedi3Mode == mode;
-            }
-        }
-
-        foreach (var item in RavuItem.Items.OfType<RadioMenuFlyoutItem>())
-        {
-            var tag = item.Tag.ToString();
-            if (Enum.TryParse<RavuMode>(tag, out var mode))
-            {
-                item.IsChecked = ViewModel.RavuMode == mode;
-            }
-        }
-
-        foreach (var item in NvidiaVsrItem.Items.OfType<RadioMenuFlyoutItem>())
-        {
-            var tag = item.Tag.ToString();
-            if (Enum.TryParse<VsrScale>(tag, out var mode))
-            {
-                item.IsChecked = ViewModel.VsrScale == mode;
-            }
-        }
-    }
-
-    private void OnRowBarButtonClick(object sender, EventArgs e)
-    {
-        ContextMenu.Hide();
-    }
-
-    private void OnFlyoutClosed(object sender, object e)
-    {
-        ViewModel.IsPopupVisible = false;
+        if (IsLoaded && ViewModel is { IsPlaybackClosing: false } owner)
+            _contextPopups.Open(sender, owner, _inputEpoch);
+        else
+            IslandPopupClaims.Hide(sender);
     }
 
     private void OnMenuButtonClick(object sender, RoutedEventArgs e)
@@ -745,50 +698,5 @@ public sealed partial class PlayerInteractivePanel : PlayerControlBase
             Position = point,
             Placement = FlyoutPlacementMode.Right,
         });
-    }
-
-    private void OnAnime4KItemClick(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)!.Tag.ToString();
-        if (Enum.TryParse<Anime4KMode>(tag, out var mode))
-        {
-            ViewModel.ChangeAnime4KModeCommand.Execute(mode);
-        }
-    }
-
-    private void OnArtCNNItemClick(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)!.Tag.ToString();
-        if (Enum.TryParse<ArtCNNMode>(tag, out var mode))
-        {
-            ViewModel.ChangeArtCNNModeCommand.Execute(mode);
-        }
-    }
-
-    private void OnNvidiaVsrItemClick(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)!.Tag.ToString();
-        if (Enum.TryParse<VsrScale>(tag, out var mode))
-        {
-            ViewModel.ChangeNvidiaVsrModeCommand.Execute(mode);
-        }
-    }
-
-    private void OnNNEDI3ItemClick(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)!.Tag.ToString();
-        if (Enum.TryParse<Nnedi3Mode>(tag, out var mode))
-        {
-            ViewModel.ChangeNnedi3ModeCommand.Execute(mode);
-        }
-    }
-
-    private void OnRavuItemClick(object sender, RoutedEventArgs e)
-    {
-        var tag = (sender as FrameworkElement)!.Tag.ToString();
-        if (Enum.TryParse<RavuMode>(tag, out var mode))
-        {
-            ViewModel.ChangeRavuModeCommand.Execute(mode);
-        }
     }
 }

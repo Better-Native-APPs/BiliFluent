@@ -444,6 +444,22 @@ public sealed partial class EmbeddedPlayerView : PlayerControlBase
             foreach (var retirement in DetachHeaders(new[] { context })) retirement.Close();
     }
 
+    private void OnPlayerSettingsOpening(object sender, object e)
+    {
+        if (sender is not MenuFlyout flyout) return;
+        if (flyout.Target is not Button button || !_headers.TryGetValue(button, out var context)
+            || !context.Registration.CanUse)
+        {
+            flyout.Items.Clear();
+            return;
+        }
+
+        PlayerSettingsMenu.Populate(flyout, context.Owner, () =>
+        {
+            if (context.Registration.CanUse) context.Owner.OpenSubtitleSettings(button);
+        });
+    }
+
     private void QueueHeaderRefresh()
     {
         if (_headerRefresh is not null || !_loaded || !_active || _suspended || ViewModel is not { } owner) return;

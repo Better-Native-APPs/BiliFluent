@@ -200,6 +200,7 @@
     <None Remove="Controls\Settings\LoggerSettingControl.xaml" />
     <None Remove="Controls\Settings\MpvExtraSettingControl.xaml" />
     <None Remove="Controls\Settings\NotificationSettingControl.xaml" />
+    <None Remove="Controls\Settings\PlaybackRenderingSettingControl.xaml" />
     <None Remove="Controls\Settings\PlayerBehaviorSettingControl.xaml" />
     <None Remove="Controls\Settings\PlayerControlSettingControl.xaml" />
     <None Remove="Controls\Settings\ScreenshotSettingControl.xaml" />

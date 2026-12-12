@@ -14,6 +14,9 @@ namespace BiliCopilot.UI.Controls.Core;
 
 public sealed partial class OverlayTransportControls : PlayerControlBase
 {
+    internal static string GetSpeedText(double speed)
+        => $"{ResourceToolkit.GetLocalizedString(Models.Constants.StringNames.PlaybackRate)}: {Math.Round(speed, 2)}x";
+
     public static readonly DependencyProperty LeftElementProperty =
         DependencyProperty.Register(nameof(LeftElement), typeof(object), typeof(OverlayTransportControls), new PropertyMetadata(default));
 

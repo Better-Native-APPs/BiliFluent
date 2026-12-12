@@ -56,7 +56,7 @@ public sealed partial class PlayerViewModel
 
     // Raw mpv bindings can seek or change rate behind transport commands. Only stats keys are common.
     private bool CanSendOpaquePlayerKey(string? key)
-        => (CanSeek && CanChangePlaybackRate) || key is "ESC" or "i" or "I" or "1" or "2" or "3" or "4" or "5";
+        => key is not ("i" or "I") && ((CanSeek && CanChangePlaybackRate) || key is "ESC" or "1" or "2" or "3" or "4" or "5");
 
     private void NotifyMediaCapabilitiesChanged()
     {

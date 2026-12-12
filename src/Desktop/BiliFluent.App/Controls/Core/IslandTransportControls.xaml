@@ -284,14 +284,14 @@
                             </Flyout>
                         </Button.Flyout>
                     </Button>
-                    <!--  播放选项：倍速和高能进度条共用一个入口，避免挤占窄控制栏  -->
+                    <!--  倍速  -->
                     <Button
                         Margin="0,0,8,0"
-                        AutomationProperties.Name="{ext:Locale Name=PlaybackOptions}"
+                        AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
                         Style="{StaticResource CircleIconButtonStyle}"
-                        ToolTipService.ToolTip="{ext:Locale Name=PlaybackOptions}"
+                        ToolTipService.ToolTip="{ext:Locale Name=PlaybackRate}"
                         Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanChangePlaybackRate, ViewModel.HasAdmittedMedia), Mode=OneWay}">
-                        <ic:SymbolIcon FontSize="14" Symbol="Options" />
+                        <ic:SymbolIcon FontSize="14" Symbol="TopSpeed" />
                         <Button.Flyout>
                             <!--  与全屏 OverlayTransportControls 倍速浮出内容同一模板：快捷倍速 + 0.1~3x 细调滑块  -->
                             <Flyout
@@ -393,9 +393,6 @@
                                         StepFrequency="0.05"
                                         ValueChanged="OnSpeedSliderValueChanged"
                                         Value="{x:Bind ViewModel.Player.PlaybackRate, Mode=OneWay}" />
-                                    <ToggleSwitch
-                                        Header="{ext:Locale Name=HighEnergyBar}"
-                                        IsOn="{x:Bind ViewModel.IsHighEnergyBarVisible, Mode=TwoWay}" />
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>

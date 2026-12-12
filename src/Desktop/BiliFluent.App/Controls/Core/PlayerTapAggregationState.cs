@@ -14,6 +14,7 @@ internal sealed class PlayerTapAggregationState
     private bool _pressed, _pending, _reserved, _mouseSingle;
     internal bool Pending => _pending;
     internal double Remaining(double now) => Math.Max(1, _pressedAt + _window - now);
+    internal static uint MouseDoubleClickWindow(uint systemWindow) => Math.Min(systemWindow, 280u);
 
     internal PlayerTapAction Press(PlayerTapContext context, double x, double y, double now,
         double window, double rectangleWidth, double rectangleHeight)
@@ -48,9 +49,11 @@ internal sealed class PlayerTapAggregationState
         if (elapsed < 0 || (context.Touch && elapsed > _window)) { Cancel(); return default; }
         if (!context.Touch)
         {
-            // Keep the first click immediate, but retain its OS time/rectangle for a second mouse down.
-            _pending = _mouseSingle = true;
-            return new PlayerTapAction(PlayerTapIntent.Single, _context);
+            // The first click is immediate; retain eligibility only while a second mouse down can still match.
+            var action = new PlayerTapAction(PlayerTapIntent.Single, _context);
+            if (elapsed < _window) _pending = _mouseSingle = true;
+            else Cancel();
+            return action;
         }
         if (_reserved)
         {

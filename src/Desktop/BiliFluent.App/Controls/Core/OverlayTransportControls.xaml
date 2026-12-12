@@ -483,11 +483,11 @@
                     x:Name="SpeedButton"
                     Margin="0,0,8,0"
                     VerticalAlignment="Center"
-                    AutomationProperties.Name="{ext:Locale Name=PlaybackOptions}"
+                    AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
                     Style="{StaticResource BasicPlayerIconButtonStyle}"
-                    ToolTipService.ToolTip="{ext:Locale Name=PlaybackOptions}"
+                    ToolTipService.ToolTip="{x:Bind local:OverlayTransportControls.GetSpeedText(ViewModel.Player.PlaybackRate), Mode=OneWay}"
                     Visibility="{x:Bind local:PlayerOverlay.GetCapabilityVisibility(ViewModel.CanChangePlaybackRate, ViewModel.HasAdmittedMedia), Mode=OneWay}">
-                    <ic:SymbolIcon FontSize="14" Symbol="Options" />
+                    <ic:SymbolIcon FontSize="14" Symbol="TopSpeed" />
                     <Button.Flyout>
                         <Flyout
                             Opened="OnDisplayFlyoutOpened"
@@ -584,9 +584,6 @@
                                     StepFrequency="0.05"
                                     ValueChanged="OnSpeedValueChanged"
                                     Value="{x:Bind ViewModel.Player.PlaybackRate, Mode=OneWay}" />
-                                <ToggleSwitch
-                                    Header="{ext:Locale Name=HighEnergyBar}"
-                                    IsOn="{x:Bind ViewModel.IsHighEnergyBarVisible, Mode=TwoWay}" />
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
