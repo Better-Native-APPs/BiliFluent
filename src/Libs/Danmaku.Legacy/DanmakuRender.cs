@@ -31,13 +31,18 @@ namespace Richasy.Danmaku.Legacy
         private const float DefaultRollingSpeed = 0.1f; // pixel per millisecond
         private const float DefaultBottomAndTopDurationMs = 3000f;
         private const string DefaultFontFamilyName = "Microsoft YaHei UI";
+        private const int MaxRasterizationsPerFrame = 8;
+        private const double RasterizationBudgetMs = 2.5;
 
         private CanvasAnimatedControl _canvas;
         private FrameworkElement _container;
         private volatile CanvasDevice _device;
         private readonly RenderLayer[] _renderLayerList;
         private readonly object _renderLoopLock = new object();
+        // Lock order: render loop, canvas resources, then an individual render list.
+        private readonly object _canvasDrawLock = new object();
         private readonly DanmakuTextFormatCache<CanvasTextFormat> _textFormats = new(CreateTextFormat);
+        private DanmakuSpriteAtlas _spriteAtlas;
         private int _activeItemCount;
         private volatile int _renderGeneration;
         private volatile bool _isStopped;
@@ -242,8 +247,7 @@ namespace Richasy.Danmaku.Legacy
             {
                 RenderLayer layer = _renderLayerList[layerId];
                 long lockRequested = measure ? Stopwatch.GetTimestamp() : 0;
-                // Hover observes a frame; it must never wait behind a GPU sprite
-                // batch being flushed on the Win2D game-loop thread.
+                // Hover observes a frame; it must not wait behind the Win2D draw.
                 if (!Monitor.TryEnter(layer.RenderList)) return false;
                 try
                 {
@@ -350,6 +354,10 @@ namespace Richasy.Danmaku.Legacy
                     Logger.Log($"Ignore unknown danmaku type ({renderItem.Mode}): {renderItem.Text}");
                     return;
                 }
+                if (!IsOrdinaryMode(renderItem.Mode) && renderItem.Mode != DanmakuMode.Advanced)
+                {
+                    return;
+                }
 
                 if (!_autoControlDensity && _rollingDensity > 0 && renderItem.Mode == DanmakuMode.Rolling && _renderLayerList[layerId].RenderList.Count >= _rollingDensity)
                 {
@@ -385,8 +393,7 @@ namespace Richasy.Danmaku.Legacy
                 var formatKey = new DanmakuTextFormatKey(fontFamily, fontSize, renderItem.IsBold ?? _textBold,
                     renderItem.Mode is DanmakuMode.Top or DanmakuMode.Bottom or DanmakuMode.Subtitle);
 
-                // DirectWrite layout bounds are in DIPs. Create both layouts from the
-                // device before drawing so the format cache never holds a drawing session.
+                // Measure with DirectWrite on the producer; all GPU work stays on Draw.
                 using (CanvasTextLayout measurement = CreateTextLayout(device, renderItem.Text, formatKey, canvasWidth - 24f, 0))
                 {
                     if (measurement == null) return;
@@ -409,56 +416,10 @@ namespace Richasy.Danmaku.Legacy
                 if (_autoControlDensity && renderItem.AllowDensityControl && IsOrdinaryMode(renderItem.Mode) && !renderItem.NeedToReleaseYSlot)
                     return;
 
-                using (CanvasTextLayout textLayout = CreateTextLayout(device, renderItem.Text, formatKey, renderItem.Width, renderItem.Height))
-                {
-                    if (textLayout == null) return;
-                    // Geometry is already expressed in raster pixels; don't scale
-                    // the offscreen bitmap a second time.
-                    renderItem.RenderTarget = new CanvasRenderTarget(device, renderItem.Width, renderItem.Height, 96);
-                    using (CanvasDrawingSession drawingSession = renderItem.RenderTarget.CreateDrawingSession())
-                    {
-                        textLayout.Options = CanvasDrawTextOptions.EnableColorFont;
-                        drawingSession.Clear(Colors.Transparent);
-                        if (renderItem.HasBorder || DebugMode)
-                        {
-                            drawingSession.DrawRectangle(0, 0, renderItem.Width, renderItem.Height, _borderColor, 4f);
-                        }
-                        if (renderItem.HasOutline && _outlineSize > 0)
-                        {
-                            Color outlineColor = renderItem.TextColor.R + renderItem.TextColor.G + renderItem.TextColor.B < 0x20 ? Colors.White : renderItem.OutlineColor;
-                            outlineColor.A = renderItem.TextColor.A;
-                            float radius = (float)_outlineSize * _scale / 2;
-                            for (int y = -1; y <= 1; y++)
-                                for (int x = -1; x <= 1; x++)
-                                    if (x != 0 || y != 0)
-                                        drawingSession.DrawTextLayout(textLayout, x * radius, y * radius, outlineColor);
-                        }
-                        drawingSession.DrawTextLayout(textLayout, 0, 0, renderItem.TextColor);
-                    }
-                }
-
-                if (renderItem.Mode == DanmakuMode.Advanced)
-                {
-                    Vector2 anchor = GetAdvancedAnchor(renderItem);
-                    Matrix4x4 perspective = Matrix4x4.Identity;
-                    perspective.M34 = -1f / Math.Max(CanvasWidth, CanvasHeight);
-                    Matrix4x4 transform = Matrix4x4.CreateTranslation(-anchor.X, -anchor.Y, 0)
-                        * Matrix4x4.CreateRotationY(DegreeToRadian(renderItem.DefinedRotateY))
-                        * Matrix4x4.CreateRotationZ(DegreeToRadian(renderItem.DefinedRotateZ))
-                        * perspective
-                        * Matrix4x4.CreateTranslation(anchor.X, anchor.Y, 0);
-
-                    renderItem.OpacityEffect = new OpacityEffect
-                    {
-                        Source = renderItem.RenderTarget,
-                        Opacity = renderItem.Alpha / (float)byte.MaxValue * (float)_textOpacity,
-                    };
-                    renderItem.TransformEffect = new Transform3DEffect
-                    {
-                        Source = renderItem.OpacityEffect,
-                        TransformMatrix = transform,
-                    };
-                }
+                renderItem.FormatKey = formatKey;
+                renderItem.OutlineRadius = renderItem.HasOutline ? (float)_outlineSize * scale / 2 : 0;
+                renderItem.DrawBorder = renderItem.HasBorder || DebugMode;
+                renderItem.BorderColor = _borderColor;
 
                 lock (_renderLoopLock)
                 {
@@ -469,7 +430,9 @@ namespace Richasy.Danmaku.Legacy
 
                     lock (_renderLayerList[layerId].RenderList)
                     {
-                        _renderLayerList[layerId].RenderList.Add(renderItem);
+                        var layer = _renderLayerList[layerId];
+                        layer.RenderList.Add(renderItem);
+                        layer.PendingRasterCount++;
                         added = true;
                         Interlocked.Increment(ref _activeItemCount);
                     }
@@ -487,8 +450,6 @@ namespace Richasy.Danmaku.Legacy
             }
             finally
             {
-                // Dispose rejected sprites outside the draw/list locks and after
-                // the drawing session has finished using their render target.
                 if (!added && renderItem != null)
                 {
                     if (renderItem.NeedToReleaseYSlot)
@@ -604,7 +565,10 @@ namespace Richasy.Danmaku.Legacy
             lock (_renderLoopLock)
             {
                 _renderGeneration++;
-                ClearLayerItems(_renderLayerList[layerId]);
+                lock (_canvasDrawLock)
+                {
+                    ClearLayerItems(_renderLayerList[layerId]);
+                }
                 UpdateRenderLoop(invalidate: true);
             }
         }
@@ -618,13 +582,25 @@ namespace Richasy.Danmaku.Legacy
             }
         }
 
-        private void ClearAllItems()
+        private void ClearAllItems(bool disposeAtlas = false)
         {
             _renderGeneration++;
             _frozenItemId = 0;
-            foreach (RenderLayer layer in _renderLayerList)
+            lock (_canvasDrawLock)
             {
-                ClearLayerItems(layer);
+                foreach (RenderLayer layer in _renderLayerList)
+                {
+                    ClearLayerItems(layer);
+                }
+                if (disposeAtlas)
+                {
+                    _spriteAtlas?.Dispose();
+                    _spriteAtlas = null;
+                }
+                else
+                {
+                    _spriteAtlas?.Reset();
+                }
             }
         }
 
@@ -671,7 +647,7 @@ namespace Richasy.Danmaku.Legacy
             lock (_renderLoopLock)
             {
                 _isStopped = true;
-                ClearAllItems();
+                ClearAllItems(disposeAtlas: true);
                 UpdateRenderLoop(invalidate: true);
             }
         }
@@ -766,11 +742,26 @@ namespace Richasy.Danmaku.Legacy
                     Logger.Log($"RaiseDeviceLost() failed: {ex.Message}");
                 }
             }
-            _device = sender.Device;
-            _maxDanmakuSize = _device.MaximumBitmapSizeInPixels;
+            lock (_renderLoopLock)
+            {
+                if (args.Reason == CanvasCreateResourcesReason.NewDevice)
+                {
+                    ClearAllItems(disposeAtlas: true);
+                }
+                _device = sender.Device;
+                _maxDanmakuSize = _device.MaximumBitmapSizeInPixels;
+            }
         }
 
         private void OnCanvasUpdate(ICanvasAnimatedControl sender, CanvasAnimatedUpdateEventArgs args)
+        {
+            lock (_canvasDrawLock)
+            {
+                UpdateCanvas(sender, args);
+            }
+        }
+
+        private void UpdateCanvas(ICanvasAnimatedControl sender, CanvasAnimatedUpdateEventArgs args)
         {
             if (_canvas is null || CanvasWidth <= 0 || CanvasHeight <= 0 || _isPaused || !_isVisible)
             {
@@ -796,7 +787,7 @@ namespace Richasy.Danmaku.Legacy
                         }
 
                         DanmakuRenderItem renderItem = renderList[i];
-                        if (renderItem.Id == _frozenItemId)
+                        if (renderItem.NeedsRasterization || renderItem.Id == _frozenItemId)
                         {
                             // Do not advance movement or lifetime while this item is frozen.
                             continue;
@@ -905,7 +896,16 @@ namespace Richasy.Danmaku.Legacy
         {
             bool diagnostics = DanmakuRenderDiagnostics.IsEnabled;
             long start = diagnostics ? Stopwatch.GetTimestamp() : 0;
-            DrawCanvas(args, out int itemCount);
+            int itemCount;
+            bool morePending;
+            lock (_canvasDrawLock)
+            {
+                DrawCanvas(args, out itemCount, out morePending);
+            }
+            if (morePending && sender.Paused)
+            {
+                sender.Invalidate();
+            }
             if (Volatile.Read(ref _activeItemCount) == 0)
             {
                 // Win2D clears to ClearColor before Draw, and presents this frame
@@ -921,16 +921,149 @@ namespace Richasy.Danmaku.Legacy
             }
         }
 
-        private void DrawCanvas(CanvasAnimatedDrawEventArgs args, out int totalCount)
+        private bool RasterizePendingSprites(CanvasDevice device)
+        {
+            long start = Stopwatch.GetTimestamp();
+            int rasterized = 0;
+            try
+            {
+                foreach (RenderLayer layer in _renderLayerList)
+                {
+                    if (!layer.IsEnabled) continue;
+                    lock (layer.RenderList)
+                    {
+                        for (int i = 0; i < layer.RenderList.Count && layer.PendingRasterCount > 0; i++)
+                        {
+                            DanmakuRenderItem item = layer.RenderList[i];
+                            if (!item.NeedsRasterization) continue;
+                            // GPU calls are not preemptible. Budget the next item
+                            // only after at least one has had a chance to progress.
+                            if (rasterized >= MaxRasterizationsPerFrame
+                                || rasterized > 0 && Stopwatch.GetElapsedTime(start).TotalMilliseconds >= RasterizationBudgetMs)
+                            {
+                                return true;
+                            }
+
+                            rasterized++;
+                            layer.PendingRasterCount--;
+                            bool success = false;
+                            try
+                            {
+                                success = RasterizeSprite(device, item);
+                                item.NeedsRasterization = !success;
+                            }
+                            finally
+                            {
+                                // At the page cap, drop this sprite instead of
+                                // allocating a new bitmap or growing a GPU backlog.
+                                if (!success)
+                                {
+                                    if (item.NeedToReleaseYSlot)
+                                        layer.YSlotManager.ReleaseYSlot(item.Id, (uint)item.StartY);
+                                    layer.RenderList.RemoveAt(i--);
+                                    Interlocked.Decrement(ref _activeItemCount);
+                                    item.Dispose();
+                                }
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+            finally
+            {
+                _spriteAtlas?.EndWrites();
+            }
+        }
+
+        private bool RasterizeSprite(CanvasDevice device, DanmakuRenderItem item)
+        {
+            int width = (int)MathF.Ceiling(item.Width);
+            int height = (int)MathF.Ceiling(item.Height);
+            bool atlased = IsOrdinaryMode(item.Mode) && (_spriteAtlas ??= new(device)).Fits(width, height);
+            if (atlased)
+            {
+                if (!_spriteAtlas.TryAllocate(width, height, out var slot)) return false;
+                item.AtlasSlot = slot;
+            }
+
+            using CanvasTextLayout layout = CreateTextLayout(device, item.Text, item.FormatKey, item.Width, item.Height);
+            if (layout == null) return false;
+            layout.Options = CanvasDrawTextOptions.EnableColorFont;
+            if (item.AtlasSlot is { } atlasSlot)
+            {
+                CanvasDrawingSession session = _spriteAtlas.OpenPage(atlasSlot);
+                Rect rect = atlasSlot.SourceRect;
+                // Clip to the sprite, leaving the 1 px gutter transparent even
+                // when strokes or glyph overhangs extend beyond layout bounds.
+                using CanvasActiveLayer clip = session.CreateLayer(1f, rect);
+                DrawSpriteText(session, layout, item, (float)rect.X, (float)rect.Y, atlas: true);
+                return true;
+            }
+
+            item.RenderTarget = new CanvasRenderTarget(device, width, height, 96);
+            using (CanvasDrawingSession session = item.RenderTarget.CreateDrawingSession())
+            {
+                session.Clear(Colors.Transparent);
+                DrawSpriteText(session, layout, item, 0, 0, atlas: false);
+            }
+            if (item.Mode == DanmakuMode.Advanced)
+            {
+                Vector2 anchor = GetAdvancedAnchor(item);
+                Matrix4x4 perspective = Matrix4x4.Identity;
+                perspective.M34 = -1f / Math.Max(CanvasWidth, CanvasHeight);
+                Matrix4x4 transform = Matrix4x4.CreateTranslation(-anchor.X, -anchor.Y, 0)
+                    * Matrix4x4.CreateRotationY(DegreeToRadian(item.DefinedRotateY))
+                    * Matrix4x4.CreateRotationZ(DegreeToRadian(item.DefinedRotateZ))
+                    * perspective
+                    * Matrix4x4.CreateTranslation(anchor.X, anchor.Y, 0);
+
+                item.OpacityEffect = new OpacityEffect
+                {
+                    Source = item.RenderTarget,
+                    Opacity = item.Alpha / (float)byte.MaxValue * (float)_textOpacity,
+                };
+                item.TransformEffect = new Transform3DEffect
+                {
+                    Source = item.OpacityEffect,
+                    TransformMatrix = transform,
+                };
+            }
+            return true;
+        }
+
+        private static void DrawSpriteText(CanvasDrawingSession session, CanvasTextLayout layout, DanmakuRenderItem item, float left, float top, bool atlas)
+        {
+            if (item.DrawBorder)
+            {
+                session.DrawRectangle(left, top, item.Width, item.Height, item.BorderColor, 4f);
+            }
+            float radius = item.OutlineRadius;
+            if (radius > 0)
+            {
+                Color color = item.TextColor.R + item.TextColor.G + item.TextColor.B < 0x20 ? Colors.White : item.OutlineColor;
+                color.A = item.TextColor.A;
+                for (int y = -1; y <= 1; y++)
+                    for (int x = -1; x <= 1; x++)
+                        if ((x != 0 || y != 0) && (!atlas || radius > 1.5f || x == 0 || y == 0))
+                            session.DrawTextLayout(layout, left + x * radius, top + y * radius, color);
+            }
+            session.DrawTextLayout(layout, left, top, item.TextColor);
+        }
+
+        private void DrawCanvas(CanvasAnimatedDrawEventArgs args, out int totalCount, out bool morePending)
         {
             totalCount = 0;
-            if (_canvas is null || !_isVisible || _isStopped || CanvasWidth <= 0 || CanvasHeight <= 0)
+            morePending = false;
+            CanvasDevice device = _device;
+            if (_canvas is null || device is null || !_isVisible || _isStopped || CanvasWidth <= 0 || CanvasHeight <= 0)
             {
                 return;
             }
 
             try
             {
+                morePending = RasterizePendingSprites(device);
                 CanvasDrawingSession drawingSession = args.DrawingSession;
                 drawingSession.Transform = new Matrix3x2 { M11 = 1f / _scale, M22 = 1f / _scale };
                 for (uint layerId = 0; layerId < _renderLayerList.Length; layerId++)
@@ -943,50 +1076,31 @@ namespace Richasy.Danmaku.Legacy
                     List<DanmakuRenderItem> renderList = _renderLayerList[layerId].RenderList;
                     lock (renderList)
                     {
-                        CanvasSpriteBatch spriteBatch = null;
-                        try
+                        // Preserve painter order for the reverse-order hit test.
+                        for (int i = 0; i < renderList.Count; i++)
                         {
-                            // First come first render
-                            for (int i = 0; i < renderList.Count; i++)
+                            DanmakuRenderItem item = renderList[i];
+                            if (item.NeedsRasterization) continue;
+                            if (_isStopped || !_isVisible) return;
+
+                            totalCount++;
+                            if (item.Mode == DanmakuMode.Advanced)
                             {
-                                if (_isStopped || !_isVisible)
-                                {
-                                    return;
-                                }
-
-                                DanmakuRenderItem renderItem = renderList[i];
-                                totalCount++;
-
-                                switch (renderItem.Mode)
-                                {
-                                    case DanmakuMode.Rolling:
-                                    case DanmakuMode.ReverseRolling:
-                                    case DanmakuMode.Bottom:
-                                    case DanmakuMode.Top:
-                                        {
-                                            // Preserve painter order for the reverse-order hit test.
-                                            spriteBatch ??= drawingSession.CreateSpriteBatch(CanvasSpriteSortMode.None);
-                                            spriteBatch.Draw(renderItem.RenderTarget, GetOrdinaryPosition(renderItem));
-                                            renderItem.HasBeenDrawn = true;
-
-                                            break;
-                                        }
-                                    case DanmakuMode.Advanced:
-                                        {
-                                            // Flush ordinary sprites before an effect in a mixed layer.
-                                            spriteBatch?.Dispose();
-                                            spriteBatch = null;
-                                            drawingSession.DrawImage(renderItem.TransformEffect, new Vector2(renderItem.X, renderItem.Y));
-
-                                            break;
-                                        }
-                                }
+                                drawingSession.DrawImage(item.TransformEffect, new Vector2(item.X, item.Y));
+                                continue;
                             }
-                        }
-                        finally
-                        {
-                            // Finish the batch before another thread can dispose its bitmaps.
-                            spriteBatch?.Dispose();
+                            Vector2 position = GetOrdinaryPosition(item);
+                            if (item.AtlasSlot is { } slot)
+                            {
+                                Rect source = slot.SourceRect;
+                                var dest = new Rect(position.X, position.Y, source.Width, source.Height);
+                                drawingSession.DrawImage(_spriteAtlas.GetTarget(slot), dest, source);
+                            }
+                            else
+                            {
+                                drawingSession.DrawImage(item.RenderTarget, position);
+                            }
+                            item.HasBeenDrawn = true;
                         }
                     }
                 }
@@ -1005,9 +1119,9 @@ namespace Richasy.Danmaku.Legacy
             catch (Exception ex)
             {
                 Logger.Log(ex.Message);
-                if (_device.IsDeviceLost(ex.HResult))
+                if (device.IsDeviceLost(ex.HResult))
                 {
-                    Logger.Log("Device is lost!");
+                    device.RaiseDeviceLost();
                 }
             }
         }
@@ -1080,6 +1194,12 @@ namespace Richasy.Danmaku.Legacy
 
             public volatile bool IsFirstRenderTimeSet;
             public bool HasBeenDrawn;
+            public bool NeedsRasterization = true;
+            public bool DrawBorder;
+            public Color BorderColor;
+            public float OutlineRadius;
+            public DanmakuTextFormatKey FormatKey;
+            public DanmakuSpriteAtlas.Slot? AtlasSlot;
             public TimeSpan FirstRenderTime;
             public double LifetimeMs;
             public Vector2 FrozenPosition;
@@ -1230,6 +1350,11 @@ namespace Richasy.Danmaku.Legacy
 
             public void Dispose()
             {
+                if (AtlasSlot is { } slot)
+                {
+                    slot.Release();
+                    AtlasSlot = null;
+                }
                 if (TransformEffect != null)
                 {
                     TransformEffect.Dispose();
@@ -1270,6 +1395,7 @@ namespace Richasy.Danmaku.Legacy
             private readonly uint LayerId;
 
             public readonly List<DanmakuRenderItem> RenderList = new List<DanmakuRenderItem>();
+            public int PendingRasterCount;
             public readonly DanmakuYSlotManager YSlotManager = new DanmakuYSlotManager(0);
             public volatile bool IsEnabled = true;
 
@@ -1315,6 +1441,7 @@ namespace Richasy.Danmaku.Legacy
                         RenderList[i].Dispose();
                     }
                     RenderList.Clear();
+                    PendingRasterCount = 0;
                 }
                 YSlotManager.Clear();
             }
