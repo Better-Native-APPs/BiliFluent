@@ -15,6 +15,8 @@ namespace Richasy.MpvKernel.Core;
 /// </summary>
 public sealed partial class MpvClient : IAsyncDisposable
 {
+    // The decoder height is independent of crop/scale filters, including NVIDIA VSR.
+    private const string SourceVideoHeight = "video-dec-params/h";
     private static readonly TimeSpan EventLoopExitTimeout = TimeSpan.FromSeconds(2);
 
     private readonly ILogger _logger;
@@ -52,6 +54,15 @@ public sealed partial class MpvClient : IAsyncDisposable
     /// 是否已经被释放.
     /// </summary>
     public bool IsDisposed { get => _isDisposed; private set => _isDisposed = value; }
+
+    /// <summary>Starts reporting changes to the decoded height. Call once per client.</summary>
+    public Task ObserveSourceVideoHeightAsync()
+        => Task.Run(() => ThrowIfFailed(_handle.ObserveProperty(SourceVideoHeight, NativeFormat.Int64),
+            $"Mpv | observe property {SourceVideoHeight} failed"));
+
+    /// <summary>Reads the decoded video height, or zero while it is unavailable.</summary>
+    public int GetSourceVideoHeight()
+        => GetProperty(SourceVideoHeight, out long height) == MpvError.Success ? (int)height : 0;
 
     /// <summary>
     /// 创建一个新的 MPV 实例.

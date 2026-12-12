@@ -238,6 +238,7 @@ public sealed partial class PlayerViewModel
 
             var profile = SettingsToolkit.ReadMpvBuiltInProfile();
             var renderProfile = MpvRenderProfilePolicy.Decide(profile, adapter, hasCustomConfig: !string.IsNullOrEmpty(configPath));
+            _isLowPowerShaderGpu = MpvRenderProfilePolicy.IsLowPowerForShaders(renderProfile, adapter);
             if (renderProfile.UseFast)
             {
                 await AwaitInitializationStepAsync(() => Client.SetBuiltInProfileAsync("fast"));
@@ -1430,29 +1431,26 @@ public sealed partial class PlayerViewModel
         }
 
         var assetsFolder = Path.Combine(Package.Current.InstalledPath, "Assets", "nnedi3");
-        var igvFolder = Path.Combine(Package.Current.InstalledPath, "Assets", "igv");
-
         if (mode == Nnedi3Mode.Basic)
         {
-            return [GetShaderPath("nnedi3-nns32-win8x4.glsl"), GetIgvShaderPath("adaptive-sharpen_luma.glsl")];
+            return [GetShaderPath("nnedi3-nns32-win8x4.glsl")];
         }
         else if (mode == Nnedi3Mode.Plus)
         {
-            return [GetShaderPath("nnedi3-nns64-win8x4.glsl"), GetIgvShaderPath("adaptive-sharpen_luma.glsl")];
+            return [GetShaderPath("nnedi3-nns64-win8x4.glsl")];
         }
         else if (mode == Nnedi3Mode.Pro)
         {
-            return [GetShaderPath("nnedi3-nns128-win8x4.glsl"), GetIgvShaderPath("adaptive-sharpen_luma.glsl")];
+            return [GetShaderPath("nnedi3-nns128-win8x4.glsl")];
         }
         else if (mode == Nnedi3Mode.ProMax)
         {
-            return [GetShaderPath("nnedi3-nns256-win8x4.glsl"), GetIgvShaderPath("adaptive-sharpen_luma.glsl")];
+            return [GetShaderPath("nnedi3-nns256-win8x4.glsl")];
         }
 
         return [];
 
         string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
-        string GetIgvShaderPath(string shaderName) => Path.Combine(igvFolder, shaderName);
     }
 
     private static string[] FindRavuShaders(RavuMode mode)
@@ -1494,13 +1492,18 @@ public sealed partial class PlayerViewModel
         string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
     }
 
-    private static string[] GetCombinedShaders(PlaybackRenderingPreferences preferences)
+    private static string FindAdaptiveSharpenShader()
+        => Path.Combine(Package.Current.InstalledPath, "Assets", "igv", "adaptive-sharpen_luma.glsl");
+
+    private static string[] GetCombinedShaders(ShaderSelection selection)
     {
         var shaders = new List<string>();
-        shaders.AddRange(FindAnime4KShaders(preferences.Anime4K));
-        shaders.AddRange(FindArtCNNShaders(preferences.ArtCNN));
-        shaders.AddRange(FindRavuShaders(preferences.Ravu));
-        shaders.AddRange(FindNnedi3Shaders(preferences.Nnedi3));
+        shaders.AddRange(FindAnime4KShaders(selection.Anime4K));
+        shaders.AddRange(FindArtCNNShaders(selection.ArtCNN));
+        shaders.AddRange(FindRavuShaders(selection.Ravu));
+        shaders.AddRange(FindNnedi3Shaders(selection.Nnedi3));
+        if (selection.AdaptiveSharpen)
+            shaders.Add(FindAdaptiveSharpenShader());
         return [.. shaders.Distinct()];
     }
 

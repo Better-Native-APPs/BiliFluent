@@ -8,6 +8,7 @@ using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Services.Articles;
 using BiliCopilot.UI.Pages;
 using BiliCopilot.UI.Platform.Settings;
+using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Services.Favorites;
 using BiliCopilot.UI.Services.Notifications;
 using BiliCopilot.UI.Toolkits;
@@ -52,8 +53,25 @@ public sealed partial class SettingsPageViewModel(
 
     internal PlaybackRenderingPreferences ReadPlaybackRendering() => PlaybackRenderingPreferences.Read(appSettings);
 
-    internal void WritePlaybackRenderingMode<T>(string key, T mode) where T : struct, Enum
-        => appSettings.WriteLocalSetting(key, mode);
+    internal PlaybackRenderingPreferences SelectShaderMode(ShaderEnhancementMode mode)
+        => PlaybackRenderingPreferences.SelectMode(appSettings, mode);
+
+    internal void WriteShaderPreferences(PlaybackRenderingPreferences preferences)
+        => preferences.WriteShaders(appSettings);
+
+    internal void WriteNvidiaVsr(VsrScale scale)
+        => PlaybackRenderingPreferences.WriteNvidiaVsr(appSettings, scale);
+
+    internal async Task<bool> IsLowPowerForShaderAutoAsync()
+    {
+        var hasCustomConfig = PreferDecode == PreferDecodeType.Custom;
+        var profile = MpvBuiltInProfile;
+        var preferredAdapter = MpvGpuAdapterPolicy.SelectPreferredAdapterName(
+            PreferDecode, hasCustomConfig, D3D11AdapterName, VulkanDeviceName);
+        var selection = await DxgiRenderAdapterQuery.TryQueryAdapterAsync(preferredAdapter);
+        return MpvRenderProfilePolicy.IsLowPowerForShaders(
+            MpvRenderProfilePolicy.Decide(profile, selection.Adapter, hasCustomConfig), selection.Adapter);
+    }
 
     [RelayCommand]
     private void Initialize()

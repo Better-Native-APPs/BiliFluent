@@ -84,6 +84,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             Client.ErrorOccurred -= OnClientErrorOccurred;
             Client.CacheStateChanged -= OnClientCacheStateChanged;
             Client.ReachFileLoaded -= OnChapterFileLoaded;
+            DetachShaderHeightWatcher();
         }
 
         if (Player is not null)

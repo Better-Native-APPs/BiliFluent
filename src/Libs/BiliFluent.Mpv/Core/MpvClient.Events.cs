@@ -43,6 +43,9 @@ public sealed partial class MpvClient
     /// </summary>
     public event EventHandler? ReachFileLoaded;
 
+    /// <summary>The decoded source height became available, changed or was cleared.</summary>
+    public event EventHandler? SourceVideoHeightChanged;
+
     /// <summary>
     /// The pause set by the user or the app changed; the value is the new state.
     /// Raised on the event loop thread.
@@ -236,13 +239,19 @@ public sealed partial class MpvClient
 
     private unsafe void HandleObservePropertyChanged(MpvEventProperty* eventProp)
     {
+        var name = Marshal.PtrToStringUTF8((nint)eventProp->Name);
+        if (name == SourceVideoHeight)
+        {
+            SourceVideoHeightChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         var data = eventProp->Data;
         if (data == null)
         {
             return;
         }
 
-        var name = Marshal.PtrToStringUTF8((nint)eventProp->Name);
         if (name is "sid" or "secondary-sid" or "sub-visibility" or "secondary-sub-visibility" or "track-list")
         {
             TraceSubtitleState(name, "property-change");

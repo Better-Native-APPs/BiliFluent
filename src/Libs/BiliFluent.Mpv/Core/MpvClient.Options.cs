@@ -404,7 +404,7 @@ public sealed partial class MpvClient
     {
         var errorCode = MpvError.Success;
         var shadersStr = string.Join(';', shaders);
-        await Task.Run(() => errorCode = _handle.SetOptionString("glsl-shaders", shadersStr));
+        await Task.Run(() => errorCode = _handle.SetPropertyString("options/glsl-shaders", shadersStr));
         ThrowIfFailed(errorCode, "Mpv | set shaders failed");
     }
 
