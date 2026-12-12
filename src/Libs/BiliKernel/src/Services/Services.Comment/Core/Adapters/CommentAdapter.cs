@@ -50,8 +50,8 @@ internal static class CommentAdapter
         var member = info.Member;
         var authorMid = info.Mid > 0 ? info.Mid : member.Mid;
         var userProfile = UserAdapterBase.CreateUserProfile(member.Mid, member.Name, member.Face, 96d);
-        var profileDetail = new UserDetailProfile(userProfile, default, Convert.ToInt32(member.Level), member.VipType > 0, member.IsSeniorMember > 0);
-        var communityInfo = new CommentCommunityInformation(id, info.Like, Convert.ToInt32(info.Count), control?.Action == 1);
+        var profileDetail = new UserDetailProfile(userProfile, default, (int)Math.Max(0, Math.Min(int.MaxValue, member.Level)), member.VipType > 0, member.IsSeniorMember > 0);
+        var communityInfo = new CommentCommunityInformation(id, info.Like, (int)Math.Max(0, Math.Min(int.MaxValue, info.Count)), control?.Action == 1);
         var content = info.Content.ToEmoteText();
         return new CommentInformation(id, content, rootId, isTop, profileDetail, publishTime, communityInfo)
         {

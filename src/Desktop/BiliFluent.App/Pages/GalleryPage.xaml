@@ -210,7 +210,7 @@
                             <controls:BasicCoverImage
                                 Width="100"
                                 Height="80"
-                                DecodeWidth="400"
+                                DecodeWidth="200"
                                 Source="{x:Bind Uri}" />
                         </ItemContainer>
                     </DataTemplate>

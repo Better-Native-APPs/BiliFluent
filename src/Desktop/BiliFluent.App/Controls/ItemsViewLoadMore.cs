@@ -9,10 +9,8 @@ namespace BiliCopilot.UI.Controls;
 /// </summary>
 public static class ItemsViewLoadMore
 {
-    /// <summary>
-    /// 距离底部多少像素以内时触发加载.
-    /// </summary>
-    private const double LoadMoreThreshold = 1600d;
+    internal static double GetPrefetchDistance(double viewportHeight)
+        => Math.Clamp(viewportHeight * 0.9d, 500d, 1200d);
 
     /// <summary>
     /// 加载更多命令.
@@ -109,7 +107,7 @@ public static class ItemsViewLoadMore
             {
                 // 排队期间可能已被卸载或隐藏，执行时重新判断.
                 if (_scroll is { } scroll
-                    && _gate.TryEnter(_view, scroll.Content as FrameworkElement, scroll.ExtentHeight, scroll.ViewportHeight, scroll.VerticalOffset, LoadMoreThreshold, isFollowUp))
+                    && _gate.TryEnter(_view, scroll.Content as FrameworkElement, scroll.ExtentHeight, scroll.ViewportHeight, scroll.VerticalOffset, GetPrefetchDistance(scroll.ViewportHeight), isFollowUp))
                 {
                     GetCommand(_view)?.Execute(default);
                 }

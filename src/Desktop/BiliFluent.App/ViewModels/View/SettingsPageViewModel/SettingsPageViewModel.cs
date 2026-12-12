@@ -30,11 +30,15 @@ namespace BiliCopilot.UI.ViewModels.View;
 /// </summary>
 public sealed partial class SettingsPageViewModel : ViewModelBase
 {
+    private const long CacheSizeLifetimeMilliseconds = 30_000;
     private long _cacheSizeRefreshVersion;
+    private long _cacheSizeLoadVersion;
+    private long _cacheSizeValidUntil;
+    private Task? _cacheSizeLoad;
     private int _cacheClearOperations;
 
     [RelayCommand]
-    private async Task InitializeAsync()
+    private void Initialize()
     {
         IsCommandDanmakuEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
         IsHighEnergyBarVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsHighEnergyBarVisible, true);
@@ -42,7 +46,6 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         if (_isInitialized)
         {
             IsErrorTelemetryEnabled = SettingsToolkit.ReadLocalSetting(SettingNames.IsErrorTelemetryEnabled, false);
-            await LoadCacheSizeAsync();
             return;
         }
 
@@ -145,8 +148,6 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         PackageVersion = this.Get<IAppToolkit>().GetPackageVersion();
         CheckMpvConfigVisible();
         LoadCustomLibmpvSettings();
-        await LoadCacheSizeAsync();
-
         if (GpuDevices.Count == 0)
         {
             GpuDevices.Add("Auto");
@@ -216,7 +217,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         if (result == ContentDialogResult.Primary)
         {
             // Invalidate pending scans before deletion, not just when the next scan starts.
-            _cacheSizeRefreshVersion++;
+            InvalidateCacheSize();
             _cacheClearOperations++;
             try
             {
@@ -238,22 +239,41 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         }
     }
 
-    private async Task LoadCacheSizeAsync()
+    internal Task LoadCacheSizeAsync()
     {
         // These counters and bound properties are accessed only on the existing UI context.
-        var refreshVersion = ++_cacheSizeRefreshVersion;
-        if (_cacheClearOperations > 0)
+        if (_cacheClearOperations > 0 || Environment.TickCount64 < _cacheSizeValidUntil)
         {
-            return;
+            return Task.CompletedTask;
         }
 
+        if (_cacheSizeLoad is { IsCompleted: false } pending && _cacheSizeLoadVersion == _cacheSizeRefreshVersion)
+        {
+            return pending;
+        }
+
+        _cacheSizeLoadVersion = _cacheSizeRefreshVersion;
+        return _cacheSizeLoad = CalculateCacheSizeAsync(_cacheSizeLoadVersion);
+    }
+
+    private void InvalidateCacheSize()
+    {
+        _cacheSizeRefreshVersion++;
+        _cacheSizeValidUntil = 0;
+    }
+
+    private async Task CalculateCacheSizeAsync(long refreshVersion)
+    {
         try
         {
             var size = await Task.Run(() =>
-                ManagedTemporaryCache.CalculateSize(NativeCoverImageCache.CacheDirectory)
-                + ManagedTemporaryCache.CalculateSize(ManagedTemporaryCache.GetDirectory("InvalidFavoriteCache"))
-                + ManagedTemporaryCache.CalculateSize(ArticleTempCache.CacheDirectory)
-                + ManagedTemporaryCache.CalculateSize(AppLogLevelController.GetEffectiveLogDirectory(), unlockedOnly: true));
+            {
+                ManagedTemporaryCache.ClearLegacyImageCache();
+                return ManagedTemporaryCache.CalculateSize(NativeCoverImageCache.CacheDirectory)
+                    + ManagedTemporaryCache.CalculateSize(ManagedTemporaryCache.GetDirectory("InvalidFavoriteCache"))
+                    + ManagedTemporaryCache.CalculateSize(ArticleTempCache.CacheDirectory)
+                    + ManagedTemporaryCache.CalculateSize(AppLogLevelController.GetEffectiveLogDirectory(), unlockedOnly: true);
+            });
             if (refreshVersion != _cacheSizeRefreshVersion)
             {
                 return;
@@ -263,6 +283,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
             TotalImageCacheSize = size == 0
                 ? ResourceToolkit.GetLocalizedString(StringNames.NoCache)
                 : size.Bytes().Humanize();
+            _cacheSizeValidUntil = Environment.TickCount64 + CacheSizeLifetimeMilliseconds;
         }
         catch (Exception ex)
         {
@@ -642,7 +663,7 @@ public sealed partial class SettingsPageViewModel : ViewModelBase
         if (!value && _isInitialized)
         {
             this.Get<IInvalidFavoriteRestoreService>().ClearCache();
-            _ = LoadCacheSizeAsync();
+            InvalidateCacheSize();
         }
     }
 

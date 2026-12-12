@@ -97,6 +97,7 @@ public sealed partial class SettingsPage : SettingsPageBase
         // Associate this exact page with the app's single runtime (it calls BindSponsorSettings when ready).
         ResolveSponsorRuntime()?.BindSettingsPage(this);
         ViewModel.InitializeCommand.Execute(default);
+        LoadActiveCategoryData();
     }
 
     /// <inheritdoc/>
@@ -256,6 +257,15 @@ public sealed partial class SettingsPage : SettingsPageBase
         SyncCategorySelection();
         RefreshVisibleContent();
         ContentScrollViewer?.ChangeView(null, 0, null, true);
+        LoadActiveCategoryData();
+    }
+
+    private void LoadActiveCategoryData()
+    {
+        if (_pageLoaded && _activeCategory == SettingsCategory.CacheAndLogging)
+        {
+            _ = ViewModel.LoadCacheSizeAsync();
+        }
     }
 
     private void SyncCategorySelection()

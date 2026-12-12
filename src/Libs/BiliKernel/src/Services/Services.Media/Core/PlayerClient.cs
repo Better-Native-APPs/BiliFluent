@@ -11,18 +11,22 @@ using Richasy.BiliKernel.Http;
 using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Media;
 using Richasy.BiliKernel.Services.Media.Core.Models;
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace Richasy.BiliKernel.Services.Media.Core;
 
 internal sealed class PlayerClient
 {
+    private const int LivePacketHeaderLength = 16;
+    private const int MaxLiveSocketMessageSize = 1024 * 1024;
+    private const int MaxExpandedLiveMessageSize = 4 * 1024 * 1024;
+
     private readonly BiliHttpClient _httpClient;
     private readonly BiliAuthenticator _authenticator;
     private readonly IBiliTokenResolver _tokenResolver;
@@ -586,7 +590,7 @@ internal sealed class PlayerClient
         await socket.SendAsync(new ArraySegment<byte>(msgData), WebSocketMessageType.Binary, true, cancellationToken).ConfigureAwait(false);
     }
 
-    public static async Task<IReadOnlyList<LiveMessage>?> GetLiveSocketMessagesAsync(ClientWebSocket socket, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<LiveMessage>?> GetLiveSocketMessagesAsync(WebSocket socket, CancellationToken cancellationToken)
     {
         if (socket.State != WebSocketState.Open)
         {
@@ -594,63 +598,91 @@ internal sealed class PlayerClient
         }
 
         var buffer = new byte[4096];
-        var result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
-        return result.MessageType == WebSocketMessageType.Close
-            ? default
-            : ParseLiveData(buffer);
+        using var message = new MemoryStream();
+        WebSocketReceiveResult result;
+        do
+        {
+            result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
+            if (result.MessageType == WebSocketMessageType.Close)
+            {
+                return null;
+            }
+
+            if (result.Count > MaxLiveSocketMessageSize - message.Length)
+            {
+                // 不留半条消息给下一次接收，也不继续等超限消息的尾部。
+                socket.Abort();
+                return null;
+            }
+
+            message.Write(buffer, 0, result.Count);
+        }
+        while (!result.EndOfMessage);
+
+        return result.MessageType == WebSocketMessageType.Binary
+            ? ParseLiveData(message.GetBuffer().AsSpan(0, (int)message.Length))
+            : null;
     }
 
-    private static IReadOnlyList<LiveMessage>? ParseLiveData(byte[] data)
+    private static IReadOnlyList<LiveMessage>? ParseLiveData(ReadOnlySpan<byte> data)
     {
-        // 协议版本。
-        // 0为JSON，可以直接解析；
-        // 1为房间人气值,Body为Int32；
-        // 2为压缩过Buffer，需要解压再处理
-        var protocolVersion = BitConverter.ToInt32(new byte[4] { data[7], data[6], 0, 0 }, 0);
+        var messages = new List<LiveMessage>();
+        var expansionBudget = MaxExpandedLiveMessageSize;
+        return TryParseLivePackets(data, messages, ref expansionBudget, allowCompression: true) && messages.Count > 0
+            ? messages
+            : null;
+    }
 
-        // 操作类型。
-        // 3=心跳回应，内容为房间人气值；
-        // 5=通知，弹幕、广播等全部信息；
-        // 8=进房回应，空
-        var operation = BitConverter.ToInt32(data.Skip(8).Take(4).Reverse().ToArray(), 0);
-
-        // 内容
-        var body = data.Skip(16).ToArray();
-        if (operation == 8)
+    private static bool TryParseLivePackets(ReadOnlySpan<byte> data, List<LiveMessage> messages, ref int expansionBudget, bool allowCompression)
+    {
+        while (!data.IsEmpty)
         {
-            return [new LiveMessage(LiveMessageType.ConnectSuccess, "弹幕连接成功")];
-        }
-        else if (operation == 3)
-        {
-            Array.Reverse(body);
-            var online = BitConverter.ToInt32(body, 0);
-            return [new LiveMessage(LiveMessageType.Online, online)];
-        }
-        else if (operation == 5)
-        {
-            if (protocolVersion == 2)
+            if (data.Length < LivePacketHeaderLength)
             {
-                body = DecompressData(body);
+                return false;
             }
 
-            var text = Encoding.UTF8.GetString(body);
-
-            // 可能有多条数据，做个分割
-            var textLines = Regex.Split(text, "[\x00-\x1f]+").Where(x => x.Length > 2 && x[0] == '{').ToArray();
-            var messages = new List<LiveMessage>();
-            foreach (var item in textLines)
+            var packetLength = BinaryPrimitives.ReadInt32BigEndian(data);
+            var headerLength = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(4));
+            if (headerLength < LivePacketHeaderLength || packetLength < headerLength || packetLength > data.Length)
             {
-                var m = ParseMessage(item);
-                if (m != null)
-                {
-                    messages.Add(m);
-                }
+                return false;
             }
 
-            return messages;
+            var protocolVersion = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(6));
+            var operation = BinaryPrimitives.ReadInt32BigEndian(data.Slice(8));
+            var body = data.Slice(headerLength, packetLength - headerLength);
+            data = data.Slice(packetLength);
+            switch (operation)
+            {
+                case 8:
+                    messages.Add(new LiveMessage(LiveMessageType.ConnectSuccess, "弹幕连接成功"));
+                    break;
+                case 3:
+                    if (body.Length < sizeof(int)) return false;
+                    messages.Add(new LiveMessage(LiveMessageType.Online, BinaryPrimitives.ReadInt32BigEndian(body)));
+                    break;
+                case 5 when protocolVersion == 2:
+                    // 压缩容器内仍是带头部的数据包；只接受一层压缩，并共用整个消息的解压额度。
+                    if (!allowCompression
+                        || DecompressData(body, ref expansionBudget) is not { } expanded
+                        || !TryParseLivePackets(expanded, messages, ref expansionBudget, allowCompression: false))
+                    {
+                        return false;
+                    }
+                    break;
+                case 5 when protocolVersion is 0 or 1:
+#if NETSTANDARD2_0
+                    var text = Encoding.UTF8.GetString(body.ToArray());
+#else
+                    var text = Encoding.UTF8.GetString(body);
+#endif
+                    if (ParseMessage(text) is { } message) messages.Add(message);
+                    break;
+            }
         }
 
-        return default;
+        return true;
     }
 
     private static LiveMessage? ParseMessage(string jsonMessage)
@@ -665,7 +697,7 @@ internal sealed class PlayerClient
                 return default;
             }
 
-            var doc = JsonDocument.Parse(jsonMessage);
+            using var doc = JsonDocument.Parse(jsonMessage);
             var obj = doc.RootElement;
             var cmd = obj.GetProperty("cmd").ToString();
             if (cmd.Contains("DANMU_MSG"))
@@ -805,28 +837,30 @@ internal sealed class PlayerClient
     /// <summary>
     /// 解压直播数据.
     /// </summary>
-    /// <param name="data">数据.</param>
-    /// <returns>解压后的数据.</returns>
-    private static byte[] DecompressData(byte[] data)
+    private static byte[]? DecompressData(ReadOnlySpan<byte> data, ref int expansionBudget)
     {
-        using var outBuffer = new MemoryStream();
-        using var compressedZipStream = new DeflateStream(new MemoryStream(data, 2, data.Length - 2), CompressionMode.Decompress);
-        var block = new byte[1024];
-        while (true)
+        // The server wraps deflate in a two-byte zlib header and a four-byte checksum.
+        if (data.Length <= 6) return null;
+        try
         {
-            var bytesRead = compressedZipStream.Read(block, 0, block.Length);
-            if (bytesRead <= 0)
+            using var compressed = new MemoryStream(data.Slice(2, data.Length - 6).ToArray(), writable: false);
+            using var stream = new DeflateStream(compressed, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            var block = new byte[4096];
+            int count;
+            while ((count = stream.Read(block, 0, block.Length)) != 0)
             {
-                break;
+                if (count > expansionBudget) return null;
+                expansionBudget -= count;
+                output.Write(block, 0, count);
             }
-            else
-            {
-                outBuffer.Write(block, 0, bytesRead);
-            }
-        }
 
-        compressedZipStream.Close();
-        return outBuffer.ToArray();
+            return output.ToArray();
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
     }
 
     private static ClientWebSocket CreateLiveSocket()
