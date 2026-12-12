@@ -369,6 +369,11 @@ tools/Prompt.txt
 */.vitepress/cache/
 */.vitepress/dist/
 
+# BiliFluent documentation site
+website/node_modules/
+website/docs/.vitepress/dist/
+website/docs/.vitepress/cache/
+
 # WheelScrollService built files
 src/Desktop/BiliFluent.App/Assets/WheelScrollService.exe
 src/Desktop/BiliFluent.App/Assets/WheelScrollService.dll
