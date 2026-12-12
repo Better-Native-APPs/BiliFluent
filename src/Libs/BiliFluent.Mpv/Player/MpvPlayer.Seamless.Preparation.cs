@@ -53,15 +53,17 @@ public sealed partial class MpvPlayer
         operation.TargetKey = (operation.Kind == MpvRelayStreamKind.Video ? "sv" : "sa") + operation.Id;
         var fetchUrl = relay.Register(operation.PrefetchKey, new() { Upstreams = nodes, Current = target.Current, Headers = headers });
         int? addedId = null;
+        ChunkedPayload? fragments = null;
+        ChunkedPayload? audioOpening = null;
         try
         {
-            var (head, length) = await FetchSeamlessRangeAsync(fetchUrl, new(0, indexRange.Last), preparationToken).ConfigureAwait(false);
-            var index = DashIndex.Parse(head, initialization, indexRange);
+            var fetchedHead = await FetchSeamlessRangeAsync(fetchUrl, new(0, indexRange.Last), preparationToken).ConfigureAwait(false);
+            using var head = fetchedHead.Bytes;
+            var length = fetchedHead.Length;
+            var index = DashIndex.Parse(head.AsSequence(), initialization, indexRange);
             if (index.EndOffset > length) throw new InvalidDataException("DASH fragment references exceed the original file.");
             var first = 0;
             var count = 0;
-            byte[] fragments = [];
-            byte[]? audioOpening = null;
             var openingPreparation = TimeSpan.Zero;
             for (var attempt = 0; attempt < 3; attempt++)
             {
@@ -69,7 +71,7 @@ public sealed partial class MpvPlayer
                 var throughput = EstimateSeamlessThroughput(relay.GetStatistics(operation.PrefetchKey)?.ThroughputObservation,
                     GetSelectedRelayStatistics(MpvRelayStreamKind.Video)?.ThroughputObservation, DateTimeOffset.UtcNow);
                 first = operation.Kind == MpvRelayStreamKind.Video
-                    ? FindSeamlessVideoFragment(index, position, speed, throughput, head.LongLength,
+                    ? FindSeamlessVideoFragment(index, position, speed, throughput, head.Length,
                         (SeamlessPreparationTimeout - preparation.Elapsed).TotalSeconds)
                     : index.FragmentAt(position);
                 if (operation.Kind == MpvRelayStreamKind.Video && _logger.IsEnabled(LogLevel.Debug))
@@ -81,9 +83,9 @@ public sealed partial class MpvPlayer
                         var last = index.Fragments[Math.Min(candidate + 1, index.Fragments.Count - 1)];
                         var fragmentBytes = last.EndOffset - fragment.Offset;
                         var lead = SeamlessVideoLead(speed) + (throughput is { } rate
-                            ? (head.LongLength + fragmentBytes) / rate * 1.5 * speed : 0);
+                            ? (head.Length + fragmentBytes) / rate * 1.5 * speed : 0);
                         _logger.LogDebug("Mpv | seamless lead est-kbps={EstimateKbps:F0} fragment-bytes={FragmentBytes} head-bytes={HeadBytes} lead-secs={LeadSeconds:F3} boundary-secs={BoundarySeconds:F3} selected={Selected}",
-                            throughput.GetValueOrDefault() * 8 / 1000, fragmentBytes, head.LongLength, lead, fragment.Time, first >= 0);
+                            throughput.GetValueOrDefault() * 8 / 1000, fragmentBytes, head.Length, lead, fragment.Time, first >= 0);
                     }
                 }
                 if (first < 0 && throughput is > 0 && double.IsFinite(throughput.Value)
@@ -93,9 +95,10 @@ public sealed partial class MpvPlayer
                 count = Math.Min(operation.Kind == MpvRelayStreamKind.Video ? 2 : 3, index.Fragments.Count - first);
                 var fragmentRange = new DashByteRange(index.Fragments[first].Offset, index.Fragments[first + count - 1].EndOffset - 1);
                 if (fragmentRange.Length > SeamlessMaximumFragmentBytes) return new(MpvSeamlessSwitchStatus.NotSupported, MpvSeamlessSwitchReason.RestrictedFormat, Preparation: preparation.Elapsed);
+                fragments?.Dispose();
                 var fetched = await FetchSeamlessRangeAsync(fetchUrl, fragmentRange, preparationToken).ConfigureAwait(false);
-                if (fetched.Length != length) throw new InvalidDataException("DASH file length changed during preparation.");
                 fragments = fetched.Bytes;
+                if (fetched.Length != length) throw new InvalidDataException("DASH file length changed during preparation.");
                 CheckSeamlessContinuity(operation, out position);
                 if (operation.Kind == MpvRelayStreamKind.Audio || index.Fragments[first].Time >= position + SeamlessVideoLead(speed)) break;
                 if (attempt == 2) return new(MpvSeamlessSwitchStatus.Failed, MpvSeamlessSwitchReason.MissedBoundary, Preparation: preparation.Elapsed);
@@ -106,12 +109,12 @@ public sealed partial class MpvPlayer
                 // Cache only the observed small forward-read window. At distant positions
                 // mpv opens at zero, then requests the current fragment directly by Range.
                 var openingEnd = index.Fragments[first].Offset;
-                if (openingEnd > head.LongLength && openingEnd - head.LongLength <= SeamlessAudioOpeningGapLimit)
+                if (openingEnd > head.Length && openingEnd - head.Length <= SeamlessAudioOpeningGapLimit)
                 {
                     var openingClock = Stopwatch.StartNew();
-                    var opening = await FetchSeamlessRangeAsync(fetchUrl, new(head.LongLength, openingEnd - 1), preparationToken).ConfigureAwait(false);
-                    if (opening.Length != length) throw new InvalidDataException("DASH file length changed during opening preload.");
+                    var opening = await FetchSeamlessRangeAsync(fetchUrl, new(head.Length, openingEnd - 1), preparationToken).ConfigureAwait(false);
                     audioOpening = opening.Bytes;
+                    if (opening.Length != length) throw new InvalidDataException("DASH file length changed during opening preload.");
                     openingPreparation = openingClock.Elapsed;
                 }
             }
@@ -122,26 +125,33 @@ public sealed partial class MpvPlayer
             RelayVirtualOffsetMap? map = null;
             long preloadedBytes;
             string targetUrl;
+            var preparedFragments = fragments!;
             if (operation.Kind == MpvRelayStreamKind.Video)
             {
-                var rebuilt = index.BuildHead(first);
-                map = new(rebuilt.Length, fragments.Length, index.Fragments[first].Offset, length);
+                using var rewrittenIndex = index.BuildIndexBox(first);
+                var headLength = checked(index.InitializationLength + rewrittenIndex.Length);
+                map = new(headLength, preparedFragments.Length, index.Fragments[first].Offset, length);
                 preloadedBytes = map.PrefixLength;
                 operation.Boundary = index.Fragments[first].Time;
-                targetUrl = relay.RegisterVirtualMp4(operation.TargetKey, new()
+                targetUrl = relay.Register(operation.TargetKey, new()
                 {
-                    Upstreams = nodes, Current = current, Headers = headers, Head = rebuilt, Fragments = fragments,
-                    FirstFragmentOffset = index.Fragments[first].Offset, UpstreamLength = length,
+                    Upstreams = nodes, Current = current, Headers = headers, Length = map.Length, VirtualMap = map,
+                    Preloaded =
+                    [
+                        new(0, head, checked((int)initialization.First), index.InitializationLength),
+                        new(index.InitializationLength, rewrittenIndex, 0, rewrittenIndex.Length),
+                        new(headLength, preparedFragments, 0, preparedFragments.Length),
+                    ],
                 });
             }
             else
             {
-                var preloaded = new List<RelayPreload> { new(0, head) };
-                if (audioOpening is not null) preloaded.Add(new(head.LongLength, audioOpening));
+                var preloaded = new List<RelayPreload> { new(0, head, 0, head.Length) };
+                if (audioOpening is not null) preloaded.Add(new(head.Length, audioOpening, 0, audioOpening.Length));
                 var currentStart = index.Fragments[first].Offset;
-                var overlap = checked((int)Math.Clamp(head.LongLength - currentStart, 0, fragments.LongLength));
-                if (overlap < fragments.Length) preloaded.Add(new(currentStart + overlap, fragments.AsMemory(overlap)));
-                preloadedBytes = preloaded.Sum(part => (long)part.Data.Length);
+                var overlap = (int)Math.Clamp(head.Length - currentStart, 0, preparedFragments.Length);
+                if (overlap < preparedFragments.Length) preloaded.Add(new(currentStart + overlap, preparedFragments, overlap, preparedFragments.Length - overlap));
+                preloadedBytes = preloaded.Sum(part => (long)part.Length);
                 if (preloadedBytes > SeamlessMaximumFragmentBytes)
                     return new(MpvSeamlessSwitchStatus.NotSupported, MpvSeamlessSwitchReason.RestrictedFormat, Preparation: preparation.Elapsed);
                 targetUrl = relay.RegisterPreloaded(operation.TargetKey, new()
@@ -202,13 +212,15 @@ public sealed partial class MpvPlayer
                 preparation.Elapsed, operation.WaitElapsed, preparationStats?.Failovers ?? 0)
             {
                 PreloadedBytes = preloadedBytes,
-                AudioOpeningGapBytes = operation.Kind == MpvRelayStreamKind.Audio ? Math.Max(0, index.Fragments[first].Offset - head.LongLength) : 0,
-                AdditionalOpeningBytes = audioOpening?.LongLength ?? 0,
+                AudioOpeningGapBytes = operation.Kind == MpvRelayStreamKind.Audio ? Math.Max(0, index.Fragments[first].Offset - head.Length) : 0,
+                AdditionalOpeningBytes = audioOpening?.Length ?? 0,
                 OpeningPreparation = openingPreparation,
             };
         }
         finally
         {
+            fragments?.Dispose();
+            audioOpening?.Dispose();
             relay.Unregister(operation.PrefetchKey);
             if (!operation.Committed)
             {
@@ -229,7 +241,7 @@ public sealed partial class MpvPlayer
         }
     }
 
-    private async Task<(byte[] Bytes, long Length)> FetchSeamlessRangeAsync(string url, DashByteRange range, CancellationToken token)
+    private async Task<(ChunkedPayload Bytes, long Length)> FetchSeamlessRangeAsync(string url, DashByteRange range, CancellationToken token)
     {
         if (range.Length > SeamlessMaximumFragmentBytes) throw new InvalidDataException("DASH preload exceeds its memory budget.");
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -238,8 +250,8 @@ public sealed partial class MpvPlayer
         if (response.StatusCode != HttpStatusCode.PartialContent || response.Content.Headers.ContentRange is not { From: { } first, To: { } last, Length: { } length }
             || first != range.First || last != range.Last || length <= last || response.Content.Headers.ContentLength != range.Length)
             throw new InvalidDataException("DASH preload response does not match its requested range.");
-        var bytes = await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false);
-        if (bytes.LongLength != range.Length) throw new InvalidDataException("DASH preload body is incomplete.");
+        var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        var bytes = await ChunkedPayload.ReadAsync(stream, checked((int)range.Length), token).ConfigureAwait(false);
         return (bytes, length);
     }
 

@@ -41,6 +41,7 @@ internal static class Program
                 SeamlessTimingChecks.Run(report);
                 await RelayChecks.RunAsync(report);
                 await MemoryRelayChecks.RunAsync(report);
+                await ChunkedPayloadChecks.RunAsync(report);
                 await DisposeChecks.RunAsync(report);
                 await ThroughputChecks.RunAsync(report);
                 await RelayQueryChecks.RunAsync(report);

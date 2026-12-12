@@ -1,5 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
+using System.Buffers;
 using System.Buffers.Binary;
 using Richasy.MpvKernel.Dash;
 using Richasy.MpvKernel.Relay;
@@ -36,7 +37,10 @@ internal static class DashChecks
             report.Equal($"sidx v{version}: FragmentAt after", 2, index.FragmentAt(index.EndTime + 100));
             for (var first = 0; first < 3; first++)
             {
-                var rebuilt = index.BuildHead(first);
+                using var rewritten = index.BuildIndexBox(first);
+                var rebuilt = new byte[index.InitializationLength + rewritten.Length];
+                head.AsSpan(0, index.InitializationLength).CopyTo(rebuilt);
+                rewritten.AsSequence().CopyTo(rebuilt.AsSpan(index.InitializationLength));
                 var again = Parse(rebuilt);
                 report.Equal($"head v{version}/{first}: rewritten v1", (byte)1, again.Version);
                 report.Check($"head v{version}/{first}: initialization unchanged", rebuilt.AsSpan(0, 16).SequenceEqual(head.AsSpan(0, 16)));
