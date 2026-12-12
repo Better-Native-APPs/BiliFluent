@@ -18,6 +18,10 @@ namespace BiliCopilot.UI.Controls.Danmaku;
 /// </summary>
 public static partial class BilibiliDanmakuParser
 {
+    private const int MaxAdvancedPayloadLength = 16_384;
+    private const int MaxMotionPathLength = 8_192;
+    private const int MaxMotionPathPoints = 512;
+
     /// <summary>
     /// 从 protobuf 弹幕列表中获取弹幕.
     /// </summary>
@@ -83,7 +87,7 @@ public static partial class BilibiliDanmakuParser
             }
             else
             {
-                Debug.WriteLine($"Failed to create danmaku: {danmakuElem.Content}");
+                Debug.WriteLine($"Failed to create danmaku: {danmakuElem.Id}");
             }
         }
 
@@ -175,6 +179,7 @@ public static partial class BilibiliDanmakuParser
 
             if (danmakuItem.Mode == DanmakuMode.Advanced)
             {
+                if (danmakuElem.Content.Length > MaxAdvancedPayloadLength) return null;
                 var content = danmakuElem.Content.Trim();
                 if (!content.StartsWith("[") || !content.EndsWith("]"))
                 {
@@ -259,13 +264,15 @@ public static partial class BilibiliDanmakuParser
                         || valueArray[13].Trim() == "null";
                     if (valueArray.Length > 14)
                     {
-                        danmakuItem.MotionPath = ParseMotionPath(valueArray[14]);
+                        if (valueArray[14].Length > MaxMotionPathLength) return null;
+                        danmakuItem.MotionPath = ParseMotionPath(valueArray[14], out var exceedsPointLimit);
+                        if (exceedsPointLimit) return null;
                     }
                     danmakuItem.KeepDefinedFontSize = true;
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"Failed to parse advanced mode danmaku: {content} Exception: {ex.Message}");
+                    Debug.WriteLine($"Failed to parse advanced mode danmaku: {danmakuElem.Id} Exception: {ex.GetType().Name}");
                     return null;
                 }
             }
@@ -284,8 +291,9 @@ public static partial class BilibiliDanmakuParser
     [GeneratedRegex(@"\G[\s,]*(?:([MmLlHhVv])|([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?))", RegexOptions.CultureInvariant)]
     private static partial Regex PathToken();
 
-    private static IReadOnlyList<Vector2>? ParseMotionPath(string path)
+    private static IReadOnlyList<Vector2>? ParseMotionPath(string path, out bool exceedsPointLimit)
     {
+        exceedsPointLimit = false;
         var points = new List<Vector2>();
         var current = Vector2.Zero;
         var command = '\0';
@@ -334,6 +342,11 @@ public static partial class BilibiliDanmakuParser
                     break;
             }
             if (!float.IsFinite(current.X) || !float.IsFinite(current.Y)) return null;
+            if (points.Count == MaxMotionPathPoints)
+            {
+                exceedsPointLimit = true;
+                return null;
+            }
             points.Add(current);
         }
 

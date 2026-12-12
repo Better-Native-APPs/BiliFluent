@@ -7,6 +7,8 @@ namespace BiliCopilot.UI.Services;
 /// <summary>App-owned disposable storage; never scans or deletes unrelated temporary data.</summary>
 internal static class ManagedTemporaryCache
 {
+    private static int _legacyImageCacheAttempted;
+
     internal static string GetDirectory(string name)
     {
         try
@@ -64,10 +66,12 @@ internal static class ManagedTemporaryCache
 
     internal static void ClearLegacyImageCache()
     {
+        // No repeated traversal this session, including when the folder is absent or locked.
+        if (Interlocked.Exchange(ref _legacyImageCacheAttempted, 1) != 0) return;
+
         try
         {
             var path = Path.Combine(Microsoft.Windows.Storage.ApplicationData.GetDefault().LocalCacheFolder.Path, "ImageExCache");
-            ClearDirectory(path);
             if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
         }
         catch (Exception ex) when (IsAccessFailure(ex)) { }

@@ -71,11 +71,7 @@ public sealed partial class MpvPlayer
                 PostCounted(_ => Duration = (double)e.Data!);
                 break;
             case MpvClientEventId.PositionChanged:
-                var positionVersion = Interlocked.Increment(ref _positionUpdateVersion);
-                PostCounted(_ =>
-                {
-                    if (positionVersion == Interlocked.Read(ref _positionUpdateVersion)) Position = (double)e.Data!;
-                });
+                QueuePosition((double)e.Data!);
                 break;
             case MpvClientEventId.FullScreenChanged:
                 PostCounted(_ => IsFullScreen = (bool)e.Data!);
@@ -128,8 +124,76 @@ public sealed partial class MpvPlayer
     {
         RunPlayerCallback(() =>
         {
-            Client.CountUiPost();
-            _uiContext.Post(_ => RunPlayerCallback(() => callback(null), "ui-post"), null);
+            lock (_uiPostSync)
+            {
+                var epoch = ++_uiPostEpoch;
+                EnqueueCounted(() =>
+                {
+                    // If coalescing moved a position past this state (e.g. Seeking or EOF),
+                    // deliver it here only if it originally preceded this state.
+                    PendingPosition? position;
+                    lock (_uiPostSync)
+                    {
+                        position = TakePositionThroughLocked(epoch - 1);
+                    }
+                    try { ApplyPendingPosition(position); }
+                    finally { callback(null); }
+                });
+            }
         }, "ui-enqueue");
+    }
+
+    private void QueuePosition(double value)
+    {
+        lock (_uiPostSync)
+        {
+            var version = Interlocked.Increment(ref _positionUpdateVersion);
+            Interlocked.Exchange(ref _latestPosition, new PendingPosition(value, version, _uiPostEpoch));
+            if (!_positionPostPending) PostPositionLocked();
+        }
+    }
+
+    private void PostPositionLocked()
+    {
+        var epoch = _uiPostEpoch;
+        _positionPostPending = true;
+        try { EnqueueCounted(() => DrainPosition(epoch)); }
+        catch
+        {
+            _positionPostPending = false;
+            throw;
+        }
+    }
+
+    private void DrainPosition(long epoch)
+    {
+        PendingPosition? position;
+        lock (_uiPostSync)
+        {
+            _positionPostPending = false;
+            position = TakePositionThroughLocked(epoch);
+            if (_latestPosition is not null) PostPositionLocked();
+        }
+
+        ApplyPendingPosition(position);
+    }
+
+    private PendingPosition? TakePositionThroughLocked(long epoch)
+        => _latestPosition is { Epoch: var positionEpoch } && positionEpoch <= epoch
+            ? Interlocked.Exchange(ref _latestPosition, null)
+            : null;
+
+    private void ApplyPendingPosition(PendingPosition? position)
+    {
+        if (position is not null && position.Version == Interlocked.Read(ref _positionUpdateVersion))
+        {
+            Position = position.Value;
+        }
+    }
+
+    private void EnqueueCounted(Action callback)
+    {
+        Client.CountUiPost();
+        _uiContext.Post(_ => RunPlayerCallback(callback, "ui-post"), null);
     }
 }

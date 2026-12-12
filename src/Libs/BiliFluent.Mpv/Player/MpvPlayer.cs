@@ -14,6 +14,13 @@ namespace Richasy.MpvKernel.Player;
 /// </summary>
 public sealed partial class MpvPlayer : ObservableObject, IAsyncDisposable
 {
+    private readonly object _uiPostSync = new();
+    private PendingPosition? _latestPosition;
+    private bool _positionPostPending;
+    private long _uiPostEpoch;
+
+    private sealed record PendingPosition(double Value, long Version, long Epoch);
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MpvPlayer"/> class.
     /// </summary>

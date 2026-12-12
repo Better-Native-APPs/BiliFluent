@@ -15,6 +15,7 @@ internal static partial class DisposeChecks
     {
         await report.RunAsync("state: flag precedence", () => CheckStatePrecedenceAsync(report));
         await report.RunAsync("state: sample, refresh, EOF and UI presentation ordering", () => CheckStateOrderingAsync(report));
+        await report.RunAsync("position: coalescing, seek order and close", () => CheckPositionCoalescingAsync(report));
     }
 
     private static async Task CheckStatePrecedenceAsync(Report report)

@@ -7,6 +7,7 @@ using BiliCopilot.UI.ViewModels.View;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Extensions.Logging;
 using Richasy.BiliKernel.Models.Authorization;
 using Richasy.WinUIKernel.Share.Base;
 using Windows.System;
@@ -501,7 +502,19 @@ public sealed partial class StartupPage : StartupPageBase
         => ShowWebSignIn();
 
     private async void OnRepoButtonClickAsync(object sender, RoutedEventArgs e)
-        => await Launcher.LaunchUriAsync(new Uri("https://github.com/Better-Native-APPs/BiliFluent"));
+    {
+        try
+        {
+            if (!await Launcher.LaunchUriAsync(new Uri("https://github.com/Better-Native-APPs/BiliFluent")))
+            {
+                this.Get<ILogger<StartupPage>>().LogWarning("未能打开项目主页。");
+            }
+        }
+        catch (Exception ex)
+        {
+            this.Get<ILogger<StartupPage>>().LogWarning("打开项目主页失败：{ExceptionType}", ex.GetType().Name);
+        }
+    }
 
     private void OnRefreshQRButtonClick(object sender, RoutedEventArgs e)
         => ViewModel.ReloadQRCodeCommand.Execute(default);

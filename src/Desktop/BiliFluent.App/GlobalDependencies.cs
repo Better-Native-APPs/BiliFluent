@@ -5,7 +5,6 @@ using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Features.Articles;
 using BiliCopilot.UI.Features.Playback;
 using BiliCopilot.UI.Platform.Settings;
-using BiliCopilot.UI.Services;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Components;
@@ -110,7 +109,6 @@ internal static class GlobalDependencies
             .AddNotificationViewModel()
             .BuildServiceProvider();
 
-        _ = Task.Run(ManagedTemporaryCache.ClearLegacyImageCache);
         WinUIKernelShareExtensions.InitializeShareKernel(Services.GetRequiredService<ILogger<App>>());
     }
 

@@ -1,12 +1,14 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using Microsoft.Graphics.Canvas;
-using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Richasy.WinUI.Share.Effects;
 using Richasy.WinUIKernel.Share.Base;
+using System.Runtime.InteropServices.WindowsRuntime;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 using Windows.UI;
 
 namespace BiliCopilot.UI.Controls;
@@ -31,7 +33,9 @@ public sealed partial class BlurCoverImage : UserControl
     public static readonly DependencyProperty IsImageLoadingProperty =
         DependencyProperty.Register(nameof(IsImageLoading), typeof(bool), typeof(BlurCoverImage), new PropertyMetadata(false, OnLoadingPropertyChanged));
 
-    private static readonly BlurCanvasEffect SharedBlurEffect = new();
+    private const int MaxRenderWidth = 640;
+    private const int MaxRenderHeight = 1024;
+    private const int MaxDecodedEdge = 1024;
     private static readonly Color ClearColor = Colors.Transparent;
 
     private readonly Image _image = new() { Stretch = Stretch.UniformToFill, IsHitTestVisible = false };
@@ -39,7 +43,6 @@ public sealed partial class BlurCoverImage : UserControl
     private readonly Border _border = new() { Background = new SolidColorBrush(Colors.Transparent) };
 
     private Shimmer? _shimmer;
-    private CanvasImageSource? _canvasImageSource;
     private CancellationTokenSource? _loadCancellation;
     private Uri? _loadedSource;
     private int _loadedDecodeWidth;
@@ -229,7 +232,7 @@ public sealed partial class BlurCoverImage : UserControl
             return;
         }
 
-        var decodeWidth = Math.Max(1, (int)Math.Round(DecodeWidth));
+        var decodeWidth = double.IsFinite(DecodeWidth) ? (int)Math.Clamp(Math.Round(DecodeWidth), 1, MaxRenderWidth) : 320;
         var offset = Math.Clamp(Offset, 0d, 1d);
         var appendOffsetHeight = ShouldAppendOffsetHeight;
         if (_image.Source is not null
@@ -259,8 +262,7 @@ public sealed partial class BlurCoverImage : UserControl
         byte[]? cachedBytes = null;
         try
         {
-            var device = CanvasDevice.GetSharedDevice();
-            CanvasBitmap canvasBitmap;
+            RenderedCover cover;
             if (source.Scheme is "http" or "https")
             {
                 cachedBytes = await NativeCoverImageCache.GetAsync(source, token);
@@ -271,23 +273,24 @@ public sealed partial class BlurCoverImage : UserControl
 
                 using var memoryStream = new MemoryStream(cachedBytes, writable: false);
                 using var randomAccessStream = memoryStream.AsRandomAccessStream();
-                canvasBitmap = await CanvasBitmap.LoadAsync(device, randomAccessStream).AsTask(token);
+                cover = await RenderCoverAsync(randomAccessStream, decodeWidth, offset, appendOffsetHeight, token);
             }
             else
             {
-                canvasBitmap = await CanvasBitmap.LoadAsync(device, source).AsTask(token);
+                var reference = RandomAccessStreamReference.CreateFromUri(source);
+                using var stream = await reference.OpenReadAsync().AsTask(token);
+                cover = await RenderCoverAsync(stream, decodeWidth, offset, appendOffsetHeight, token);
             }
 
-            using (canvasBitmap)
+            if (token.IsCancellationRequested || !IsLoaded)
             {
-                if (token.IsCancellationRequested || !IsLoaded)
-                {
-                    return;
-                }
-
-                DrawCoverBitmap(device, canvasBitmap, decodeWidth, offset, appendOffsetHeight);
+                return;
             }
 
+            var bitmap = CreateCoverBitmap(cover);
+            ClearDisplayedImage();
+            DecodeHeight = cover.Height;
+            _image.Source = bitmap;
             _loadedSource = source;
             _loadedDecodeWidth = decodeWidth;
             _loadedOffset = offset;
@@ -304,6 +307,7 @@ public sealed partial class BlurCoverImage : UserControl
                 return;
             }
 
+            ClearDisplayedImage();
             await TryFallbackBitmapAsync(source, cachedBytes, decodeWidth, token);
         }
         finally
@@ -316,60 +320,94 @@ public sealed partial class BlurCoverImage : UserControl
         }
     }
 
-    private void DrawCoverBitmap(
-        CanvasDevice device,
-        CanvasBitmap canvasBitmap,
+    private static async Task<RenderedCover> RenderCoverAsync(
+        IRandomAccessStream stream,
+        int decodeWidth,
+        double offset,
+        bool appendOffsetHeight,
+        CancellationToken token)
+    {
+        var decoder = await BitmapDecoder.CreateAsync(stream).AsTask(token).ConfigureAwait(false);
+        var sourceWidth = decoder.PixelWidth;
+        var sourceHeight = decoder.PixelHeight;
+        if (sourceWidth == 0 || sourceHeight == 0)
+        {
+            throw new InvalidDataException("Invalid cover dimensions.");
+        }
+
+        var transform = new BitmapTransform();
+        var scale = (double)MaxDecodedEdge / Math.Max(sourceWidth, sourceHeight);
+        if (scale < 1d)
+        {
+            transform.ScaledWidth = (uint)Math.Max(1d, Math.Round(sourceWidth * scale));
+            transform.ScaledHeight = (uint)Math.Max(1d, Math.Round(sourceHeight * scale));
+        }
+
+        using var decoded = await decoder.GetSoftwareBitmapAsync(
+            BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
+            ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage).AsTask(token).ConfigureAwait(false);
+
+        return await Task.Run(() => DrawCoverBitmap(decoded, sourceWidth, sourceHeight, decodeWidth, offset, appendOffsetHeight), token)
+            .ConfigureAwait(false);
+    }
+
+    private static RenderedCover DrawCoverBitmap(
+        SoftwareBitmap decoded,
+        double sourceWidth,
+        double sourceHeight,
         int decodeWidth,
         double offset,
         bool appendOffsetHeight)
     {
-        var sourceWidth = canvasBitmap.Size.Width;
-        var sourceHeight = canvasBitmap.Size.Height;
-        if (sourceWidth <= 0d || sourceHeight <= 0d)
+        // Bound the output by shrinking both dimensions before computing the mirror height.
+        var nominalHeight = ComputeTargetHeight(sourceWidth, sourceHeight, decodeWidth, offset, appendOffsetHeight);
+        var targetWidth = Math.Max(1, (int)Math.Floor(decodeWidth * Math.Min(1d, MaxRenderHeight / nominalHeight)));
+        var targetHeight = (int)Math.Min(MaxRenderHeight,
+            ComputeTargetHeight(sourceWidth, sourceHeight, targetWidth, offset, appendOffsetHeight));
+        var destinationRect = new Rect(0, 0, targetWidth, targetHeight);
+
+        var device = CanvasDevice.GetSharedDevice();
+        using var canvasBitmap = CanvasBitmap.CreateFromSoftwareBitmap(device, decoded);
+        using var renderTarget = new CanvasRenderTarget(device, targetWidth, targetHeight, 96);
+        var sourceRect = new Rect(0, 0, canvasBitmap.Size.Width, canvasBitmap.Size.Height);
+        using var blur = offset > 0d
+            ? new BlurCanvasEffect
+            {
+                Source = canvasBitmap,
+                BlurAmount = renderTarget.ConvertDipsToPixels(28, CanvasDpiRounding.Round),
+                CrossfadeVerticalOffset = renderTarget.ConvertDipsToPixels((float)(targetHeight - (targetHeight * offset)), CanvasDpiRounding.Round),
+                CrossfadeVerticalLength = renderTarget.ConvertDipsToPixels(68, CanvasDpiRounding.Round),
+                SourceRectangle = sourceRect,
+                DestinationRectangle = destinationRect,
+            }
+            : null;
+
+        using (var drawing = renderTarget.CreateDrawingSession())
         {
-            return;
+            drawing.Clear(ClearColor);
+            if (blur is not null)
+            {
+                drawing.DrawImage(blur, destinationRect, destinationRect);
+            }
+            else
+            {
+                drawing.DrawImage(canvasBitmap, destinationRect, sourceRect);
+            }
         }
 
-        var targetHeight = ComputeTargetHeight(sourceWidth, sourceHeight, decodeWidth, offset, appendOffsetHeight);
-        if (_canvasImageSource is null
-            || Math.Abs(DecodeHeight - targetHeight) > 1d
-            || _loadedDecodeWidth != decodeWidth)
-        {
-            DecodeHeight = targetHeight;
-            _canvasImageSource = new CanvasImageSource(
-                resourceCreator: device,
-                width: decodeWidth,
-                height: (float)targetHeight,
-                dpi: 96,
-                CanvasAlphaMode.Premultiplied);
-        }
+        // CanvasImageSource is not closable; keep only WinUI's bitmap after rendering.
+        return new RenderedCover(targetWidth, targetHeight, renderTarget.GetPixelBytes());
+    }
 
-        var destinationRect = new Rect(0, 0, decodeWidth, targetHeight);
-        var sourceRect = new Rect(0, 0, sourceWidth, sourceHeight);
+    private sealed record RenderedCover(int Width, int Height, byte[] Pixels);
 
-        using var ds = _canvasImageSource.CreateDrawingSession(ClearColor);
-        if (offset > 0d)
-        {
-            var crossfadeOffset = _canvasImageSource.ConvertDipsToPixels(
-                (float)(targetHeight - (targetHeight * offset)),
-                CanvasDpiRounding.Round);
-            var crossfadeLength = _canvasImageSource.ConvertDipsToPixels(68, CanvasDpiRounding.Round);
-
-            SharedBlurEffect.Source = canvasBitmap;
-            SharedBlurEffect.BlurAmount = _canvasImageSource.ConvertDipsToPixels(28, CanvasDpiRounding.Round);
-            SharedBlurEffect.CrossfadeVerticalOffset = crossfadeOffset;
-            SharedBlurEffect.CrossfadeVerticalLength = crossfadeLength;
-            SharedBlurEffect.SourceRectangle = sourceRect;
-            SharedBlurEffect.DestinationRectangle = destinationRect;
-            ds.DrawImage(SharedBlurEffect, destinationRect, destinationRect);
-            SharedBlurEffect.Source = null!;
-        }
-        else
-        {
-            ds.DrawImage(canvasBitmap, destinationRect, sourceRect);
-        }
-
-        _image.Source = _canvasImageSource;
+    private static WriteableBitmap CreateCoverBitmap(RenderedCover cover)
+    {
+        var bitmap = new WriteableBitmap(cover.Width, cover.Height);
+        using var pixels = bitmap.PixelBuffer.AsStream();
+        pixels.Write(cover.Pixels);
+        bitmap.Invalidate();
+        return bitmap;
     }
 
     private async Task TryFallbackBitmapAsync(Uri source, byte[]? cachedBytes, int decodeWidth, CancellationToken token)
@@ -416,7 +454,6 @@ public sealed partial class BlurCoverImage : UserControl
     private void ClearDisplayedImage()
     {
         _image.Source = null;
-        _canvasImageSource = null;
         _loadedSource = null;
         _loadedDecodeWidth = 0;
         _loadedOffset = double.NaN;

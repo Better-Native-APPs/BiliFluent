@@ -8,7 +8,7 @@ internal static class DanmakuAutoRendererPolicy
 {
     internal static DanmakuRendererType ResolveEffectiveRenderer(DanmakuRendererType configured, IReadOnlyList<DanmakuItem> filteredItems)
         => configured == DanmakuRendererType.Auto
-            ? ResolveAuto(Measure(filteredItems))
+            ? ResolveAuto(Measure(filteredItems), Environment.ProcessorCount)
             : NormalizeManual(configured);
 
     // The parser emits timestamp-ordered items. Windows are [start, start + 10s).
@@ -29,10 +29,15 @@ internal static class DanmakuAutoRendererPolicy
     }
 
     internal static DanmakuRendererType ResolveEffectiveRenderer(DanmakuRendererType configured, (int Peak10s, bool HasAdvanced) metrics)
-        => configured == DanmakuRendererType.Auto ? ResolveAuto(metrics) : NormalizeManual(configured);
+        => ResolveEffectiveRenderer(configured, metrics, Environment.ProcessorCount);
 
-    private static DanmakuRendererType ResolveAuto((int Peak10s, bool HasAdvanced) metrics)
-        => metrics.HasAdvanced || metrics.Peak10s > 80 ? DanmakuRendererType.Win2D : DanmakuRendererType.Composition;
+    internal static DanmakuRendererType ResolveEffectiveRenderer(DanmakuRendererType configured, (int Peak10s, bool HasAdvanced) metrics, int processorCount)
+        => configured == DanmakuRendererType.Auto ? ResolveAuto(metrics, processorCount) : NormalizeManual(configured);
+
+    private static DanmakuRendererType ResolveAuto((int Peak10s, bool HasAdvanced) metrics, int processorCount)
+        => metrics.HasAdvanced || metrics.Peak10s > (processorCount <= 4 ? 50 : 80)
+            ? DanmakuRendererType.Win2D
+            : DanmakuRendererType.Composition;
 
     private static DanmakuRendererType NormalizeManual(DanmakuRendererType configured)
         => configured is DanmakuRendererType.Mpv or DanmakuRendererType.Composition ? configured : DanmakuRendererType.Win2D;

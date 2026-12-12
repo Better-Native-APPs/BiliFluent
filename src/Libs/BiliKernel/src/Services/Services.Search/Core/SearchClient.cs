@@ -140,8 +140,8 @@ internal sealed class SearchClient
         var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         var responseObj = await BiliHttpClient.ParseAsync(response, SearchArchiveReply.Parser).ConfigureAwait(false);
         var videos = responseObj.Archives?.Select(p => p.ToVideoInformation()).Where(p => p is not null).ToList().AsReadOnly();
-        var hasNextPage = ((pageNumber - 1) * 20) + (videos?.Count ?? 0) < responseObj.Total;
-        return (videos, Convert.ToInt32(responseObj.Total), hasNextPage);
+        var hasNextPage = ((pageNumber - 1L) * 20) + (videos?.Count ?? 0) < responseObj.Total;
+        return (videos, ClampTotal(responseObj.Total), hasNextPage);
     }
 
     public async Task<(IReadOnlyList<VideoInformation>?, int, bool)> SearchHistoryVideosAsync(string keyword, int pageNumber, CancellationToken cancellationToken)
@@ -159,6 +159,9 @@ internal sealed class SearchClient
         var responseObj = await BiliHttpClient.ParseAsync(response, SearchReply.Parser).ConfigureAwait(false);
         var videos = responseObj.Items?.Where(p => p.CardItemCase == CursorItem.CardItemOneofCase.CardUgc).Select(p => p.ToVideoInformation()).Where(p => p is not null).ToList().AsReadOnly();
         var hasNextPage = responseObj.HasMore;
-        return (videos, Convert.ToInt32(responseObj.Page.Total), hasNextPage);
+        return (videos, ClampTotal(responseObj.Page?.Total ?? 0), hasNextPage);
     }
+
+    private static int ClampTotal(long total)
+        => (int)Math.Max(0, Math.Min(int.MaxValue, total));
 }

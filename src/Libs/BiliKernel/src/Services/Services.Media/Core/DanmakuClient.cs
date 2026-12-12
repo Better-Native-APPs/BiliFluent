@@ -80,13 +80,16 @@ internal sealed class DanmakuClient
         var response = await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
         reply = await BiliHttpClient.ParseAsync(response, DmWebViewReply.Parser).ConfigureAwait(false);
 
-        return new DanmakuMeta
+        return ToDanmakuMeta(reply);
+    }
+
+    private static DanmakuMeta ToDanmakuMeta(DmWebViewReply reply)
+        => new()
         {
-            SegmentCount = Convert.ToInt32(reply.DmSge?.Total ?? 0),
-            Total = Convert.ToInt32(reply.Count),
+            SegmentCount = (int)Math.Max(0, Math.Min(int.MaxValue, reply.DmSge?.Total ?? 0)),
+            Total = (int)Math.Max(0, Math.Min(int.MaxValue, reply.Count)),
             CommandDanmakus = reply.CommandDms.Select(CommandDanmakuParser.Parse).ToList(),
         };
-    }
 
     public async Task<IReadOnlyList<DanmakuInformation>> GetSegmentDanmakusWithWebAsync(string aid, string cid, int segmentIndex, CancellationToken cancellationToken)
     {
