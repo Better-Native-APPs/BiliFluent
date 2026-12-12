@@ -121,9 +121,6 @@ public sealed partial class PlayerViewModel
         if (Client?.IsDisposed != false)
         {
             InitializeSystemMediaTransportControls();
-            var gpuNames = await Task.Run(AppToolkit.GetGpuNames);
-            CheckMediaAdmission();
-            HasNvidiaGpu = gpuNames.Any(PlaybackRenderingPreferences.IsNvidiaAdapter);
             var mpvPath = SettingsToolkit.ReadLocalSetting(SettingNames.CustomLibmpvPath, string.Empty);
             if (string.IsNullOrEmpty(mpvPath) || !File.Exists(mpvPath))
             {
@@ -151,6 +148,8 @@ public sealed partial class PlayerViewModel
             var gpuAdapterPlan = MpvGpuAdapterPolicy.Resolve(
                 decodeType, hasCustomConfig, d3d11AdapterSetting, vulkanDeviceSetting, adapterSelection);
             var adapter = adapterSelection.Adapter;
+            _hardwareVsrVendor = adapter.IsSoftware ? HardwareVsrVendor.Unknown : HardwareVsrPolicy.ResolveVendor(adapter.VendorId);
+            _hardwareVsrAdapterName = adapterSelection.MatchedAdapterName;
 
             var options = new MpvInitializeOptions
             {
@@ -1314,197 +1313,6 @@ public sealed partial class PlayerViewModel
             : result.ErrorMessage?.Contains("timed out", StringComparison.Ordinal) == true ? "字幕加载超时，请重试。"
             : "字幕加载失败，请重试。";
         Window?.ShowTip(message, InfoType.Error);
-    }
-
-    private static string[] FindAnime4KShaders(Anime4KMode mode)
-    {
-        if (mode == Anime4KMode.None)
-        {
-            return [];
-        }
-
-        var assetsFolder = Path.Combine(Package.Current.InstalledPath, "Assets", "Anime4K");
-        if (mode == Anime4KMode.LowA)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_M.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_S.glsl")];
-        }
-        else if (mode == Anime4KMode.LowB)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_Soft_M.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_S.glsl")];
-        }
-        else if (mode == Anime4KMode.LowC)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Upscale_Denoise_CNN_x2_M.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_S.glsl")];
-        }
-        else if (mode == Anime4KMode.LowAA)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_M.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl"), GetShaderPath("Anime4K_Restore_CNN_S.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_S.glsl")];
-        }
-        else if (mode == Anime4KMode.LowBB)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_Soft_M.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Restore_CNN_Soft_S.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_S.glsl")];
-        }
-        else if (mode == Anime4KMode.LowCA)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Upscale_Denoise_CNN_x2_M.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Restore_CNN_S.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_S.glsl")];
-        }
-        else if (mode == Anime4KMode.HighA)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_VL.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_VL.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl")];
-        }
-        else if (mode == Anime4KMode.HighB)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_Soft_VL.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_VL.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl")];
-        }
-        else if (mode == Anime4KMode.HighC)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Upscale_Denoise_CNN_x2_VL.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl")];
-        }
-        else if (mode == Anime4KMode.HighAA)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_VL.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_VL.glsl"), GetShaderPath("Anime4K_Restore_CNN_M.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl")];
-        }
-        else if (mode == Anime4KMode.HighBB)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Restore_CNN_Soft_VL.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_VL.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Restore_CNN_Soft_M.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl")];
-        }
-        else if (mode == Anime4KMode.HighCA)
-        {
-            return [GetShaderPath("Anime4K_Clamp_Highlights.glsl"), GetShaderPath("Anime4K_Upscale_Denoise_CNN_x2_VL.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x2.glsl"), GetShaderPath("Anime4K_AutoDownscalePre_x4.glsl"), GetShaderPath("Anime4K_Restore_CNN_M.glsl"), GetShaderPath("Anime4K_Upscale_CNN_x2_M.glsl")];
-        }
-
-        return [];
-
-        string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
-    }
-
-    private static string[] FindArtCNNShaders(ArtCNNMode mode)
-    {
-        if (mode == ArtCNNMode.None)
-        {
-            return [];
-        }
-
-        var assetsFolder = Path.Combine(Package.Current.InstalledPath, "Assets", "ArtCNN");
-        if (mode == ArtCNNMode.C4F16)
-        {
-            return [GetShaderPath("ArtCNN_C4F16.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F16DN)
-        {
-            return [GetShaderPath("ArtCNN_C4F16_DN.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F16DS)
-        {
-            return [GetShaderPath("ArtCNN_C4F16_DS.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F32)
-        {
-            return [GetShaderPath("ArtCNN_C4F32.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F32DN)
-        {
-            return [GetShaderPath("ArtCNN_C4F32_DN.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F32DS)
-        {
-            return [GetShaderPath("ArtCNN_C4F32_DS.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F32Ani4KI2)
-        {
-            return [GetShaderPath("Ani4Kv2_ArtCNN_C4F32_i2.glsl")];
-        }
-        else if (mode == ArtCNNMode.C4F32AniSDI4)
-        {
-            return [GetShaderPath("AniSD_ArtCNN_C4F32_i4.glsl")];
-        }
-
-        return [];
-        string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
-    }
-
-    private static string[] FindNnedi3Shaders(Nnedi3Mode mode)
-    {
-        if (mode == Nnedi3Mode.None)
-        {
-            return [];
-        }
-
-        var assetsFolder = Path.Combine(Package.Current.InstalledPath, "Assets", "nnedi3");
-        if (mode == Nnedi3Mode.Basic)
-        {
-            return [GetShaderPath("nnedi3-nns32-win8x4.glsl")];
-        }
-        else if (mode == Nnedi3Mode.Plus)
-        {
-            return [GetShaderPath("nnedi3-nns64-win8x4.glsl")];
-        }
-        else if (mode == Nnedi3Mode.Pro)
-        {
-            return [GetShaderPath("nnedi3-nns128-win8x4.glsl")];
-        }
-        else if (mode == Nnedi3Mode.ProMax)
-        {
-            return [GetShaderPath("nnedi3-nns256-win8x4.glsl")];
-        }
-
-        return [];
-
-        string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
-    }
-
-    private static string[] FindRavuShaders(RavuMode mode)
-    {
-        if (mode == RavuMode.None)
-        {
-            return [];
-        }
-
-        var assetsFolder = Path.Combine(Package.Current.InstalledPath, "Assets", "Ravu");
-
-        if (mode == RavuMode.LiteArR2)
-        {
-            return [GetShaderPath("ravu-lite-ar-r2.hook")];
-        }
-        else if (mode == RavuMode.LiteArR3)
-        {
-            return [GetShaderPath("ravu-lite-ar-r3.hook")];
-        }
-        else if (mode == RavuMode.LiteArR4)
-        {
-            return [GetShaderPath("ravu-lite-ar-r4.hook")];
-        }
-        else if (mode == RavuMode.LiteR2)
-        {
-            return [GetShaderPath("ravu-lite-r2.hook")];
-        }
-        else if (mode == RavuMode.LiteR3)
-        {
-            return [GetShaderPath("ravu-lite-r3.hook")];
-        }
-        else if (mode == RavuMode.LiteR4)
-        {
-            return [GetShaderPath("ravu-lite-r4.hook")];
-        }
-
-        return [];
-
-        string GetShaderPath(string shaderName) => Path.Combine(assetsFolder, shaderName);
-    }
-
-    private static string FindAdaptiveSharpenShader()
-        => Path.Combine(Package.Current.InstalledPath, "Assets", "igv", "adaptive-sharpen_luma.glsl");
-
-    private static string[] GetCombinedShaders(ShaderSelection selection)
-    {
-        var shaders = new List<string>();
-        shaders.AddRange(FindAnime4KShaders(selection.Anime4K));
-        shaders.AddRange(FindArtCNNShaders(selection.ArtCNN));
-        shaders.AddRange(FindRavuShaders(selection.Ravu));
-        shaders.AddRange(FindNnedi3Shaders(selection.Nnedi3));
-        if (selection.AdaptiveSharpen)
-            shaders.Add(FindAdaptiveSharpenShader());
-        return [.. shaders.Distinct()];
     }
 
 }

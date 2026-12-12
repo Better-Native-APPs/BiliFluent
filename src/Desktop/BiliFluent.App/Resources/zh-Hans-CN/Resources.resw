@@ -1723,7 +1723,7 @@
     <value>C+A（快速）</value>
   </data>
   <data name="NvidiaVsr" xml:space="preserve">
-    <value>NVIDIA 超分辨率</value>
+    <value>NVIDIA RTX 视频超分辨率 (VSR)</value>
   </data>
   <data name="ClearShaders" xml:space="preserve">
     <value>清除着色器</value>
@@ -2737,7 +2737,7 @@
     <value>自定义着色器</value>
   </data>
   <data name="ShaderOffDescription" xml:space="preserve">
-    <value>不使用开源着色器。NVIDIA 视频超分独立设置。</value>
+    <value>不使用着色器。硬件视频超分辨率独立设置。</value>
   </data>
   <data name="ShaderCustomDescription" xml:space="preserve">
     <value>视频满足下方两个条件时，使用你选择的着色器。</value>
@@ -2752,10 +2752,10 @@
     <value>显卡就绪：为符合条件的番剧与动画启用 Anime4K，跳过直播。</value>
   </data>
   <data name="ShaderAutoRegular" xml:space="preserve">
-    <value>显卡就绪：为符合条件的普通视频启用 ArtCNN，跳过直播。</value>
+    <value>显卡就绪：为符合条件的普通视频启用内置 RAVU Lite AR R2，跳过直播。</value>
   </data>
   <data name="ShaderAutoAll" xml:space="preserve">
-    <value>显卡就绪：番剧与动画用 Anime4K，普通视频用 ArtCNN，跳过直播。</value>
+    <value>显卡就绪：番剧与动画用内置 Anime4K，普通视频用内置 RAVU Lite AR R2，跳过直播。</value>
   </data>
   <data name="ShaderContentScope" xml:space="preserve">
     <value>生效范围</value>
@@ -2791,7 +2791,7 @@
     <value>为动画做实时神经网络超分和线条修复，显卡占用中等至较高。</value>
   </data>
   <data name="ShaderArtCNNDescription" xml:space="preserve">
-    <value>适合普通视频和动画的轻量卷积神经网络 2× 超分，保留自然细节。</value>
+    <value>针对番剧与动画训练的神经网络 2× 超分。</value>
   </data>
   <data name="ShaderNnedi3Description" xml:space="preserve">
     <value>沿边缘插值放大，减少白边振铃，显卡占用较高。</value>
@@ -2803,13 +2803,103 @@
     <value>自适应增强局部边缘，抑制噪点放大，不改变分辨率，显卡占用较低。</value>
   </data>
   <data name="ShaderNvidiaVsrDescription" xml:space="preserve">
-    <value>调用 NVIDIA 显卡驱动的原生视频超分辨率，与开源着色器独立。下次打开视频或直播时生效。</value>
+    <value>在支持的 RTX 显卡上调用 NVIDIA 驱动的原生视频超分辨率，独立于着色器。下次打开视频或直播时生效。</value>
   </data>
   <data name="ShaderReset" xml:space="preserve">
     <value>重置着色器</value>
   </data>
   <data name="ShaderResetDescription" xml:space="preserve">
-    <value>关闭开源着色器并恢复默认设置，不影响 NVIDIA 视频超分。</value>
+    <value>关闭着色器并恢复默认设置，不影响硬件视频超分辨率。</value>
+  </data>
+  <data name="ShaderIntelVsr" xml:space="preserve">
+    <value>Intel 视频超分辨率 (VSR)</value>
+  </data>
+  <data name="ShaderIntelVsrDescription" xml:space="preserve">
+    <value>在支持的显卡上调用 Intel 驱动的原生视频超分辨率，独立于着色器。下次打开视频或直播时生效。</value>
+  </data>
+  <data name="ShaderAmdVsr" xml:space="preserve">
+    <value>AMD 视频超分辨率</value>
+  </data>
+  <data name="ShaderAmdVsrDescription" xml:space="preserve">
+    <value>mpv 目前不提供 AMD 驱动视频超分滤镜。可改用上方画质增强的自动或自定义模式。</value>
+  </data>
+  <data name="ShaderPacksHeader" xml:space="preserve">
+    <value>可选着色器扩展包</value>
+  </data>
+  <data name="ShaderPacksDescription" xml:space="preserve">
+    <value>通过 Windows 后台下载按需获取更多预设。</value>
+  </data>
+  <data name="ShaderPackAnime4K" xml:space="preserve">
+    <value>Anime4K 完整包</value>
+  </data>
+  <data name="ShaderPackArtCNN" xml:space="preserve">
+    <value>ArtCNN v1.6.2</value>
+  </data>
+  <data name="ShaderPackCuNNy" xml:space="preserve">
+    <value>CuNNy（2025 轻量 CNN）</value>
+  </data>
+  <data name="ShaderPackClassic" xml:space="preserve">
+    <value>经典 NNEDI3 与 RAVU</value>
+  </data>
+  <data name="ShaderPackSizeStatus" xml:space="preserve">
+    <value>{0:0.00} MiB · {1}</value>
+  </data>
+  <data name="ShaderPackInstalled" xml:space="preserve">
+    <value>已安装</value>
+  </data>
+  <data name="ShaderPackNotInstalled" xml:space="preserve">
+    <value>未下载</value>
+  </data>
+  <data name="ShaderPackDownloading" xml:space="preserve">
+    <value>正在下载或校验</value>
+  </data>
+  <data name="ShaderPackCancelling" xml:space="preserve">
+    <value>正在取消</value>
+  </data>
+  <data name="ShaderPackRemoving" xml:space="preserve">
+    <value>正在移除</value>
+  </data>
+  <data name="ShaderPackFailed" xml:space="preserve">
+    <value>操作未完成，请重试。</value>
+  </data>
+  <data name="ShaderPackDownload" xml:space="preserve">
+    <value>下载</value>
+  </data>
+  <data name="ShaderPackCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="ShaderPackRemove" xml:space="preserve">
+    <value>移除</value>
+  </data>
+  <data name="ShaderPackRequired" xml:space="preserve">
+    <value>需下载对应的扩展包才能启用这些预设。</value>
+  </data>
+  <data name="ShaderPackMoreTiers" xml:space="preserve">
+    <value>首个预设可离线使用，下载扩展包可解锁更多预设。</value>
+  </data>
+  <data name="ShaderCuNNyDescription" xml:space="preserve">
+    <value>轻量神经网络 2× 超分，提供多种性能档位。</value>
+  </data>
+  <data name="ShaderCustomFolder" xml:space="preserve">
+    <value>自定义着色器目录</value>
+  </data>
+  <data name="ShaderCustomFolderDescription" xml:space="preserve">
+    <value>将 .glsl 或 .hook 文件放入此目录，刷新列表后选择要启用的文件。</value>
+  </data>
+  <data name="ShaderOpenFolder" xml:space="preserve">
+    <value>打开文件夹</value>
+  </data>
+  <data name="ShaderRefreshList" xml:space="preserve">
+    <value>刷新列表</value>
+  </data>
+  <data name="ShaderCustomFileMissing" xml:space="preserve">
+    <value>{0}（文件缺失）</value>
+  </data>
+  <data name="ShaderCustomFolderOpenFailed" xml:space="preserve">
+    <value>无法打开自定义着色器目录。</value>
+  </data>
+  <data name="ShaderCustomFolderRefreshFailed" xml:space="preserve">
+    <value>无法刷新自定义着色器列表。</value>
   </data>
   <data name="ShowHighEnergyBarDescription" xml:space="preserve">
     <value>在视频进度条上方标出观众常跳转到的位置。</value>

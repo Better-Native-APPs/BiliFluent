@@ -144,6 +144,33 @@ internal sealed unsafe partial class MpvCoreHandle
         }
     }
 
+    public MpvError SetPropertyNode(string name, string[] values)
+    {
+        using var call = _nativeWork.TryEnter();
+        if (!call.IsActive) return MpvError.Uninitialized;
+        var elements = new NativeNode[values.Length];
+        try
+        {
+            for (var i = 0; i < values.Length; i++)
+            {
+                var text = (byte*)Marshal.StringToCoTaskMemUTF8(values[i]);
+                elements[i] = new NativeNode { Format = NativeFormat.String, U = new MpvNodeU { String = text } };
+            }
+
+            fixed (NativeNode* items = elements)
+            {
+                var list = new MpvNodeList { Num = elements.Length, Values = items };
+                var node = new NativeNode { Format = NativeFormat.NodeArray, U = new MpvNodeU { List = &list } };
+                return ToError(MpvApi.SetProperty(_ctx, name, NativeFormat.Node, &node));
+            }
+        }
+        finally
+        {
+            foreach (var element in elements)
+                Marshal.FreeCoTaskMem((nint)element.U.String);
+        }
+    }
+
     public MpvError GetProperty(string name, out bool value)
     {
         using var call = _nativeWork.TryEnter();
