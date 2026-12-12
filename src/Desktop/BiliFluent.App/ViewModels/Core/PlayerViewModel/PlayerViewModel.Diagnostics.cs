@@ -23,7 +23,9 @@ namespace BiliCopilot.UI.ViewModels.Core;
 public sealed partial class PlayerViewModel
 {
     private MpvClient? _diagnosticsClient;
+#pragma warning disable CA2213 // Coordinated close suspends this session and joins its actual workers before native release.
     private PlaybackDiagnosticsSession? _playbackDiagnostics;
+#pragma warning restore CA2213
     private Task _playbackDiagnosticsDrain = Task.CompletedTask;
     private bool _curlDisableRequested;
     private bool _displaySyncRequested;
@@ -55,7 +57,7 @@ public sealed partial class PlayerViewModel
 
     private void OnDiagnosticsFileLoading(object? sender, EventArgs args)
     {
-        var version = Volatile.Read(ref _mediaVersion);
+        var version = CurrentGeneration;
         queue.TryEnqueue(() =>
         {
             if (IsCurrentPlayback(version) && ReferenceEquals(sender, _diagnosticsClient))
@@ -67,7 +69,7 @@ public sealed partial class PlayerViewModel
 
     private void OnDiagnosticsFileEnd(object? sender, EventArgs args)
     {
-        var version = Volatile.Read(ref _mediaVersion);
+        var version = CurrentGeneration;
         queue.TryEnqueue(() =>
         {
             if (IsCurrentPlayback(version) && ReferenceEquals(sender, _diagnosticsClient))

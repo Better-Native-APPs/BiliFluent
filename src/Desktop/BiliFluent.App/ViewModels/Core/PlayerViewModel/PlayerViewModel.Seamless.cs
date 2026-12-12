@@ -63,7 +63,7 @@ public sealed partial class PlayerViewModel
 
         PrepareAdaptiveSelection(ref request, silent);
         CancelSeamlessSelection();
-        var intent = new SelectionIntent(_seamlessRequests.Next(), request, _mediaVersion, player, resolver, silent) { DeviceDowngrade = deviceDowngrade };
+        var intent = new SelectionIntent(_seamlessRequests.Next(), request, CurrentGeneration, player, resolver, silent) { DeviceDowngrade = deviceDowngrade };
         _selectionIntent = intent;
         SeamlessSwitchTargetName = targetName;
         return _selectionWork = OwnWork(ExecuteSelectionAsync(intent));
@@ -87,7 +87,7 @@ public sealed partial class PlayerViewModel
     private async Task ExecuteSelectionAsync(SelectionIntent intent)
     {
         if (!IsCurrentSelection(intent)) return;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_activeMediaToken);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(CurrentPlaybackToken);
         _selectionCancellation = cancellation;
         _selectionRunning = true;
         IsSeamlessSwitching = true;
@@ -172,7 +172,7 @@ public sealed partial class PlayerViewModel
                         if (result.IsSuccess && sameFile)
                         {
                             if (kind == PlaybackStreamKind.Video) _seamlessVideoSelected = true;
-                            var state = await intent.Player.GetSeamlessPlaybackStateAsync(_activeMediaToken);
+                            var state = await intent.Player.GetSeamlessPlaybackStateAsync(CurrentPlaybackToken);
                             if (state.IsSuccess)
                             {
                                 _selectedPlaybackState = state.Value;
@@ -232,7 +232,7 @@ public sealed partial class PlayerViewModel
                 }
             }
         }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested || _activeMediaToken.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested || CurrentPlaybackToken.IsCancellationRequested) { }
         catch (Exception ex)
         {
             logger.LogWarning("Playback | seamless target resolution failed error={Error}", ex.GetType().Name);
@@ -368,10 +368,10 @@ public sealed partial class PlayerViewModel
         var entered = false;
         try
         {
-            await _initializationGate.WaitAsync(_activeMediaToken);
+            await _initializationGate.WaitAsync(CurrentPlaybackToken);
             entered = true;
             if (!CanSeek || !IsCurrentPlayback(version) || !ReferenceEquals(player, Player) || !_playbackPosition.IsLatest(request)) return;
-            var state = await player.GetSeamlessPlaybackStateAsync(_activeMediaToken);
+            var state = await player.GetSeamlessPlaybackStateAsync(CurrentPlaybackToken);
             var observation = await ReadPlaybackObservationAsync(player);
             if (!IsCurrentPlayback(version) || !_playbackPosition.IsLatest(request)) return;
             if (state.IsSuccess)
@@ -446,7 +446,7 @@ public sealed partial class PlayerViewModel
         if (position is double start && start >= 0 && double.IsFinite(start))
             SetSeekRunStart(start, _seekRunLoadReason);
         else if (Player is { } player)
-            _ = OwnWork(ReadSeekRunLoadStartAsync(player, _mediaVersion, _networkLoads, _seekRunRevision));
+            _ = OwnWork(ReadSeekRunLoadStartAsync(player, CurrentGeneration, _networkLoads, _seekRunRevision));
     }
 
     private async Task ReadSeekRunLoadStartAsync(MpvPlayer player, long version, long load, long revision)

@@ -38,7 +38,7 @@ public sealed partial class PlayerViewModel
     {
         if (!queue.HasThreadAccess) throw new InvalidOperationException("Sponsor retirement requires its player owner.");
         // Only already-started narrow work. Never await _initializationGate, Initialize/Replay,
-        // _ownedWork, metadata delivery or the close task from inside N4's APP serial lane.
+        // coordinator-owned work, metadata delivery or the close task from inside N4's APP serial lane.
         return ReferenceEquals(_sponsorRetirementController, _sponsor) && _sponsorRetirementOwner == expected
             && _sponsor?.Snapshot.Owner == expected && _sponsorRetirementTask is { } actual
             ? actual : Task.FromResult<SponsorNativeRetirementReceipt?>(null);

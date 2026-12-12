@@ -74,8 +74,8 @@ public sealed partial class PlayerViewModel
 
     private async Task<bool> ReplayWithSubtitleRestoreAsync(MpvPlayer player, double? preferPosition, bool restartFromEnd = false)
     {
-        var version = _mediaVersion;
-        var token = _activeMediaToken;
+        var version = CurrentGeneration;
+        var token = CurrentPlaybackToken;
         var client = player.Client;
         if (!IsCurrentPlayback(version) || !ReferenceEquals(player, Player) || !ReferenceEquals(client, Client)) return false;
         var observation = await ReadPlaybackObservationAsync(player);

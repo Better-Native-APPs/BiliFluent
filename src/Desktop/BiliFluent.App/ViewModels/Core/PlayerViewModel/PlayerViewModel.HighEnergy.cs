@@ -38,14 +38,14 @@ public sealed partial class PlayerViewModel
 
     private void InitializeVideoHighEnergy()
     {
-        if (!CanSeek || !IsCurrentPlayback(_mediaVersion) || _snapshot.Type != BiliMediaType.Video
+        if (!CanSeek || !IsCurrentPlayback(CurrentGeneration) || _snapshot.Type != BiliMediaType.Video
             || Connector is not VideoConnectorViewModel { _view: { } view, _part: { } part }
             || !long.TryParse(part.Identifier.Id, out var cid) || cid <= 0)
         {
             return;
         }
 
-        _highEnergyMedia = (view.Information.Identifier.Id, cid, _mediaVersion);
+        _highEnergyMedia = (view.Information.Identifier.Id, cid, CurrentGeneration);
         RequestVideoHighEnergy();
     }
 
@@ -60,7 +60,7 @@ public sealed partial class PlayerViewModel
             if (appSettings.ReadLocalSetting(setting, true) != value)
             {
                 appSettings.WriteLocalSetting(setting, value);
-                var app = this.Get<AppViewModel>();
+                var app = AppOwner;
                 foreach (var player in app.Players) player.IsHighEnergyBarVisible = value;
                 if (app.EmbeddedPlayer is { } embedded) embedded.IsHighEnergyBarVisible = value;
             }
@@ -84,7 +84,7 @@ public sealed partial class PlayerViewModel
             return;
         }
 
-        _ = OwnWork(LoadVideoHighEnergyAsync(media.Aid, media.Cid, media.Version, _activeMediaToken));
+        _ = OwnWork(LoadVideoHighEnergyAsync(media.Aid, media.Cid, media.Version, CurrentPlaybackToken));
     }
 
     private async Task LoadVideoHighEnergyAsync(string aid, long cid, long version, CancellationToken cancellationToken)

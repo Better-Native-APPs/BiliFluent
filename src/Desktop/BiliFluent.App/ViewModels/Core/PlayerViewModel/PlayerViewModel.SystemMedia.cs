@@ -52,7 +52,7 @@ public sealed partial class PlayerViewModel
         _systemMediaTimer.Tick += OnSystemMediaTimelineTick;
         BindSystemMediaClient();
         RefreshSystemMediaState(forceTimeline: true);
-        if (_systemMediaMetadataGeneration == _mediaVersion && _systemMediaMetadata is { } metadata)
+        if (_systemMediaMetadataGeneration == CurrentGeneration && _systemMediaMetadata is { } metadata)
             UpdateSystemMediaMetadata(_smtc, metadata);
     }
 
@@ -132,14 +132,14 @@ public sealed partial class PlayerViewModel
 
     private void NotifySystemMediaPlaylistInitialized()
     {
-        _systemMediaPlaylistGeneration = _mediaVersion;
+        _systemMediaPlaylistGeneration = CurrentGeneration;
         RefreshSystemMediaState();
     }
 
     // Called from the existing, coalesced UI-thread player-property path, before its asynchronous work.
     private void ObserveSystemMediaPlayerPropertyChanged(string? propertyName)
     {
-        if (_systemMediaControls is null || !IsCurrentPlayback(_mediaVersion)) return;
+        if (_systemMediaControls is null || !IsCurrentPlayback(CurrentGeneration)) return;
         if (propertyName == nameof(Player.IsPlaybackInitialized))
         {
             if (!Player.IsPlaybackInitialized)
@@ -149,7 +149,7 @@ public sealed partial class PlayerViewModel
             }
             else if (!_systemMediaAwaitingInitializationReset)
             {
-                _systemMediaReadyGeneration = _mediaVersion;
+                _systemMediaReadyGeneration = CurrentGeneration;
             }
         }
         if (propertyName is nameof(Player.Position) or nameof(Player.Duration)
@@ -180,7 +180,7 @@ public sealed partial class PlayerViewModel
     {
         if (args.Id != MpvClientEventId.PlaybackRestart) return;
         var controls = _systemMediaControls;
-        var generation = Interlocked.Read(ref _mediaVersion);
+        var generation = CurrentGeneration;
         var epoch = Interlocked.Read(ref _systemMediaEpoch);
         queue.TryEnqueue(() =>
         {
@@ -192,10 +192,10 @@ public sealed partial class PlayerViewModel
 
     private SystemMediaSnapshot ReadSystemMediaSnapshot()
     {
-        var active = HasAdmittedMedia && IsCurrentPlayback(_mediaVersion);
+        var active = HasAdmittedMedia && IsCurrentPlayback(CurrentGeneration);
         var input = active && !IsConnecting && !IsPlayerInputCancellationPending
             && Client?.IsDisposed == false && Player is not null;
-        var initialized = _systemMediaReadyGeneration == _mediaVersion && Player?.IsPlaybackInitialized == true;
+        var initialized = _systemMediaReadyGeneration == CurrentGeneration && Player?.IsPlaybackInitialized == true;
         var status = !active ? SystemMediaPlaybackStatus.Closed : IsConnecting ? SystemMediaPlaybackStatus.Changing
             : Player?.PlaybackState switch
             {
@@ -204,8 +204,8 @@ public sealed partial class PlayerViewModel
                 MpvPlayerState.Buffering or MpvPlayerState.Seeking => SystemMediaPlaybackStatus.Changing,
                 _ => SystemMediaPlaybackStatus.Stopped,
             };
-        var playlist = _systemMediaPlaylistGeneration == _mediaVersion && Volatile.Read(ref _navigationBusy) == 0;
-        return new(_mediaVersion, active, input, initialized, CanSeek, CanChangePlaybackRate, CanNavigatePlaylist,
+        var playlist = _systemMediaPlaylistGeneration == CurrentGeneration && Volatile.Read(ref _navigationBusy) == 0;
+        return new(CurrentGeneration, active, input, initialized, CanSeek, CanChangePlaybackRate, CanNavigatePlaylist,
             playlist && IsNextButtonEnabled && PlayNextCommand.CanExecute(null),
             playlist && IsPrevButtonEnabled && PlayPreviousCommand.CanExecute(null),
             status, Player?.Position ?? 0, Player?.Duration ?? 0, Player?.PlaybackRate ?? 1)
@@ -302,7 +302,7 @@ public sealed partial class PlayerViewModel
     private void QueueSystemMediaRequest(SystemMediaTransportControls sender, SystemMediaRequest request, double value = 0)
     {
         if (request == SystemMediaRequest.None) return;
-        var generation = Interlocked.Read(ref _mediaVersion);
+        var generation = CurrentGeneration;
         var epoch = Interlocked.Read(ref _systemMediaEpoch);
         queue.TryEnqueue(() =>
         {
@@ -373,7 +373,7 @@ public sealed partial class PlayerViewModel
     {
         if (!queue.HasThreadAccess)
         {
-            var generation = Interlocked.Read(ref _mediaVersion);
+            var generation = CurrentGeneration;
             queue.TryEnqueue(() =>
             {
                 if (IsCurrentPlayback(generation) && ReferenceEquals(sender, Connector))
@@ -381,14 +381,14 @@ public sealed partial class PlayerViewModel
             });
             return;
         }
-        if (!IsCurrentPlayback(_mediaVersion) || !ReferenceEquals(sender, Connector)) return;
+        if (!IsCurrentPlayback(CurrentGeneration) || !ReferenceEquals(sender, Connector)) return;
         if (IsLiveMedia)
         {
             Title = args.Title;
             NotifyLivePropertiesChanged();
         }
         _systemMediaMetadata = args;
-        _systemMediaMetadataGeneration = _mediaVersion;
+        _systemMediaMetadataGeneration = CurrentGeneration;
         if (_systemMediaControls is { } controls) UpdateSystemMediaMetadata(controls, args);
     }
 

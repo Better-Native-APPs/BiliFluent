@@ -87,7 +87,7 @@ public sealed partial class PlayerViewModel
             return Task.FromException(new InvalidOperationException("This media requires a different danmaku send pipeline."));
         if (IsPlaybackClosing || IsConnecting || Player?.IsPlaybackInitialized != true || string.IsNullOrWhiteSpace(text))
             return Task.FromException(new InvalidOperationException("当前媒体尚未准备好发送弹幕。"));
-        return OwnWork(SendInlineDanmakuCoreAsync(text, _mediaVersion, Convert.ToInt32(Player.Position), _activeMediaToken));
+        return OwnWork(SendInlineDanmakuCoreAsync(text, CurrentGeneration, Convert.ToInt32(Player.Position), CurrentPlaybackToken));
     }
 
     private async Task SendInlineDanmakuCoreAsync(string text, long version, int position, CancellationToken token)

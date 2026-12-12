@@ -142,7 +142,7 @@ public sealed partial class PlayerViewModel
         LogAdaptiveDecision(decision);
         // Preserve the actual audio and automatic video mode. No manual preference is written.
         var request = new OnDemandSelectionRequest(current.Preferences with { VideoQuality = null }, decision.ToQuality, current.AudioSelections.QualityId);
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         var resolver = OnDemandResolver;
         _adaptiveSwitchReason = decision.Reason;
         var work = SwitchOnDemandSelectionAsync(request, decision.ToQuality.ToString(System.Globalization.CultureInfo.InvariantCulture), silent: true,

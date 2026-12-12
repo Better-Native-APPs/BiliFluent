@@ -41,7 +41,7 @@ public sealed partial class PlayerViewModel
             && applied.Owner == request.Stamp.Owner && request.Stamp.HasSameContext(controller.Snapshot.Stamp)
             && ShouldPreloadSponsorSeek(applied.From))
         {
-            var version = _mediaVersion;
+            var version = CurrentGeneration;
             _ = OwnWork(ApplyAsync());
             // The synchronous port cannot claim controller admission while a load is pending.
             // Its original receipt will be rejected after rebind; retain the existing rejection path.
@@ -64,7 +64,7 @@ public sealed partial class PlayerViewModel
         if (CanUseSponsorContent && _sponsor is { } controller && expected.HasSameContext(controller.Snapshot.Stamp)
             && ShouldPreloadSponsorSeek(preview.Start))
         {
-            var version = _mediaVersion;
+            var version = CurrentGeneration;
             return OwnSponsorEditorWork(ApplyAsync());
             async Task<SponsorEditorReply> ApplyAsync()
             {
@@ -89,7 +89,7 @@ public sealed partial class PlayerViewModel
             if (preview.SavedPosition is { } destination) LogSponsorSeekBeforeRunStart("preview-return", destination);
             if (preview.SavedPosition is { } target && ShouldPreloadSponsorSeek(target))
             {
-                var version = _mediaVersion;
+                var version = CurrentGeneration;
                 return OwnSponsorEditorWork(ApplyAsync());
                 async Task<SponsorEditorReply> ApplyAsync()
                 {

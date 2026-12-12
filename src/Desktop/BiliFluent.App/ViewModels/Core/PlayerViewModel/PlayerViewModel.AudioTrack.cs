@@ -83,7 +83,7 @@ public sealed partial class PlayerViewModel
 
     private void ApplyAudioSelections(AudioSelections selections, bool keepRows)
     {
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         var languages = selections.Languages
             .DistinctBy(language => language.Id)
             .Select(language => new AudioLanguageItemViewModel(language, item => IsCurrentPlayback(version)
@@ -174,7 +174,7 @@ public sealed partial class PlayerViewModel
         var player = Player;
         var position = player.Position;
         var snapshot = _snapshot;
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         CancelSeamlessSelection();
         if (ReferenceEquals(language, SelectedAudioLanguage)) return Task.CompletedTask;
         return RunWithoutPlayerInputAsync(async () =>

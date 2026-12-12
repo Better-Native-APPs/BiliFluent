@@ -56,7 +56,7 @@ public sealed partial class PlayerViewModel
     private async Task InitializeInteractiveVideoAsync(VideoConnectorViewModel video)
     {
         IsInteractiveVideo = true;
-        var token = _activeMediaToken;
+        var token = CurrentPlaybackToken;
         var service = this.Get<IPlayerService>();
         try
         {
@@ -130,14 +130,14 @@ public sealed partial class PlayerViewModel
 
     private Task BeginInteractionTransitionAsync(InteractiveChoice? choice, int? historyIndex, bool restart)
     {
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (!IsCurrentPlayback(version) || IsConnecting || IsInteractiveTransitioning || IsInteractiveVideoUnavailable
             || _interactiveGraph is not { } session || Connector is not VideoConnectorViewModel video
             || Player is not { } player) return Task.CompletedTask;
 
         IsInteractiveTransitioning = true;
         _interactionCountdownTimer?.Stop();
-        return OwnWork(ChangeInteractionSegmentAsync(session, video, player, choice, historyIndex, restart, version, _activeMediaToken));
+        return OwnWork(ChangeInteractionSegmentAsync(session, video, player, choice, historyIndex, restart, version, CurrentPlaybackToken));
     }
 
     private async Task ChangeInteractionSegmentAsync(InteractiveGraphSession session, VideoConnectorViewModel video,
@@ -186,7 +186,7 @@ public sealed partial class PlayerViewModel
 
             // The normal media/request revision guards now apply to this CID, without new media details,
             // connector, player, or HWND. New CID metadata is launched against the new generation.
-            version = Interlocked.Increment(ref _mediaVersion);
+            version = _playbackSession.AdvanceGeneration(version);
             OnPropertyChanged(nameof(MediaGeneration));
             _pendingFanOutPosition = null;
             IsEnd = false;
@@ -259,7 +259,7 @@ public sealed partial class PlayerViewModel
         else if (!atEnd && !_interactionEofCheckStarted && Client is { IsDisposed: false } client)
         {
             _interactionEofCheckStarted = true;
-            _ = OwnWork(ConfirmInteractionEofAsync(client, _mediaVersion));
+            _ = OwnWork(ConfirmInteractionEofAsync(client, CurrentGeneration));
         }
 
         var before = session.Prompt;
@@ -278,7 +278,7 @@ public sealed partial class PlayerViewModel
         }
 
         if (step.Pause && player.PlaybackState is not (MpvPlayerState.Paused or MpvPlayerState.End))
-            _ = OwnWork(PauseForInteractionAsync(_mediaVersion));
+            _ = OwnWork(PauseForInteractionAsync(CurrentGeneration));
 
         if (step.Countdown > 0)
         {

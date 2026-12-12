@@ -87,12 +87,12 @@ public sealed partial class PlayerViewModel
 
     private void InitializeCommandDanmaku()
     {
-        var version = _mediaVersion;
+        var version = CurrentGeneration;
         if (!CanUseInteractiveDanmaku || !IsCurrentPlayback(version) || _commandDanmakuLoadVersion == version
             || !TryGetCommandDanmakuMedia(out var aid, out var cid)) return;
         _commandDanmakuLoadVersion = version;
         var connector = Connector as VideoConnectorViewModel;
-        _ = OwnWork(LoadCommandDanmakuAsync(version, _activeMediaToken, aid, cid, connector));
+        _ = OwnWork(LoadCommandDanmakuAsync(version, CurrentPlaybackToken, aid, cid, connector));
     }
 
     private async Task LoadCommandDanmakuAsync(long version, CancellationToken token, string aid, string cid,
@@ -222,7 +222,7 @@ public sealed partial class PlayerViewModel
             || string.IsNullOrEmpty(item.GradeId) || !TryGetCommandDanmakuMedia(out var aid, out var cid))
             return Task.FromResult(CommandDanmakuGradeFailure.Canceled);
         var progressMs = (int)Math.Clamp(Player.Position * 1000, 0, int.MaxValue);
-        var operation = SubmitCommandDanmakuGradeCoreAsync(item, aid, cid, progressMs, stars * 2, _activeMediaToken);
+        var operation = SubmitCommandDanmakuGradeCoreAsync(item, aid, cid, progressMs, stars * 2, CurrentPlaybackToken);
         _ = OwnWork(operation);
         return operation;
     }
@@ -254,7 +254,7 @@ public sealed partial class PlayerViewModel
             return Task.FromResult(CommandDanmakuVoteFailure.Canceled);
         var progressMs = (int)Math.Clamp(Math.Round(Player.Position * 1000, MidpointRounding.AwayFromZero), 0, int.MaxValue);
         var operation = SubmitCommandDanmakuVoteCoreAsync(item, aid, cid, progressMs, optionId,
-            option.HasSelfDefinition, _activeMediaToken);
+            option.HasSelfDefinition, CurrentPlaybackToken);
         _ = OwnWork(operation);
         return operation;
     }
@@ -280,7 +280,7 @@ public sealed partial class PlayerViewModel
 
     internal Task RefreshCommandDanmakuVoteAsync(CommandDanmakuItemViewModel item)
         => IsCurrentCommandDanmakuItem(item) && !string.IsNullOrEmpty(item.VoteId)
-            ? OwnWork(RefreshCommandDanmakuVoteCoreAsync(item, _activeMediaToken)) : Task.CompletedTask;
+            ? OwnWork(RefreshCommandDanmakuVoteCoreAsync(item, CurrentPlaybackToken)) : Task.CompletedTask;
 
     private async Task RefreshCommandDanmakuVoteCoreAsync(CommandDanmakuItemViewModel item, CancellationToken token)
     {

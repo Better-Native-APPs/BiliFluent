@@ -53,7 +53,7 @@ public sealed partial class PlayerViewModel
 
     private void InitializeVideoChapters()
     {
-        if (!CanUseChapters || !IsCurrentPlayback(_mediaVersion) || _snapshot.Type != BiliMediaType.Video
+        if (!CanUseChapters || !IsCurrentPlayback(CurrentGeneration) || _snapshot.Type != BiliMediaType.Video
             || Connector is not VideoConnectorViewModel video
             || _requestedVideoChapterRevision == _chapterRevision
             || !long.TryParse(video._part.Identifier.Id, out var cid))
@@ -62,7 +62,7 @@ public sealed partial class PlayerViewModel
         }
 
         _requestedVideoChapterRevision = _chapterRevision;
-        _ = OwnWork(LoadVideoChaptersAsync(video._view.Information.Identifier, cid, _mediaVersion, _chapterRevision, _activeMediaToken));
+        _ = OwnWork(LoadVideoChaptersAsync(video._view.Information.Identifier, cid, CurrentGeneration, _chapterRevision, CurrentPlaybackToken));
     }
 
     private bool IsCurrentChapterRequest(long mediaVersion, long revision)
@@ -142,7 +142,7 @@ public sealed partial class PlayerViewModel
 
     private void OnChapterFileLoaded(object? sender, EventArgs e)
     {
-        var mediaVersion = _mediaVersion;
+        var mediaVersion = CurrentGeneration;
         var revision = _chapterRevision;
         queue.TryEnqueue(() =>
         {
