@@ -12,15 +12,17 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 . (Join-Path $PSScriptRoot 'ReleaseVersion.ps1')
+Import-Module (Join-Path $PSScriptRoot '../local-release/ReleaseMetadata.psm1') -Force
 $changelogPath = Join-Path $root 'CHANGELOG.md'
 $getChangelogNotes = Join-Path $PSScriptRoot 'Get-ChangelogNotes.ps1'
 $repo = $env:GITHUB_REPOSITORY
 if (-not $repo) { throw 'GITHUB_REPOSITORY is not set.' }
 foreach ($asset in $Assets) { if (-not (Test-Path -LiteralPath $asset)) { throw "Release asset not found: $asset" } }
-$expected = @("BiliFluent-$Version.zip", 'BiliFluent.cer', "BiliFluent_$Version.msixbundle", 'Update.appinstaller')
+$depAssetNames = @((Get-ReleaseArtifactsTemplate $Version).dependencies | ForEach-Object { [IO.Path]::GetFileName([string]$_.relativePath) })
+$expected = @("BiliFluent-$Version.zip", 'BiliFluent.cer', "BiliFluent_$Version.msixbundle", 'Update.appinstaller') + $depAssetNames
 $names = @($Assets | ForEach-Object { Split-Path $_ -Leaf })
 if ($names.Count -ne $expected.Count -or @($expected | Where-Object { $_ -cnotin $names }).Count) {
-    throw 'Release assets must be the versioned ZIP and MSIXBundle, BiliFluent.cer, and Update.appinstaller.'
+    throw "Release assets must be the versioned ZIP and MSIXBundle, BiliFluent.cer, Update.appinstaller, and pinned framework packages ($($depAssetNames -join ', '))."
 }
 
 function Invoke-Gh([string[]]$GhArgs) {
@@ -58,10 +60,10 @@ $installGuide = @"
    - 应用本身以当前用户身份安装，不需要管理员权限。
 3. 安装完成后，在「开始」菜单搜索 **BiliFluent** 启动。
 
-### Windows 原生自动更新（自 2.2612.2.0 起支持）
-- **Windows 11 用户**：安装本版本后，包内已嵌入 Windows 原生 **App Installer（`Update.appinstaller`）** 更新通道。后续新正式版发布时，Windows 会在应用启动时及系统后台静默检查更新、验证签名并自动完成差分升级，无需每次重新下载 ZIP 解压。
-- **已信任证书的 Windows 11 用户**：也可直接下载本页附件中的 **``Update.appinstaller``** 并双击安装。Windows 会选择与设备匹配的 x64 或 ARM64 应用包。
-- Windows 10 用户，以及尚未安装 Windows App Runtime 的用户，建议使用上面的离线 ZIP。也可在满足依赖后使用随附的签名证书 ``BiliFluent.cer`` 和直装包 ``BiliFluent_${Version}.msixbundle``。
+### Windows 原生在线安装与自动更新（含框架依赖一起自动更新）
+- **自动更新**：安装本版本后，包内已嵌入 Windows 原生 **App Installer（`Update.appinstaller`）** 更新通道，且清单内通过 `<Dependencies>` 一并声明了各架构所需的微软原签 `WindowsAppRuntime` 框架包。后续新正式版发布时（即使升级了 Windows App SDK 运行时），Windows 也会在启动或后台静默检查签名、按需同步拉取对应架构的框架依赖与应用差分包并完成升级，无需再手动下载离线 ZIP。
+- **已信任证书的 Windows 11 用户（最轻量在线安装）**：直接下载本页附件中的 **`Update.appinstaller`**（不到 2 KB）并双击安装，Windows 会按本机架构（x64 或 ARM64）自动只下载所需框架依赖（已有则跳过）和对应切片，省去下载全量离线 ZIP。
+- **离线安装 / Windows 10 用户**：使用上面的离线 ZIP（解压后双击 `安装 BiliFluent.cmd`），首次自动信任证书并完成离线安装，之后同样接入 Windows 原生自动更新。
 
 > 若提示“已是最新版本”，说明相同版本号（$Version）已安装。
 "@

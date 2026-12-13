@@ -28,8 +28,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -Install
 
 ## Automatic and manual updates
 
-- **Windows 11:** Stable packages embed `Update.appinstaller`. Windows checks at app launch, at most once every four hours, and schedules silent background checks. If you already trust the publisher certificate and have the required runtime, you can also open the stable release's `Update.appinstaller` attachment to install.
-- **Windows 10, missing runtime, or manual update:** Download the new ZIP and run the installation script again. The bundle retains the package identity for in-place upgrades from an existing x64 BiliFluent installation.
+- **Windows 11 (including framework dependencies):** Stable packages embed `Update.appinstaller` with `<Dependencies>` entries for the Microsoft-signed x64 and ARM64 `WindowsAppRuntime` packages. Windows checks at app launch (at most once every four hours) and schedules silent background updates, automatically fetching only the matching architecture's runtime if a new release upgrades Windows App SDK. If you already trust the publisher certificate, you can also open the stable release's `Update.appinstaller` attachment directly for a lightweight online install without downloading the full offline ZIP.
+- **Windows 10, offline environments, or manual updates:** Download the new ZIP and run the installation script again. The bundle retains the package identity for in-place upgrades from an existing x64 BiliFluent installation.
 - **Prereleases:** Download these manually from Releases. The automatic update channel points to the latest stable release.
 
 If installation fails, check that you extracted the entire ZIP and that your Windows version meets the requirements. If it still fails, open an [issue](https://github.com/Better-Native-APPs/BiliFluent/issues) with the error code and [redacted diagnostics](./privacy-and-logging.md).

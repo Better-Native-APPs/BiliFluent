@@ -43,8 +43,8 @@ Import-Certificate -FilePath .\payload\BiliFluent.cer -CertStoreLocation Cert:\L
 
 ## 更新与卸载
 
-- **Windows 11 原生自动更新**：正式版内嵌 `Update.appinstaller`，系统在应用启动时检查（间隔至少 4 小时），也会在后台安排静默检查。已信任发布者证书且已安装运行时时，也可打开正式版附件中的 `Update.appinstaller` 安装。
-- **手动更新**：Windows 10、缺少运行时或需要手动更新时，下载新版本 ZIP，解压后重跑安装脚本。现有 BiliFluent x64 安装可原位升级。自动通道指向最新正式版，预发布版请从 Releases 手动下载。
+- **Windows 11 原生在线安装与自动更新（含框架依赖）**：正式版内嵌 `Update.appinstaller`，清单通过 `<Dependencies>` 一并声明了 x64 / ARM64 微软原签 `WindowsAppRuntime` 框架包。系统在应用启动时（间隔至少 4 小时）及后台静默检查更新，即使后续升级 Windows App SDK 运行时，也会按本机架构自动按需拉取对应依赖与应用更新。已信任发布者证书的 Windows 11 用户，也可直接下载并双击 Release 附件中的 `Update.appinstaller` 在线安装（本机已有相同或更新的运行时会自动跳过，无需下载全量离线 ZIP）。
+- **离线安装与手动更新**：Windows 10 或无网环境请下载新版 ZIP，解压后重跑 `安装 BiliFluent.cmd`。现有 BiliFluent x64 安装可原位升级。自动通道指向最新正式版，预发布版请从 Releases 手动下载。
 - **卸载**：在 Windows「设置 → 应用 → 安装的应用」中找到 BiliFluent 点击「卸载」。如需移除证书，可在计算机证书控制台的「受信任的人」分类中按指纹删除。
 
 ## 排障

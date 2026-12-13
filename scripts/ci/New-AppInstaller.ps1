@@ -12,6 +12,7 @@ param(
 # Used both for embedding Update.appinstaller inside the MSIX (uap13:AutoUpdate on Windows 11)
 # and for publishing Update.appinstaller alongside the signed MSIX on GitHub Releases.
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot '../local-release/ReleaseMetadata.psm1') -Force
 
 if ($Version -cnotmatch '^\d+\.\d+\.\d+\.\d+$') {
     throw "Invalid package version: $Version"
@@ -28,6 +29,32 @@ $msixName = "${Name}_${Version}.msixbundle"
 $appInstallerUri = "https://github.com/$repo/releases/latest/download/Update.appinstaller"
 $packageUri = "https://github.com/$repo/releases/download/$Tag/$msixName"
 
+$template = Get-ReleaseArtifactsTemplate $Version
+$depLines = New-Object System.Collections.Generic.List[string]
+foreach ($dep in @($template.dependencies)) {
+    $depFile = [IO.Path]::GetFileName([string]$dep.relativePath)
+    $depUri = "https://github.com/$repo/releases/download/$Tag/$depFile"
+    $depName = [Security.SecurityElement]::Escape([string]$dep.name)
+    $depPub = [Security.SecurityElement]::Escape([string]$dep.publisher)
+    $depVer = [Security.SecurityElement]::Escape([string]$dep.version)
+    $depArch = [Security.SecurityElement]::Escape([string]$dep.architecture)
+    $depUriEsc = [Security.SecurityElement]::Escape($depUri)
+    $depLines.Add(@"
+    <Package
+        Name="$depName"
+        Publisher="$depPub"
+        Version="$depVer"
+        ProcessorArchitecture="$depArch"
+        Uri="$depUriEsc" />
+"@)
+}
+
+$dependenciesBlock = if ($depLines.Count -gt 0) {
+    "  <Dependencies>`n" + ($depLines -join "`n") + "`n  </Dependencies>`n"
+} else {
+    ''
+}
+
 $xml = @"
 <?xml version="1.0" encoding="utf-8"?>
 <AppInstaller
@@ -39,7 +66,7 @@ $xml = @"
       Publisher="$Publisher"
       Version="$Version"
       Uri="$packageUri" />
-  <UpdateSettings>
+$dependenciesBlock  <UpdateSettings>
     <OnLaunch
         HoursBetweenUpdateChecks="$HoursBetweenUpdateChecks"
         ShowPrompt="false" />

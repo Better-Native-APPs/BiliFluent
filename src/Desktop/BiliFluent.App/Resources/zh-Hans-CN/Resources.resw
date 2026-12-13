@@ -144,6 +144,9 @@
   <data name="AboutDerivativeNotice" xml:space="preserve">
     <value>BiliFluent 基于 Richasy 的「哔哩助理」(Bili Copilot) 二次开发，遵循 GPL-3.0。</value>
   </data>
+  <data name="AboutWebsite" xml:space="preserve">
+    <value>官方网站与文档</value>
+  </data>
   <data name="AboutUpstreamRepository" xml:space="preserve">
     <value>上游项目</value>
   </data>

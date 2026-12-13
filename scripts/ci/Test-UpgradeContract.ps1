@@ -82,7 +82,27 @@ Assert-Value "$installerPath MainBundle/@Name" $bundle[0].GetAttribute('Name') '
 Assert-Value "$installerPath MainBundle/@Publisher" $bundle[0].GetAttribute('Publisher') 'CN=BiliFluent'
 Assert-Value "$installerPath MainBundle/@Version" $bundle[0].GetAttribute('Version') $version
 Assert-Value "$installerPath MainBundle/@Uri" $bundle[0].GetAttribute('Uri') "https://github.com/Better-Native-APPs/BiliFluent/releases/download/$tag/BiliFluent_$version.msixbundle"
-Write-Output 'PASS: MSIX identity, application, bilibili protocol, COM activators, and MainBundle AutoUpdate'
+
+Import-Module (Join-Path $PSScriptRoot '../local-release/ReleaseMetadata.psm1') -Force
+$expectedDeps = @((Get-ReleaseArtifactsTemplate $version).dependencies)
+$depNodes = @($installer.SelectNodes('/ai:AppInstaller/ai:Dependencies/ai:Package', $installerNamespaces))
+if ($depNodes.Count -ne $expectedDeps.Count) {
+    throw "${installerPath}: expected $($expectedDeps.Count) Dependencies/Package entries, found $($depNodes.Count)."
+}
+foreach ($expectedDep in $expectedDeps) {
+    $depFile = [IO.Path]::GetFileName([string]$expectedDep.relativePath)
+    $matching = @($depNodes | Where-Object {
+        $_.GetAttribute('Name') -ceq [string]$expectedDep.name -and
+        $_.GetAttribute('ProcessorArchitecture') -ceq [string]$expectedDep.architecture
+    })
+    if ($matching.Count -ne 1) {
+        throw "${installerPath}: missing unique dependency entry for $($expectedDep.name) ($($expectedDep.architecture))."
+    }
+    Assert-Value "$installerPath Dependency($($expectedDep.architecture))/@Publisher" $matching[0].GetAttribute('Publisher') ([string]$expectedDep.publisher)
+    Assert-Value "$installerPath Dependency($($expectedDep.architecture))/@Version" $matching[0].GetAttribute('Version') ([string]$expectedDep.version)
+    Assert-Value "$installerPath Dependency($($expectedDep.architecture))/@Uri" $matching[0].GetAttribute('Uri') "https://github.com/Better-Native-APPs/BiliFluent/releases/download/$tag/$depFile"
+}
+Write-Output 'PASS: MSIX identity, application, bilibili protocol, COM activators, and MainBundle AutoUpdate (+Dependencies)'
 
 # Freeze names and evaluated values, including retired keys and gaps in the numbering.
 $snapshot = @'

@@ -28,8 +28,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -Install
 
 ## 自动更新与手动升级
 
-- **Windows 11**：正式版内嵌 `Update.appinstaller`。系统按清单在应用启动时检查（间隔至少 4 小时），也会在后台安排静默检查。已信任发布者证书且已安装所需运行时时，也可双击正式版附件中的 `Update.appinstaller` 安装。
-- **Windows 10、缺少运行时或需要手动更新**：下载新版 ZIP 并再次运行安装脚本。已有 BiliFluent x64 安装可通过保留的包身份原位升级。
+- **Windows 11（含框架依赖自动更新）**：正式版内嵌 `Update.appinstaller`，并在 `<Dependencies>` 中声明 x64 / ARM64 微软原签 `WindowsAppRuntime` 框架包。系统在应用启动时（间隔至少 4 小时）与后台静默检查更新，即使新版本升级了 Windows App SDK 运行时，也会按设备架构自动补齐依赖与应用更新。已信任发布者证书时，也可直接下载并双击正式版附件中的 `Update.appinstaller` 在线安装，无需下载完整离线 ZIP。
+- **Windows 10、离线环境或需要手动更新**：下载新版 ZIP 并再次运行安装脚本。已有 BiliFluent x64 安装可通过保留的包身份原位升级。
 - **预发布版**：从 Releases 手动下载。自动更新通道指向最新正式版。
 
 Windows 提示安装失败时，先确认 ZIP 已完整解压、系统版本满足要求。仍失败可到 [Issues](https://github.com/Better-Native-APPs/BiliFluent/issues) 提交错误码和[脱敏后的诊断信息](./privacy-and-logging.md)。

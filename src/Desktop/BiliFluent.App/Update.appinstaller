@@ -8,6 +8,20 @@
       Publisher="CN=BiliFluent"
       Version="2.2612.3.0"
       Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.0/BiliFluent_2.2612.3.0.msixbundle" />
+  <Dependencies>
+    <Package
+        Name="Microsoft.WindowsAppRuntime.2"
+        Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+        Version="2.7.2.0"
+        ProcessorArchitecture="x64"
+        Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.0/Microsoft.WindowsAppRuntime.2_x64.msix" />
+    <Package
+        Name="Microsoft.WindowsAppRuntime.2"
+        Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+        Version="2.7.2.0"
+        ProcessorArchitecture="arm64"
+        Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.0/Microsoft.WindowsAppRuntime.2_arm64.msix" />
+  </Dependencies>
   <UpdateSettings>
     <OnLaunch
         HoursBetweenUpdateChecks="4"

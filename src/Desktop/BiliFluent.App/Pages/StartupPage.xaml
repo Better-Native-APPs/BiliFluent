@@ -775,7 +775,7 @@
                 Grid.Column="2"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Stretch"
-                NavigateUri="https://github.com/Better-Native-APPs/BiliFluent/blob/main/docs/index.md">
+                NavigateUri="https://better-native-apps.github.io/BiliFluent/">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:SymbolIcon
                         VerticalAlignment="Center"
