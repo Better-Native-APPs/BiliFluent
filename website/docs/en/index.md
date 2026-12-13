@@ -45,5 +45,3 @@ features:
     details: Windows DPAPI protects credentials. Anonymous error reporting requires your consent.
     link: /en/guide/privacy-and-logging
 ---
-
-<VideoShowcase title="Product Showcase" subtitle="Native Windows 11 Fluent Design · Ultra-Low Overhead · Exclusive Enhancements" />

@@ -45,5 +45,3 @@ features:
     details: 使用 Windows DPAPI 加密凭据。匿名错误报告由你选择是否开启。
     link: /guide/privacy-and-logging
 ---
-
-<VideoShowcase />
