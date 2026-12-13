@@ -25,7 +25,7 @@
     "dependencies":  [
                          {
                              "relativePath": "payload/__WINDOWS_APP_RUNTIME_NAME___x64.msix",
-                             "sha256": "a0b8a226c0c993843f5bb6936037d4970e6e5b8e31c0e6f98497d8dd421a4709",
+                             "sha256": "4ff1580cb977007b4b55c636efbccf4ade7da5e94c0ec7e0f267d16d2ce0f092",
                              "name": "__WINDOWS_APP_RUNTIME_NAME__",
                              "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
                              "version": "__WINDOWS_APP_RUNTIME_VERSION__",
@@ -34,7 +34,7 @@
                          },
                          {
                              "relativePath": "payload/__WINDOWS_APP_RUNTIME_NAME___arm64.msix",
-                             "sha256": "d5ad8b645fe7dd96d5737908165733d2df1884081e6389885894c81ce9a682e4",
+                             "sha256": "bab772191b292e5d584db656785fe09f8033ffb39020e74c18b92a04858adddf",
                              "name": "__WINDOWS_APP_RUNTIME_NAME__",
                              "publisher": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
                              "version": "__WINDOWS_APP_RUNTIME_VERSION__",
