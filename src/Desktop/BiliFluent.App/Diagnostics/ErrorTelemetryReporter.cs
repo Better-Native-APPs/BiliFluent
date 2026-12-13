@@ -240,13 +240,38 @@ internal static class ErrorTelemetryReporter
         return ErrorTelemetryContext.IsPlayerCrashContext();
     }
 
-    private static bool IsIgnoredPlaybackException(Exception exception)
+    private static readonly int[] ExpectedPlaybackBusinessCodes =
+    [
+        -101,     // Account not logged in
+        -403,     // Access forbidden (e.g. region/VIP/paid restriction)
+        -404,     // Video or resource not found
+        -412,     // Rate-limited / risk control
+        -10403,   // Area or copyright restriction
+        62002,    // Video unavailable / invisible
+        62004,    // Video under review
+        62012,    // Private video (author only)
+        19002003, // Live room does not exist
+    ];
+
+    internal static bool IsIgnoredPlaybackException(Exception exception)
     {
         var current = exception;
         var depth = 0;
+        var sawKernelException = false;
         while (current is not null && depth < 4)
         {
             if (current is OperationCanceledException or HttpRequestException or SocketException or TimeoutException)
+            {
+                return true;
+            }
+
+            if (string.Equals(current.GetType().FullName, "Richasy.BiliKernel.KernelException", StringComparison.Ordinal))
+            {
+                sawKernelException = true;
+            }
+
+            if (sawKernelException && TryExtractBilibiliErrorCode(current.Message, out var code)
+                && Array.IndexOf(ExpectedPlaybackBusinessCodes, code) >= 0)
             {
                 return true;
             }
@@ -256,6 +281,52 @@ internal static class ErrorTelemetryReporter
         }
 
         return false;
+    }
+
+    internal static bool TryExtractBilibiliErrorCode(string? message, out int code)
+    {
+        code = 0;
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        const string token = "\"code\"";
+        var idx = message.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+        if (idx < 0)
+        {
+            return false;
+        }
+
+        idx += token.Length;
+        while (idx < message.Length && (message[idx] == ' ' || message[idx] == ':' || message[idx] == '\t'))
+        {
+            idx++;
+        }
+
+        if (idx >= message.Length)
+        {
+            return false;
+        }
+
+        var start = idx;
+        if (message[idx] == '-')
+        {
+            idx++;
+        }
+
+        var digitsStart = idx;
+        while (idx < message.Length && char.IsAsciiDigit(message[idx]))
+        {
+            idx++;
+        }
+
+        if (idx == digitsStart)
+        {
+            return false;
+        }
+
+        return int.TryParse(message.AsSpan(start, idx - start), NumberStyles.Integer, CultureInfo.InvariantCulture, out code);
     }
 
     private static (bool KeyExists, bool? StoredValue) ReadPersistedConsent()

@@ -8,6 +8,10 @@
 - **关于与启动页文档入口**：设置「关于与更新」新增「官方网站与文档」链接，并将启动登录页的「使用文档」入口与 GitHub 仓库主页统一指向 GitHub Pages 官方站点（`https://better-native-apps.github.io/BiliFluent/`）。
 - **App Installer 全量依赖托管**：`Update.appinstaller` 新增 `<Dependencies>` 声明各架构（x64 / ARM64）所需的微软原签 `WindowsAppRuntime` 框架包，且发布流水线同步将两份框架 `.msix` 作为 Release 资产托管；后续新版本即使升级 Windows App SDK 运行时，Windows 原生自动更新与双击 `Update.appinstaller` 在线安装也可按本机架构自动按需拉取依赖，无需重新下载完整离线 ZIP。
 
+### 修复
+- 修复 `SharedSettingsToolkit.ReadLocalSetting<T>` 在历史本地设置值类型不匹配（例如曾写入 `double` 的窗口位置被按 `int` 读取）时直接抛出 `InvalidCastException` 的启动异常，改为安全数值转换并在不可转换时回退默认值。
+- 修复匿名错误报告将 B 站正常业务错误（如 `62002` 稿件不可见、`-404`/`-403`/`-10403` 等）误报为 `playback-fatal` 崩溃的问题。
+
 ## [2.2612.3.0] - 2026-12-13
 
 > 正式版发布：整合自 `2.2612.2.0` 与 `2.2612.2.1-pre` 以来的全部重磅更新（首次提供 **x64 + ARM64 双架构自适应 `.msixbundle`**、高能进度条、纯原生互动视频、四模式高刷弹幕与 Win2D 复用 GPU 图集、智能画质增强与 Windows 原生后台着色器扩展包、Reddit 风格评论区、主窗口图片灯箱、收藏夹失效视频还原及约 62 MiB 安装包瘦身）。已安装 `2.2612.2.0` 的用户可通过 Windows 原生 App Installer 自动接收本正式版更新。
