@@ -1,7 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using BiliCopilot.UI.Models.Constants;
-using BiliCopilot.UI.Diagnostics;
 using BiliCopilot.UI.Resolvers;
 using BiliCopilot.UI.Toolkits;
 using Microsoft.Extensions.Logging;
@@ -14,6 +13,7 @@ using System.Globalization;
 using System.Runtime;
 using System.Runtime.InteropServices;
 #if DEBUG
+using BiliCopilot.UI.Diagnostics;
 using Richasy.MpvKernel.Player;
 using Richasy.MpvKernel.Player.Models;
 #endif
