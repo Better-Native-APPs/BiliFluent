@@ -3,6 +3,7 @@
 using BiliCopilot.UI.Live;
 using BiliCopilot.UI.Models;
 using BiliCopilot.UI.Models.Constants;
+using BiliCopilot.UI.Resolvers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Richasy.MpvKernel.Player;
@@ -20,6 +21,7 @@ public sealed partial class LiveConnectorViewModel : ViewModelBase, IPlayerConne
     private Task<LiveSendResult>? _sendTask;
     private bool _sendAdmitted;
     private bool _active;
+    private string? _category;
 
     /// <summary>Creates a connector for the room owned and closed by the player.</summary>
     public LiveConnectorViewModel(ILiveRoomSession room, Func<bool> canSendPlayback)
@@ -74,6 +76,7 @@ public sealed partial class LiveConnectorViewModel : ViewModelBase, IPlayerConne
         if (snapshot.Type != BiliMediaType.Live || snapshot.Live is null || Room.IsClosing)
             throw new InvalidOperationException("The live room connector cannot bind this media.");
         ++_generation;
+        _category = (sourceResolver as LiveMediaSourceResolver)?.RoomCategory;
         _active = true;
         LastSendResult = null;
         PublishRoomProperties();
@@ -177,7 +180,8 @@ public sealed partial class LiveConnectorViewModel : ViewModelBase, IPlayerConne
         OnPropertyChanged(nameof(AnchorName));
         OnPropertyChanged(nameof(AnchorAvatar));
         NotifyPlaybackStateChanged();
-        if (_active) PropertiesUpdated?.Invoke(this, new(Title, AnchorName, AnchorAvatar));
+        if (_active) PropertiesUpdated?.Invoke(this,
+            SystemMediaMetadataFormatter.CreateLive(Title, AnchorName, _category, AnchorAvatar));
     }
 
     private void OnRoomMessageReceived(object? sender, LiveChatMessage message)

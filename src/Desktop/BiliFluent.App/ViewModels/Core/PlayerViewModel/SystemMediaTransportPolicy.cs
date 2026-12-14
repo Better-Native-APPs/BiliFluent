@@ -1,6 +1,56 @@
 // Copyright (c) BiliFluent. All rights reserved.
 
+using BiliCopilot.UI.Models;
+using System.Globalization;
+
 namespace BiliCopilot.UI.ViewModels.Core;
+
+internal readonly record struct SystemMediaMetadata(
+    string Title, string Artist, string AlbumTitle, string Subtitle, IReadOnlyList<string> Genres);
+
+// Only identity and classification fields enter this projection; descriptions are not metadata.
+internal static class SystemMediaMetadataFormatter
+{
+    public static SystemMediaMetadata Project(PlayerInformationUpdatedEventArgs information)
+    {
+        var subtitle = Normalize(information.Subtitle);
+        var album = Normalize(information.AlbumTitle);
+        var title = Normalize(information.Title);
+        return new(title.Length == 0 ? "BiliFluent" : title, Normalize(information.Artist),
+            album.Length == 0 ? subtitle : album, subtitle.Length == 0 ? album : subtitle,
+            information.Genres.Select(Normalize).Where(value => value.Length > 0)
+                .Distinct(StringComparer.Ordinal).ToArray());
+    }
+
+    public static PlayerInformationUpdatedEventArgs CreateVideo(string? title, string? artist, object? cover,
+        string? category, string? collection, string? partTitle, int? partIndex)
+    {
+        var partLabel = partIndex.HasValue ? "P" + partIndex.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        var part = partIndex.HasValue ? Join(" ", partLabel, partTitle) : string.Empty;
+        var details = Join(" / ", collection, category, part);
+        var mediaTitle = Join(" - ", title, Normalize(partTitle) == Normalize(title) ? partLabel : part);
+        return new(mediaTitle, details, cover, artist, details, (string[])[Normalize(category)]);
+    }
+
+    public static PlayerInformationUpdatedEventArgs CreatePgc(string? series, string? episode,
+        string? episodeSubtitle, object? cover)
+    {
+        var selection = Join(" ", episode, episodeSubtitle);
+        var details = Join(" / ", series, selection);
+        return new(Join(" - ", series, selection), details, cover, series, details);
+    }
+
+    public static PlayerInformationUpdatedEventArgs CreateLive(string? title, string? anchor,
+        string? category, object? cover)
+        => new(title, category, cover, anchor, category, (string[])[Normalize(category)]);
+
+    private static string Join(string separator, params string?[] values)
+        => string.Join(separator, values.Select(Normalize).Where(value => value.Length > 0)
+            .Distinct(StringComparer.Ordinal));
+
+    private static string Normalize(string? value)
+        => string.Join(" ", (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+}
 
 internal enum SystemMediaPlaybackStatus
 {

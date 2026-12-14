@@ -301,7 +301,12 @@ public sealed partial class VideoConnectorViewModel(
         Subtitle = string.IsNullOrEmpty(normalizedDescription) ? _view.Information.Publisher.User.Name : normalizedDescription;
         Description = normalizedDescription;
         Cover = _view.Information.Identifier.Cover?.Uri;
-        var args = new PlayerInformationUpdatedEventArgs(Title, Subtitle, Cover);
+        var collection = _view.Seasons?.FirstOrDefault(season =>
+            season.Videos.Any(video => video.Identifier.Id == _view.Information.Identifier.Id));
+        var args = SystemMediaMetadataFormatter.CreateVideo(Title, _view.Information.Publisher.User.Name, Cover,
+            _view.Information.GetExtensionIfNotNull<string>(VideoExtensionDataId.TagName),
+            collection?.CollectionTitle ?? collection?.Title, _part?.Identifier.Title,
+            _view.Parts?.Count > 1 ? _part?.Index : null);
         PropertiesUpdated?.Invoke(this, args);
     }
 }

@@ -58,6 +58,16 @@ public sealed partial class RootLayout : RootLayoutBase
     private bool _notificationClosed;
     private static int _telemetryConsentPrompted;
 
+    internal PageActivationScope NavigationActivationScope => MainFrame.ActivationScope;
+
+    internal PlayerViewModel? ActiveEmbeddedPlayer
+        => EmbeddedPlayerHost.Visibility == Visibility.Visible ? _embeddedViewModel : null;
+
+    internal ArticleReaderPageViewModel? ActiveArticleReader
+        => NavigationContentHost.Visibility == Visibility.Visible
+            && OverlayFrame.GetCurrentContent() is ArticleReaderPage article
+            && ((IPageActivationHost)OverlayFrame).IsPageActive(article) ? article.ViewModel : null;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="RootLayout"/> class.
     /// </summary>

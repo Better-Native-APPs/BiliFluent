@@ -2,6 +2,7 @@
 using BiliCopilot.UI.Hosting;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
+using BiliCopilot.UI.ViewModels.Core;
 using CommunityToolkit.WinUI.Helpers;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -9,6 +10,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml.Hosting;
 using Richasy.WinUIKernel.Share.Base;
+using System.ComponentModel;
 using Windows.Graphics;
 using Windows.Win32.UI.WindowsAndMessaging;
 using WinUIEx;
@@ -31,11 +33,12 @@ public sealed partial class PlayerWindow : IPlayerHost
     private bool _isReady;
     private Task? _readyTask;
     private Action<bool>? _activeChangedAction;
+    private PlayerViewModel? _windowTitlePlayer;
 
     private async Task CreateNativeAsync(CancellationToken cancellationToken)
     {
         _rootWindow = AppWindow.Create();
-        _rootWindow.Title = "BiliFluent";
+        _rootWindow.Title = WindowTitlePolicy.Format(null);
         _rootWindow.AssociateWithDispatcherQueue(DispatcherQueue.GetForCurrentThread());
         _rootWindow.Destroying += OnWindowDestroying;
         _rootWindow.Closing += OnWindowClosing;
@@ -151,6 +154,7 @@ public sealed partial class PlayerWindow : IPlayerHost
         }
 
         SaveCurrentWindowStats();
+        ObserveWindowTitle(null);
         _isDisposing = true;
         _activeChangedAction = null;
         if (_inputActivationListener is not null)
@@ -286,6 +290,7 @@ public sealed partial class PlayerWindow : IPlayerHost
     public void SetUIElement(UIElement? element)
     {
         CheckReady();
+        ObserveWindowTitle((element as PlayerOverlay)?.ViewModel);
         if (_rootGrid.Children.Count > 0)
         {
             _rootGrid.Children.Clear();
@@ -295,6 +300,26 @@ public sealed partial class PlayerWindow : IPlayerHost
         {
             _rootGrid.Children.Add(element);
         }
+    }
+
+    private void ObserveWindowTitle(PlayerViewModel? player)
+    {
+        if (_windowTitlePlayer is { } previous) previous.PropertyChanged -= OnWindowTitlePlayerChanged;
+        _windowTitlePlayer = player;
+        if (player is not null) player.PropertyChanged += OnWindowTitlePlayerChanged;
+        RefreshWindowTitle();
+    }
+
+    private void OnWindowTitlePlayerChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is null or "" or nameof(PlayerViewModel.NativeContentTitle)) RefreshWindowTitle();
+    }
+
+    private void RefreshWindowTitle()
+    {
+        if (_rootWindow is null || IsClosed || IsDisposed) return;
+        var title = WindowTitlePolicy.Format(_windowTitlePlayer?.NativeContentTitle);
+        if (_rootWindow.Title != title) _rootWindow.Title = title;
     }
 
     /// <summary>
@@ -397,6 +422,7 @@ public sealed partial class PlayerWindow : IPlayerHost
     private void OnWindowDestroying(AppWindow sender, object args)
     {
         IsClosed = true;
+        ObserveWindowTitle(null);
         if (_inputActivationListener is not null)
             _inputActivationListener.InputActivationChanged -= OnInputActivationChanged;
         _rootWindow.Destroying -= OnWindowDestroying;

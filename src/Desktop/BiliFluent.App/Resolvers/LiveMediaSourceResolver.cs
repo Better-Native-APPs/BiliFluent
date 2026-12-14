@@ -39,6 +39,9 @@ public sealed class LiveMediaSourceResolver(IPlayerService player, IBiliCookiesR
     /// <summary>The resolved room information used to bind the room session.</summary>
     public LiveInformation? Room => _result?.LivePage.Information;
 
+    /// <summary>The resolved live partition, separate from room descriptions and anchor identity.</summary>
+    public string? RoomCategory => _result?.LivePage.Tag.Name;
+
     /// <summary>At most three attempts, in the existing live source service's order.</summary>
     public int CandidateCount => _result is null ? 0 : Math.Min(3, Math.Max(1, _result.Media.Candidates.Count));
 

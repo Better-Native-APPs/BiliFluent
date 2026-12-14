@@ -69,10 +69,23 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
         SuppressPlayerBoundsPersistence = suppressed;
     }
 
-    internal FrameworkElement ShowEmbeddedPlayer(PlayerViewModel viewModel) => RootLayout.ShowEmbeddedPlayer(viewModel);
+    internal FrameworkElement ShowEmbeddedPlayer(PlayerViewModel viewModel)
+    {
+        var element = RootLayout.ShowEmbeddedPlayer(viewModel);
+        ObserveEmbeddedWindowTitle(viewModel);
+        return element;
+    }
     internal void ApplyPlayerPresentation(PlayerPresentationMode mode) => RootLayout.ApplyPlayerPresentation(mode);
-    internal void HideEmbeddedPlayer(PlayerViewModel expectedViewModel) => RootLayout.HideEmbeddedPlayer(expectedViewModel);
-    internal void ClearEmbeddedPlayer(PlayerViewModel expectedViewModel) => RootLayout.ClearEmbeddedPlayer(expectedViewModel);
+    internal void HideEmbeddedPlayer(PlayerViewModel expectedViewModel)
+    {
+        RootLayout.HideEmbeddedPlayer(expectedViewModel);
+        ReleaseEmbeddedWindowTitle(expectedViewModel);
+    }
+    internal void ClearEmbeddedPlayer(PlayerViewModel expectedViewModel)
+    {
+        RootLayout.ClearEmbeddedPlayer(expectedViewModel);
+        ReleaseEmbeddedWindowTitle(expectedViewModel);
+    }
 
     /// <summary>
     /// 图片灯箱当前是否处于打开状态.
@@ -136,7 +149,7 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
         RootLayout.ActiveTitleBarChanged += OnActiveTitleBarChanged;
         RootLayout.PreviewKeyDown += OnNavigationKeyDown;
         ApplyActiveTitleBar();
-        Title = ResourceToolkit.GetLocalizedString(StringNames.AppName);
+        InitializeNativeWindowTitle();
         this.SetIcon("Assets/logo.ico");
         MinWidth = WindowMinWidth;
         MinHeight = WindowMinHeight;
@@ -226,6 +239,7 @@ public sealed partial class MainWindow : WindowEx, ITipWindow
 
     internal void UnregisterEventHandlers()
     {
+        ReleaseNativeWindowTitle();
         _windowStatsTimer.Stop();
         _windowStatsTimer.Tick -= OnWindowStatsTimerTick;
         this.Get<AppViewModel>().PlaybackActivityChanged -= OnPlaybackActivityChanged;

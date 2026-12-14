@@ -163,6 +163,7 @@ public sealed partial class PlayerViewModel
 
     private Task StartCloseAsync(Action? cancelOpening)
     {
+        NativeContentTitle = null;
         ResetQualityEnhancementBadge();
         ResetInteractiveVideo();
         try { ReleaseSystemMediaTransportControls(_smtc); }
