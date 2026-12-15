@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:app="using:Richasy.BiliKernel.Models.Base"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:local="using:BiliCopilot.UI.Controls.Player"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
@@ -60,6 +61,9 @@
             <StackPanel Spacing="4">
                 <TextBlock
                     x:Name="DescriptionTextBlock"
+                    AutomationProperties.AutomationId="VideoDescriptionText"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.Description, Mode=OneWay}"
+                    AutomationProperties.Name="{ext:Locale Name=VideoDescription}"
                     FontSize="13"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     IsTextSelectionEnabled="True"
@@ -70,6 +74,8 @@
                     TextWrapping="Wrap" />
                 <HyperlinkButton
                     x:Name="ExpandDescriptionButton"
+                    AutomationProperties.AutomationId="VideoDescriptionExpandButton"
+                    AutomationProperties.Name="{Binding Content, ElementName=ExpandDescriptionButton}"
                     Padding="0,2"
                     HorizontalAlignment="Left"
                     Click="OnExpandDescriptionClick"

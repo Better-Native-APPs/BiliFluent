@@ -3093,4 +3093,103 @@
   <data name="DanmakuSmartBlockLevelDescription" xml:space="preserve">
     <value>0 为关闭，等级越高过滤越多</value>
   </data>
+  <data name="VideoTitleNameFormat" xml:space="preserve">
+    <value>视频标题：{0}</value>
+  </data>
+  <data name="VideoUpNameFormat" xml:space="preserve">
+    <value>UP 主：{0}</value>
+  </data>
+  <data name="VideoUpButtonNameFormat" xml:space="preserve">
+    <value>UP 主 {0}，查看个人空间</value>
+  </data>
+  <data name="VideoDetails" xml:space="preserve">
+    <value>视频详情</value>
+  </data>
+  <data name="VideoDescription" xml:space="preserve">
+    <value>视频简介</value>
+  </data>
+  <data name="VideoBvidFormat" xml:space="preserve">
+    <value>BV 号：{0}</value>
+  </data>
+  <data name="VideoPartitionFormat" xml:space="preserve">
+    <value>分区：{0}</value>
+  </data>
+  <data name="PlayerSeekSliderName" xml:space="preserve">
+    <value>播放进度条</value>
+  </data>
+  <data name="PlayerPositionNameFormat" xml:space="preserve">
+    <value>当前播放时间：{0}</value>
+  </data>
+  <data name="PlayerDurationNameFormat" xml:space="preserve">
+    <value>视频总时长：{0}</value>
+  </data>
+  <data name="PlayerPreviewPositionNameFormat" xml:space="preserve">
+    <value>预览播放时间：{0}</value>
+  </data>
+  <data name="PlayerPlayingStatus" xml:space="preserve">
+    <value>正在播放</value>
+  </data>
+  <data name="PlayerPausedStatus" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="PlayerMutedStatus" xml:space="preserve">
+    <value>已静音</value>
+  </data>
+  <data name="PlayerSoundOnStatus" xml:space="preserve">
+    <value>声音已开启</value>
+  </data>
+  <data name="PlayerEnabledStatus" xml:space="preserve">
+    <value>已开启</value>
+  </data>
+  <data name="PlayerDisabledStatus" xml:space="preserve">
+    <value>已关闭</value>
+  </data>
+  <data name="VideoPartsListName" xml:space="preserve">
+    <value>视频分 P 列表</value>
+  </data>
+  <data name="CommentListName" xml:space="preserve">
+    <value>评论列表</value>
+  </data>
+  <data name="CommentReplyListName" xml:space="preserve">
+    <value>楼中楼回复列表</value>
+  </data>
+  <data name="CommentNameFormat" xml:space="preserve">
+    <value>{0}的评论：{1}。当前 {2} 赞，发布于 {3}</value>
+  </data>
+  <data name="CommentLikeButtonNameFormat" xml:space="preserve">
+    <value>点赞，当前 {0} 赞</value>
+  </data>
+  <data name="CommentLikedButtonNameFormat" xml:space="preserve">
+    <value>已点赞，当前 {0} 赞</value>
+  </data>
+  <data name="CommentAvatarNameFormat" xml:space="preserve">
+    <value>{0}的头像，查看个人空间</value>
+  </data>
+  <data name="CommentPinnedStatus" xml:space="preserve">
+    <value>置顶评论</value>
+  </data>
+  <data name="CommentUpAuthorStatus" xml:space="preserve">
+    <value>UP 主发布</value>
+  </data>
+  <data name="CommentLikedStatus" xml:space="preserve">
+    <value>已点赞</value>
+  </data>
+  <data name="CommentReplyCountStatusFormat" xml:space="preserve">
+    <value>{0} 条子回复</value>
+  </data>
+  <data name="CommentRepliesCollapsedStatus" xml:space="preserve">
+    <value>子回复已折叠</value>
+  </data>
+  <data name="CommentRepliesExpandedStatus" xml:space="preserve">
+    <value>子回复已展开</value>
+  </data>
+  <data name="CommentUnknownAuthor" xml:space="preserve">
+    <value>未知作者</value>
+  </data>
+  <data name="CommentEmptyContent" xml:space="preserve">
+    <value>评论正文为空</value>
+  </data>
+  <data name="CommentUnknownTime" xml:space="preserve">
+    <value>发布时间未知</value>
+  </data>
 </root>

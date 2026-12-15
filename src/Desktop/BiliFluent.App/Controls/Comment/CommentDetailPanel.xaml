@@ -18,6 +18,8 @@
         </Grid.RowDefinitions>
         <controls:IncrementVerticalScrollControl
             x:Name="View"
+            AutomationProperties.AutomationId="CommentReplyListContainer"
+            AutomationProperties.Name="{ext:Locale Name=CommentReplyListName}"
             LoadMoreCommand="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
             ScrollPadding="16,0,16,0">
             <controls:IncrementVerticalScrollControl.Element>

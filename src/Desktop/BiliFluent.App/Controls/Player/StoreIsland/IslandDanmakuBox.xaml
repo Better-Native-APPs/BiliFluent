@@ -34,6 +34,8 @@
         <StackPanel Orientation="Horizontal" Spacing="6">
             <ToggleButton
                 x:Name="DanmakuToggleButton"
+                AutomationProperties.AutomationId="PlayerDanmakuToggleButton"
+                AutomationProperties.ItemStatus="{x:Bind core:PlayerAccessibilityNames.SwitchStatus(RenderViewModel.IsShowDanmaku), Mode=OneWay}"
                 Width="36"
                 Height="36"
                 Padding="0"
@@ -50,6 +52,7 @@
             <!--  The display settings shape the danmaku of an on-demand media.  -->
             <Button
                 x:Name="DanmakuOptionButton"
+                AutomationProperties.AutomationId="PlayerDanmakuSettingsButton"
                 AutomationProperties.Name="{ext:Locale Name=DanmakuDisplaySettings}"
                 IsEnabled="{x:Bind ViewModel.IsDanmakuLoading, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
                 Style="{StaticResource CircleIconButtonStyle}"
@@ -69,6 +72,8 @@
         </StackPanel>
         <AutoSuggestBox
             x:Name="DanmakuInputBox"
+            AutomationProperties.AutomationId="PlayerDanmakuInputBox"
+            AutomationProperties.Name="{ext:Locale Name=DanmakuPlaceholder}"
             Grid.Column="1"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Center"

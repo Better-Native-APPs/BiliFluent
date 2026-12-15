@@ -114,6 +114,8 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     x:Name="ProgressText"
+                    AutomationProperties.AutomationId="PlayerPositionText"
+                    AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Position(ViewModel.PositionText), Mode=OneWay}"
                     VerticalAlignment="Center"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind ViewModel.PositionText, Mode=OneWay}" />
@@ -137,6 +139,8 @@
                 <local:HighEnergyTrackBar x:Name="HighEnergyTrack" Grid.Column="1" />
                 <Slider
                     x:Name="ProgressSlider"
+                    AutomationProperties.AutomationId="PlayerSeekSlider"
+                    AutomationProperties.Name="{ext:Locale Name=PlayerSeekSliderName}"
                     Grid.Column="1"
                     MinHeight="0"
                     HorizontalAlignment="Stretch"
@@ -157,6 +161,8 @@
                 </Popup>
                 <TextBlock
                     x:Name="DurationText"
+                    AutomationProperties.AutomationId="PlayerDurationText"
+                    AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Duration(ViewModel.DurationText), Mode=OneWay}"
                     Grid.Column="2"
                     VerticalAlignment="Center"
                     Style="{StaticResource CaptionTextBlockStyle}"
@@ -179,6 +185,9 @@
                         Visibility="{x:Bind local:IslandTransportControls.GetBufferingVisibility(ViewModel.Player.PlaybackState, ViewModel.Player.IsLoading), Mode=OneWay}" />
                     <Button
                         x:Name="PlayPauseButton"
+                        AutomationProperties.AutomationId="PlayerPlayPauseButton"
+                        AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.PlaybackStatus(ViewModel.Player.IsPlaying), Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.PlayPause(ViewModel.Player.IsPlaying), Mode=OneWay}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Background="{ThemeResource ButtonBackground}"
@@ -210,6 +219,7 @@
                 -->
                 <Button
                     x:Name="RefreshButton"
+                    AutomationProperties.AutomationId="PlayerRefreshButton"
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     x:Load="{x:Bind local:PlayerOverlay.IsTimelineFree(ViewModel.CanSeek, ViewModel.HasAdmittedMedia), Mode=OneWay}"
@@ -253,6 +263,8 @@
                     <!--  音量  -->
                     <Button
                         Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="PlayerVolumeButton"
+                        AutomationProperties.Name="{ext:Locale Name=CurrentVolume}"
                         Style="{StaticResource CircleIconButtonStyle}"
                         ToolTipService.ToolTip="{ext:Locale Name=CurrentVolume}">
                         <ic:SymbolIcon FontSize="14" Symbol="Speaker2" />
@@ -272,6 +284,8 @@
                                         Text="{ext:Locale Name=CurrentVolume}" />
                                     <Slider
                                         x:Name="VolumeSlider"
+                                        AutomationProperties.AutomationId="PlayerVolumeSlider"
+                                        AutomationProperties.Name="{ext:Locale Name=CurrentVolume}"
                                         Width="200"
                                         IsThumbToolTipEnabled="True"
                                         Maximum="100"
@@ -287,6 +301,7 @@
                     <!--  倍速  -->
                     <Button
                         Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="PlayerSpeedButton"
                         AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
                         Style="{StaticResource CircleIconButtonStyle}"
                         ToolTipService.ToolTip="{ext:Locale Name=PlaybackRate}"
@@ -317,6 +332,8 @@
                                         </Grid.ColumnDefinitions>
                                         <ToggleButton
                                             x:Name="HalfSpeedButton"
+                                            AutomationProperties.AutomationId="PlayerSpeedHalfButton"
+                                            AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Speed(0.5)}"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
                                             HorizontalContentAlignment="Center"
@@ -327,6 +344,8 @@
                                             Tag="0.5" />
                                         <ToggleButton
                                             x:Name="DefaultSpeedButton"
+                                            AutomationProperties.AutomationId="PlayerSpeedDefaultButton"
+                                            AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Speed(1.0)}"
                                             Grid.Column="1"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
@@ -338,6 +357,8 @@
                                             Tag="1.0" />
                                         <ToggleButton
                                             x:Name="OneTwoFiveSpeedButton"
+                                            AutomationProperties.AutomationId="PlayerSpeedOneTwoFiveButton"
+                                            AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Speed(1.25)}"
                                             Grid.Column="2"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
@@ -349,6 +370,8 @@
                                             Tag="1.25" />
                                         <ToggleButton
                                             x:Name="OneHalfSpeedButton"
+                                            AutomationProperties.AutomationId="PlayerSpeedOneHalfButton"
+                                            AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Speed(1.5)}"
                                             Grid.Column="3"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
@@ -360,6 +383,8 @@
                                             Tag="1.5" />
                                         <ToggleButton
                                             x:Name="DoubleSpeedButton"
+                                            AutomationProperties.AutomationId="PlayerSpeedDoubleButton"
+                                            AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Speed(2.0)}"
                                             Grid.Column="4"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
@@ -371,6 +396,8 @@
                                             Tag="2.0" />
                                         <ToggleButton
                                             x:Name="TripleSpeedButton"
+                                            AutomationProperties.AutomationId="PlayerSpeedTripleButton"
+                                            AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.Speed(3.0)}"
                                             Grid.Column="5"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
@@ -383,6 +410,8 @@
                                     </Grid>
                                     <Slider
                                         x:Name="SpeedSlider"
+                                        AutomationProperties.AutomationId="PlayerSpeedSlider"
+                                        AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
                                         Width="350"
                                         Margin="0,0,0,-6"
                                         VerticalAlignment="Center"
@@ -401,6 +430,9 @@
                     <!--  小窗  -->
                     <Button
                         Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="PlayerCompactOverlayButton"
+                        AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.SwitchStatus(ViewModel.Player.IsCompactOverlay), Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind ViewModel.Player.IsCompactOverlay, Mode=OneWay, Converter={StaticResource CompactOverlayConverter}}"
                         Command="{x:Bind ViewModel.ToggleCompactOverlayCommand, Mode=OneWay}"
                         Style="{StaticResource CircleIconButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind ViewModel.Player.IsCompactOverlay, Mode=OneWay, Converter={StaticResource CompactOverlayConverter}}">
@@ -409,6 +441,9 @@
 
                     <!--  全屏  -->
                     <Button
+                        AutomationProperties.AutomationId="PlayerFullScreenButton"
+                        AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.SwitchStatus(ViewModel.Player.IsFullScreen), Mode=OneWay}"
+                        AutomationProperties.Name="{x:Bind ViewModel.Player.IsFullScreen, Mode=OneWay, Converter={StaticResource FullScreenConverter}}"
                         Command="{x:Bind ViewModel.ToggleFullScreenCommand, Mode=OneWay}"
                         Style="{StaticResource CircleIconButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind ViewModel.Player.IsFullScreen, Mode=OneWay, Converter={StaticResource FullScreenConverter}}">

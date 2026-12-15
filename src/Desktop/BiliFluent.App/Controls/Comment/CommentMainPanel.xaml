@@ -122,6 +122,8 @@
         <Grid Grid.Row="1" Visibility="{x:Bind ViewModel.SelectedItem, Mode=OneWay, Converter={StaticResource ObjectToVisibilityReverseConverter}}">
             <controls:IncrementVerticalScrollControl
                 x:Name="View"
+                AutomationProperties.AutomationId="CommentListContainer"
+                AutomationProperties.Name="{ext:Locale Name=CommentListName}"
                 LoadMoreCommand="{x:Bind ViewModel.LoadItemsCommand, Mode=OneWay}"
                 ScrollPadding="16,0,16,0">
                 <controls:IncrementVerticalScrollControl.Element>

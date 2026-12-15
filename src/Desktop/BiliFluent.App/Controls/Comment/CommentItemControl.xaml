@@ -11,6 +11,10 @@
     xmlns:local="using:BiliCopilot.UI.Controls.Comment"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:sponsor="using:BiliCopilot.UI.SponsorBlock.Controls"
+    AutomationProperties.AccessibilityView="Content"
+    AutomationProperties.AutomationId="{x:Bind ViewModel.AccessibleAutomationId, Mode=OneWay}"
+    AutomationProperties.ItemStatus="{x:Bind ViewModel.AccessibleItemStatus, Mode=OneWay}"
+    AutomationProperties.Name="{x:Bind ViewModel.AccessibleName, Mode=OneWay}"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -284,6 +288,8 @@
 
                 <Button
                     x:Name="UserButton"
+                    AutomationProperties.AutomationId="CommentAvatarButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.AccessibleAvatarName, Mode=OneWay}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Top"
                     Command="{x:Bind ViewModel.ShowUserSpaceCommand, Mode=OneWay}"
@@ -479,6 +485,8 @@
                         <comp:CommentLikeButton ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
                         <Button
                             x:Name="ReplyButton"
+                            AutomationProperties.AutomationId="CommentReplyButton"
+                            AutomationProperties.Name="{ext:Locale Name=Reply}"
                             Command="{x:Bind ViewModel.MarkReplyTargetCommand, Mode=OneWay}"
                             Style="{StaticResource CommentActionButtonStyle}"
                             ToolTipService.ToolTip="{ext:Locale Name=Reply}"
@@ -496,6 +504,7 @@
                         </Button>
                         <Button
                             x:Name="SubtreeToggleButton"
+                            AutomationProperties.AutomationId="CommentSubtreeToggleButton"
                             Command="{x:Bind ViewModel.ToggleSubtreeCollapsedCommand, Mode=OneWay}"
                             Style="{StaticResource CommentActionButtonStyle}"
                             Visibility="Collapsed">
@@ -510,6 +519,8 @@
                     <!--  Collapsed subtree summary capsule (click to expand)  -->
                     <Button
                         x:Name="CollapsedSummaryButton"
+                        AutomationProperties.AutomationId="CommentExpandRepliesButton"
+                        AutomationProperties.Name="{x:Bind ViewModel.CollapsedSummaryText, Mode=OneWay}"
                         Grid.Row="3"
                         Margin="0,2,0,0"
                         Command="{x:Bind ViewModel.ToggleSubtreeCollapsedCommand, Mode=OneWay}"

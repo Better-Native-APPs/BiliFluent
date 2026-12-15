@@ -31,6 +31,7 @@
     -->
     <Grid Margin="8,0,0,0" Visibility="{x:Bind GetMenuVisibility(ViewModel.IsSubtitleEmpty, ViewModel.HasMultipleAudioLanguages, ViewModel.CanUseSubtitles, ViewModel.CanSelectAudioTrack, ViewModel.HasAdmittedMedia), Mode=OneWay}">
         <Button
+            AutomationProperties.AutomationId="PlayerSubtitleAudioButton"
             VerticalAlignment="Center"
             AutomationProperties.Name="{x:Bind GetMenuName(ViewModel.IsSubtitleEmpty, ViewModel.HasMultipleAudioLanguages), Mode=OneWay}"
             Style="{StaticResource CircleIconButtonStyle}"

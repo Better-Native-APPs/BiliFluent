@@ -55,6 +55,8 @@
                     IsTextSelectionEnabled="True"
                     MaxLines="1"
                     Text="{x:Bind Title, Mode=OneWay}"
+                    AutomationProperties.AutomationId="VideoTitleText"
+                    AutomationProperties.Name="{x:Bind core:PlayerAccessibilityNames.Title(Title), Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
                 <StackPanel
                     Grid.Column="2"
@@ -100,6 +102,7 @@
                     <Button
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{ext:Locale Name=Settings}"
+                        AutomationProperties.AutomationId="PlayerSettingsButton"
                         Loaded="OnHeaderButtonLoaded"
                         Style="{StaticResource IconButtonStyle}"
                         Tag="{x:Bind}"
@@ -132,6 +135,8 @@
                     IsTextSelectionEnabled="True"
                     MaxLines="1"
                     Text="{x:Bind Title, Mode=OneWay}"
+                    AutomationProperties.AutomationId="VideoCompactTitleText"
+                    AutomationProperties.Name="{x:Bind core:PlayerAccessibilityNames.Title(Title), Mode=OneWay}"
                     TextTrimming="CharacterEllipsis" />
                 <StackPanel
                     Grid.Column="1"
@@ -163,6 +168,7 @@
                     <Button
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{ext:Locale Name=Settings}"
+                        AutomationProperties.AutomationId="PlayerCompactSettingsButton"
                         Loaded="OnHeaderButtonLoaded"
                         Style="{StaticResource IconButtonStyle}"
                         Tag="{x:Bind}"

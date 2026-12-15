@@ -1650,4 +1650,103 @@
   <data name="BottomDanmaku" xml:space="preserve">
     <value>Bottom</value>
   </data>
+  <data name="VideoTitleNameFormat" xml:space="preserve">
+    <value>Video title: {0}</value>
+  </data>
+  <data name="VideoUpNameFormat" xml:space="preserve">
+    <value>Uploader: {0}</value>
+  </data>
+  <data name="VideoUpButtonNameFormat" xml:space="preserve">
+    <value>Uploader {0}, open profile</value>
+  </data>
+  <data name="VideoDetails" xml:space="preserve">
+    <value>Video details</value>
+  </data>
+  <data name="VideoDescription" xml:space="preserve">
+    <value>Video description</value>
+  </data>
+  <data name="VideoBvidFormat" xml:space="preserve">
+    <value>BV identifier: {0}</value>
+  </data>
+  <data name="VideoPartitionFormat" xml:space="preserve">
+    <value>Category: {0}</value>
+  </data>
+  <data name="PlayerSeekSliderName" xml:space="preserve">
+    <value>Playback progress</value>
+  </data>
+  <data name="PlayerPositionNameFormat" xml:space="preserve">
+    <value>Current playback time: {0}</value>
+  </data>
+  <data name="PlayerDurationNameFormat" xml:space="preserve">
+    <value>Video duration: {0}</value>
+  </data>
+  <data name="PlayerPreviewPositionNameFormat" xml:space="preserve">
+    <value>Preview playback time: {0}</value>
+  </data>
+  <data name="PlayerPlayingStatus" xml:space="preserve">
+    <value>Playing</value>
+  </data>
+  <data name="PlayerPausedStatus" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="PlayerMutedStatus" xml:space="preserve">
+    <value>Muted</value>
+  </data>
+  <data name="PlayerSoundOnStatus" xml:space="preserve">
+    <value>Sound on</value>
+  </data>
+  <data name="PlayerEnabledStatus" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="PlayerDisabledStatus" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="VideoPartsListName" xml:space="preserve">
+    <value>Video parts</value>
+  </data>
+  <data name="CommentListName" xml:space="preserve">
+    <value>Comments</value>
+  </data>
+  <data name="CommentReplyListName" xml:space="preserve">
+    <value>Comment replies</value>
+  </data>
+  <data name="CommentNameFormat" xml:space="preserve">
+    <value>Comment by {0}: {1}. {2} likes, published at {3}</value>
+  </data>
+  <data name="CommentLikeButtonNameFormat" xml:space="preserve">
+    <value>Like, currently {0} likes</value>
+  </data>
+  <data name="CommentLikedButtonNameFormat" xml:space="preserve">
+    <value>Liked, currently {0} likes</value>
+  </data>
+  <data name="CommentAvatarNameFormat" xml:space="preserve">
+    <value>{0}'s avatar, open profile</value>
+  </data>
+  <data name="CommentPinnedStatus" xml:space="preserve">
+    <value>Pinned comment</value>
+  </data>
+  <data name="CommentUpAuthorStatus" xml:space="preserve">
+    <value>Posted by uploader</value>
+  </data>
+  <data name="CommentLikedStatus" xml:space="preserve">
+    <value>Liked</value>
+  </data>
+  <data name="CommentReplyCountStatusFormat" xml:space="preserve">
+    <value>{0} replies</value>
+  </data>
+  <data name="CommentRepliesCollapsedStatus" xml:space="preserve">
+    <value>Replies collapsed</value>
+  </data>
+  <data name="CommentRepliesExpandedStatus" xml:space="preserve">
+    <value>Replies expanded</value>
+  </data>
+  <data name="CommentUnknownAuthor" xml:space="preserve">
+    <value>Unknown author</value>
+  </data>
+  <data name="CommentEmptyContent" xml:space="preserve">
+    <value>Empty comment</value>
+  </data>
+  <data name="CommentUnknownTime" xml:space="preserve">
+    <value>Unknown publication time</value>
+  </data>
 </root>

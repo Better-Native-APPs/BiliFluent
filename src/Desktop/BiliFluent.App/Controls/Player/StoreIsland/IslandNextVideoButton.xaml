@@ -12,6 +12,8 @@
     <!--  Store 源 Controls/Player/VideoPlayerTransportLeftPanel.xaml：左槽仅“下一个视频”入口，Margin -6,0,0,0 原样保留  -->
     <Grid Margin="-6,0,0,0">
         <Button
+            AutomationProperties.AutomationId="PlayerNextButton"
+            AutomationProperties.Name="{x:Bind ViewModel.NextButtonToolTip, Mode=OneWay}"
             VerticalAlignment="Center"
             Command="{x:Bind ViewModel.PlayNextCommand, Mode=OneWay}"
             Style="{StaticResource CircleIconButtonStyle}"

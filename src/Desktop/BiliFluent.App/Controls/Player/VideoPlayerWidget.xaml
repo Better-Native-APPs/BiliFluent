@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
     xmlns:controls="using:BiliCopilot.UI.Controls"
+    xmlns:core="using:BiliCopilot.UI.Controls.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:BiliCopilot.UI.Controls.Player"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -22,6 +23,8 @@
             Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
         <Button
             x:Name="WidgetButton"
+            AutomationProperties.AutomationId="VideoWidgetButton"
+            AutomationProperties.Name="{x:Bind core:PlayerAccessibilityNames.Title(ViewModel.Title), Mode=OneWay}"
             MinWidth="200"
             Padding="12,8"
             HorizontalAlignment="Stretch"
@@ -53,6 +56,8 @@
                         <RowDefinition />
                     </Grid.RowDefinitions>
                     <TextBlock
+                        AutomationProperties.AutomationId="VideoTitleText"
+                        AutomationProperties.Name="{x:Bind core:PlayerAccessibilityNames.Title(ViewModel.Title), Mode=OneWay}"
                         controls:TextTrimmingToolTip.IsEnabled="True"
                         FontWeight="SemiBold"
                         MaxLines="1"

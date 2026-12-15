@@ -14,7 +14,12 @@
 
     <UserControl.Resources>
         <DataTemplate x:Name="DefaultTemplate" x:DataType="media:VideoPart">
-            <ItemContainer Style="{StaticResource AppItemContainerStyle}">
+            <ItemContainer
+                x:Name="PartItem"
+                AutomationProperties.AutomationId="{x:Bind Identifier.Id}"
+                AutomationProperties.ItemStatus="{Binding IsSelected, ElementName=PartItem, Converter={StaticResource SelectedItemStatusConverter}}"
+                AutomationProperties.Name="{x:Bind local:VideoAccessibilityFormatter.FormatPartName(Index, Identifier.Title)}"
+                Style="{StaticResource AppItemContainerStyle}">
                 <Grid
                     MinHeight="36"
                     Padding="10,7"
@@ -56,7 +61,13 @@
             </ItemContainer>
         </DataTemplate>
         <DataTemplate x:Name="IndexTemplate" x:DataType="media:VideoPart">
-            <ItemContainer Style="{StaticResource AppItemContainerStyle}" ToolTipService.ToolTip="{x:Bind Identifier.Title}">
+            <ItemContainer
+                x:Name="PartIndexItem"
+                AutomationProperties.AutomationId="{x:Bind Identifier.Id}"
+                AutomationProperties.ItemStatus="{Binding IsSelected, ElementName=PartIndexItem, Converter={StaticResource SelectedItemStatusConverter}}"
+                AutomationProperties.Name="{x:Bind local:VideoAccessibilityFormatter.FormatPartName(Index, Identifier.Title)}"
+                Style="{StaticResource AppItemContainerStyle}"
+                ToolTipService.ToolTip="{x:Bind Identifier.Title}">
                 <Grid
                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                     CornerRadius="6">
@@ -124,6 +135,7 @@
                         Style="{StaticResource CaptionTextBlockStyle}" />
                     <ToggleButton
                         x:Name="OnlyIndexToggleButton"
+                        AutomationProperties.AutomationId="VideoPartsIndexToggleButton"
                         Padding="8,3"
                         VerticalAlignment="Center"
                         AutomationProperties.Name="{ext:Locale Name=OnlyIndex}"
@@ -138,6 +150,8 @@
 
             <ItemsView
                 x:Name="View"
+                AutomationProperties.AutomationId="VideoPartsList"
+                AutomationProperties.Name="{ext:Locale Name=VideoPartsListName}"
                 Grid.Row="1"
                 MaxHeight="340"
                 Padding="6,0,6,8"

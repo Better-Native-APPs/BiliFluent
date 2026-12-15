@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
     xmlns:controls="using:BiliCopilot.UI.Controls"
+    xmlns:core="using:BiliCopilot.UI.Controls.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:ic="using:FluentIcons.WinUI"
@@ -143,7 +144,8 @@
     </base:LayoutUserControlBase.Resources>
 
     <Button
-        AutomationProperties.Name="{x:Bind UserName, Mode=OneWay}"
+        AutomationProperties.AutomationId="VideoUpSpaceButton"
+        AutomationProperties.Name="{x:Bind core:PlayerAccessibilityNames.UpButton(UserName), Mode=OneWay}"
         Command="{x:Bind ActiveCommand, Mode=OneWay}"
         Style="{StaticResource UpSectionCardButtonStyle}">
         <Grid Padding="10,8" ColumnSpacing="12">
@@ -166,6 +168,8 @@
                 VerticalAlignment="Center"
                 Spacing="2">
                 <TextBlock
+                    AutomationProperties.AutomationId="VideoUpNameText"
+                    AutomationProperties.Name="{x:Bind core:PlayerAccessibilityNames.UpName(UserName), Mode=OneWay}"
                     controls:TextTrimmingToolTip.IsEnabled="True"
                     FontWeight="SemiBold"
                     MaxLines="1"

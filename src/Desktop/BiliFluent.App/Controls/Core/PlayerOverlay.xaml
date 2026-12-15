@@ -847,6 +847,8 @@
                                 Visibility="{x:Bind ViewModel.CacheSpeedText, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
                             <DropDownButton
                                 x:Name="SourceSelector"
+                                AutomationProperties.AutomationId="PlayerQualityButton"
+                                AutomationProperties.Name="{x:Bind local:PlayerOverlay.GetQualityToolTip(ViewModel.QualityEnhancementShortLabel, ViewModel.QualityMenuSelection.Name), Mode=OneWay}"
                                 Margin="12,0,0,0"
                                 HorizontalContentAlignment="Stretch"
                                 VerticalContentAlignment="Center"
@@ -934,6 +936,9 @@
                                 Padding="0"
                                 VerticalAlignment="Center"
                                 Command="{x:Bind ViewModel.ToggleTopMostCommand, Mode=OneWay}"
+                                AutomationProperties.AutomationId="PlayerTopMostButton"
+                                AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.SwitchStatus(ViewModel.IsTopMost), Mode=OneWay}"
+                                AutomationProperties.Name="{ext:Locale Name=TopWindow}"
                                 ToolTipService.ToolTip="{ext:Locale Name=TopWindow}"
                                 Visibility="{x:Bind local:PlayerOverlay.IsTopMostButtonVisible(ViewModel.Presentation, ViewModel.IsEmbedded), Mode=OneWay}">
                                 <Grid>
@@ -991,6 +996,7 @@
                             </Button>
                             <Button
                                 x:Name="HeaderSettingButton"
+                                AutomationProperties.AutomationId="PlayerSettingsButton"
                                 Width="32"
                                 Height="32"
                                 Margin="8,0,0,0"
@@ -1077,6 +1083,8 @@
                                 Visibility="{x:Bind ViewModel.CacheSpeedText, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}" />
                             <DropDownButton
                                 x:Name="EmbeddedSourceSelector"
+                                AutomationProperties.AutomationId="PlayerEmbeddedQualityButton"
+                                AutomationProperties.Name="{x:Bind local:PlayerOverlay.GetQualityToolTip(ViewModel.QualityEnhancementShortLabel, ViewModel.QualityMenuSelection.Name), Mode=OneWay}"
                                 Margin="0,0,4,0"
                                 VerticalAlignment="Center"
                                 HorizontalContentAlignment="Stretch"
@@ -1184,6 +1192,7 @@
                             </Button>
                             <Button
                                 x:Name="EmbeddedSettingButton"
+                                AutomationProperties.AutomationId="PlayerEmbeddedSettingsButton"
                                 AutomationProperties.Name="{ext:Locale Name=Settings}"
                                 Style="{StaticResource EmbeddedHeaderButtonStyle}"
                                 ToolTipService.ToolTip="{ext:Locale Name=Settings}">
