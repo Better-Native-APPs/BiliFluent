@@ -203,6 +203,7 @@ public sealed partial class PlayerViewModel
             video._part = part;
             _sourceResolver = resolver;
             Title = part.Identifier.Title ?? video.Title;
+            NativeContentTitle = Title;
             var history = this.Get<VideoMediaHistoryResolver>();
             history.Initialize(video._view, part, _snapshot, startFromBeginning: true);
             _historyResolver = history;

@@ -170,7 +170,8 @@ public sealed partial class PgcConnectorViewModel : ViewModelBase, IPlayerConnec
         Subtitle = string.IsNullOrEmpty(_episode.GetExtensionIfNotNull<string>(EpisodeExtensionDataId.Subtitle)) ? _view.Information.Identifier.Title : _episode.GetExtensionIfNotNull<string>(EpisodeExtensionDataId.Subtitle);
         Description = _view.Information.GetExtensionIfNotNull<string>(SeasonExtensionDataId.Description) ?? string.Empty;
         Cover = _view.Information.Identifier.Cover?.Uri;
-        var args = new PlayerInformationUpdatedEventArgs(Title, Subtitle, Cover);
+        var args = SystemMediaMetadataFormatter.CreatePgc(_view.Information.Identifier.Title, Title,
+            _episode.GetExtensionIfNotNull<string>(EpisodeExtensionDataId.Subtitle), Cover);
         PropertiesUpdated?.Invoke(this, args);
     }
 }

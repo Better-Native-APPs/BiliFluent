@@ -412,6 +412,8 @@ public sealed partial class PlayerViewModel
         }
 
         if (reload && IsCurrentPlayback(version) && _playbackPosition.IsLatest(request)) await ReplayAsync(position);
+        if (IsCurrentPlayback(version) && _playbackPosition.IsLatest(request))
+            RefreshSystemMediaState(forceTimeline: true);
     }
 
     private async Task ObserveUserPositionCompletionAsync(MpvPlayer player, long version, long request)

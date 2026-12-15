@@ -27,6 +27,13 @@ public sealed partial class PlayerViewModel
     private double _systemMediaRate = double.NaN;
     private PlayerInformationUpdatedEventArgs? _systemMediaMetadata;
     private long _systemMediaMetadataGeneration = -1;
+    private string? _nativeContentTitle;
+
+    internal string? NativeContentTitle
+    {
+        get => _nativeContentTitle;
+        private set => SetProperty(ref _nativeContentTitle, value);
+    }
 
     private void InitializeSystemMediaTransportControls()
     {
@@ -123,7 +130,7 @@ public sealed partial class PlayerViewModel
             or nameof(CanChangePlaybackRate) or nameof(CanNavigatePlaylist)
             or nameof(IsNextButtonEnabled) or nameof(IsPrevButtonEnabled))
         {
-            RefreshSystemMediaState();
+            RefreshSystemMediaState(forceTimeline: args.PropertyName is nameof(Player) or nameof(IsConnecting));
         }
     }
 
@@ -133,7 +140,7 @@ public sealed partial class PlayerViewModel
     private void NotifySystemMediaPlaylistInitialized()
     {
         _systemMediaPlaylistGeneration = CurrentGeneration;
-        RefreshSystemMediaState();
+        RefreshSystemMediaState(forceTimeline: true);
     }
 
     // Called from the existing, coalesced UI-thread player-property path, before its asynchronous work.
@@ -167,18 +174,31 @@ public sealed partial class PlayerViewModel
         {
             _systemMediaClient = client;
             client.DataNotify += OnSystemMediaPlaybackRestart;
+            client.SeekStarted += OnSystemMediaSeekStarted;
         }
     }
 
     private void UnbindSystemMediaClient()
     {
-        if (_systemMediaClient is { } client) client.DataNotify -= OnSystemMediaPlaybackRestart;
+        if (_systemMediaClient is { } client)
+        {
+            client.DataNotify -= OnSystemMediaPlaybackRestart;
+            client.SeekStarted -= OnSystemMediaSeekStarted;
+        }
         _systemMediaClient = null;
     }
 
     private void OnSystemMediaPlaybackRestart(object? sender, MpvClientNotifyEventArgs args)
     {
         if (args.Id != MpvClientEventId.PlaybackRestart) return;
+        QueueSystemMediaTimelineRefresh(sender);
+    }
+
+    private void OnSystemMediaSeekStarted(object? sender, EventArgs args)
+        => QueueSystemMediaTimelineRefresh(sender);
+
+    private void QueueSystemMediaTimelineRefresh(object? sender)
+    {
         var controls = _systemMediaControls;
         var generation = CurrentGeneration;
         var epoch = Interlocked.Read(ref _systemMediaEpoch);
@@ -382,10 +402,14 @@ public sealed partial class PlayerViewModel
             return;
         }
         if (!IsCurrentPlayback(CurrentGeneration) || !ReferenceEquals(sender, Connector)) return;
+        NativeContentTitle = args.Title;
         if (IsLiveMedia)
         {
             Title = args.Title;
             NotifyLivePropertiesChanged();
+            if (_systemMediaMetadataGeneration == CurrentGeneration && _systemMediaMetadata is { } prior
+                && prior.Title == args.Title && prior.Artist == args.Artist && prior.AlbumTitle == args.AlbumTitle
+                && Equals(prior.Cover, args.Cover)) return;
         }
         _systemMediaMetadata = args;
         _systemMediaMetadataGeneration = CurrentGeneration;
@@ -395,9 +419,23 @@ public sealed partial class PlayerViewModel
     private static void UpdateSystemMediaMetadata(SystemMediaTransportControls controls, PlayerInformationUpdatedEventArgs args)
     {
         var updater = controls.DisplayUpdater;
-        updater.Type = MediaPlaybackType.Video;
-        updater.VideoProperties.Title = args.Title;
-        updater.VideoProperties.Subtitle = args.Subtitle;
+        var metadata = SystemMediaMetadataFormatter.Project(args);
+        // Music is the Windows schema that exposes author and album to GSMTC and assistive tools.
+        updater.Type = MediaPlaybackType.Music;
+        updater.MusicProperties.Title = metadata.Title;
+        updater.MusicProperties.Artist = metadata.Artist;
+        updater.MusicProperties.AlbumTitle = metadata.AlbumTitle;
+        updater.MusicProperties.AlbumArtist = metadata.Artist;
+        updater.MusicProperties.Genres.Clear();
+        // Subtitle belongs to the video projection; album carries the same context to Music/GSMTC.
+        updater.VideoProperties.Title = metadata.Title;
+        updater.VideoProperties.Subtitle = metadata.Subtitle;
+        updater.VideoProperties.Genres.Clear();
+        foreach (var genre in metadata.Genres)
+        {
+            updater.MusicProperties.Genres.Add(genre);
+            updater.VideoProperties.Genres.Add(genre);
+        }
         updater.Thumbnail = args.Cover switch
         {
             RandomAccessStreamReference stream => stream,
@@ -410,7 +448,7 @@ public sealed partial class PlayerViewModel
     private static void ClearSystemMediaMetadata(SystemMediaTransportControls controls)
     {
         controls.DisplayUpdater.ClearAll();
-        controls.DisplayUpdater.Type = MediaPlaybackType.Video;
+        controls.DisplayUpdater.Type = MediaPlaybackType.Music;
         controls.DisplayUpdater.Update();
     }
 }
