@@ -5,6 +5,11 @@
 ## [Unreleased]
 
 ### 变更
+- **Windows 原生无障碍（UI Automation）与 SMTC 元信息规范补齐**：
+  - 系统媒体传输控件（SMTC）按 Windows 规范完整发布视频、番剧与直播的标题（`Title`）、UP 主 / 出品方 / 主播（`Artist`）、合集 / 选集 / 分区（`AlbumTitle` / `Genres`）及封面，并在切 P / 切集、Seek 跳转与暂停/恢复时即时同步时间线。
+  - 主窗口与独立播放窗口的原生标题在播放视频/番剧/直播或阅读专栏时动态更新为 `{标题} - BiliFluent`，退出内容或返回首页时自动恢复为 `BiliFluent`。
+  - 视频详情区（标题、UP 主、简介、BV 号与分区、分 P 列表选中状态）与两套播控栏（进度条、时间、主控按钮与状态）补齐稳定 `AutomationId`、显式语义 `Name`、`HelpText` 与 `ItemStatus`。
+  - 评论区与楼中楼列表、单条评论（作者/正文/点赞数/时间复合 `Name`、`CommentItem_{rpid}`、置顶/回复/折叠 `ItemStatus`）、头像按钮及点赞按钮补齐语义化无障碍分组，不改动视觉样式与核心播放逻辑。
 - **关于与启动页文档入口**：设置「关于与更新」新增「官方网站与文档」链接，并将启动登录页的「使用文档」入口与 GitHub 仓库主页统一指向 GitHub Pages 官方站点（`https://better-native-apps.github.io/BiliFluent/`）。
 - **App Installer 全量依赖托管**：`Update.appinstaller` 新增 `<Dependencies>` 声明各架构（x64 / ARM64）所需的微软原签 `WindowsAppRuntime` 框架包，且发布流水线同步将两份框架 `.msix` 作为 Release 资产托管；后续新版本即使升级 Windows App SDK 运行时，Windows 原生自动更新与双击 `Update.appinstaller` 在线安装也可按本机架构自动按需拉取依赖，无需重新下载完整离线 ZIP。
 
