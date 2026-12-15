@@ -63,6 +63,7 @@ public sealed partial class CommentItemViewModel
 
         var hadChildren = HasTreeChildren;
         _descendantCount = descendantCount;
+        OnPropertyChanged(nameof(AccessibleItemStatus));
         OnPropertyChanged(nameof(ViewAllRepliesText));
         if (hadChildren != HasTreeChildren)
         {

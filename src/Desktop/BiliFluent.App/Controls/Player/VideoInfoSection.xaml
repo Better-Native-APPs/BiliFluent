@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:local="using:BiliCopilot.UI.Controls.Player"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
@@ -16,7 +17,13 @@
         5. 互动三连按钮（三列等宽居中，保留长按一键三连）
         6. 常驻展开的播放列表 / 分 P / 视频合集圆角面板
     -->
-    <ScrollView Style="{StaticResource PageScrollViewStyle}">
+    <ScrollView
+        x:Name="DetailsContainer"
+        AutomationProperties.AutomationId="VideoDetailsContainer"
+        AutomationProperties.HelpText="{x:Bind ViewModel.AccessibleDetailsHelpText, Mode=OneWay}"
+        AutomationProperties.ItemStatus="{x:Bind ViewModel.AccessibleDetailsItemStatus, Mode=OneWay}"
+        AutomationProperties.Name="{ext:Locale Name=VideoDetails}"
+        Style="{StaticResource PageScrollViewStyle}">
         <StackPanel Padding="16,12,16,24" Spacing="16">
             <!--  1. 创作者区  -->
             <StackPanel>

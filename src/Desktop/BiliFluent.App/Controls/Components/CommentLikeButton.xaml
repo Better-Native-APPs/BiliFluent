@@ -100,6 +100,8 @@
 
     <ToggleButton
         x:Name="LikeButton"
+        AutomationProperties.AutomationId="CommentLikeButton"
+        AutomationProperties.Name="{x:Bind ViewModel.AccessibleLikeButtonName, Mode=OneWay}"
         VerticalAlignment="Center"
         Command="{x:Bind ViewModel.ToggleLikeCommand, Mode=OneWay}"
         IsChecked="{x:Bind ViewModel.IsLiked, Mode=OneWay}"
