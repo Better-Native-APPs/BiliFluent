@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <AppInstaller
     xmlns="http://schemas.microsoft.com/appx/appinstaller/2021"
-    Version="2.2612.3.0"
+    Version="2.2612.3.1"
     Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/latest/download/Update.appinstaller">
   <MainBundle
       Name="BiliFluent"
       Publisher="CN=BiliFluent"
-      Version="2.2612.3.0"
-      Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.0/BiliFluent_2.2612.3.0.msixbundle" />
+      Version="2.2612.3.1"
+      Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.1-pre/BiliFluent_2.2612.3.1.msixbundle" />
   <Dependencies>
     <Package
         Name="Microsoft.WindowsAppRuntime.2"
         Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
         Version="2.7.2.0"
         ProcessorArchitecture="x64"
-        Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.0/Microsoft.WindowsAppRuntime.2_x64.msix" />
+        Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.1-pre/Microsoft.WindowsAppRuntime.2_x64.msix" />
     <Package
         Name="Microsoft.WindowsAppRuntime.2"
         Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
         Version="2.7.2.0"
         ProcessorArchitecture="arm64"
-        Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.0/Microsoft.WindowsAppRuntime.2_arm64.msix" />
+        Uri="https://github.com/Better-Native-APPs/BiliFluent/releases/download/v2.2612.3.1-pre/Microsoft.WindowsAppRuntime.2_arm64.msix" />
   </Dependencies>
   <UpdateSettings>
     <OnLaunch
