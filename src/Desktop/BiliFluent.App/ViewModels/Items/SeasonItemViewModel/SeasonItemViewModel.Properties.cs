@@ -2,6 +2,7 @@
 
 using BiliCopilot.UI.Models.Constants;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Richasy.BiliKernel.Models;
 
 namespace BiliCopilot.UI.ViewModels.Items;
 
@@ -38,17 +39,25 @@ public sealed partial class SeasonItemViewModel
     /// <summary>
     /// 处于想看状态.
     /// </summary>
-    public bool? InWantWatch { get; init; }
+    public bool? InWantWatch => FavoriteStatus == PgcFavoriteStatus.Want;
 
     /// <summary>
     /// 处于在看状态.
     /// </summary>
-    public bool? InWatching { get; init; }
+    public bool? InWatching => FavoriteStatus == PgcFavoriteStatus.Watching;
 
     /// <summary>
     /// 处于已看状态.
     /// </summary>
-    public bool? InWatched { get; init; }
+    public bool? InWatched => FavoriteStatus == PgcFavoriteStatus.Watched;
+
+    /// <summary>Whether the user follows this series, if known.</summary>
+    [ObservableProperty]
+    public partial bool? IsFollowing { get; private set; }
+
+    /// <summary>The current watch-list category, if known.</summary>
+    [ObservableProperty]
+    public partial PgcFavoriteStatus? FavoriteStatus { get; private set; }
 
     /// <summary>
     /// 样式.

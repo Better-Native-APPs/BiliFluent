@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:BiliCopilot.UI.Controls"
+    xmlns:components="using:BiliCopilot.UI.Controls.Components"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:local="using:BiliCopilot.UI.Controls.Message"
@@ -12,8 +13,9 @@
 
     <Button
         x:Name="RootCard"
-        AutomationProperties.Name="{x:Bind ViewModel.Message, Mode=OneWay}"
-        Command="{x:Bind ViewModel.ActiveCommand}"
+        AutomationProperties.AutomationId="{x:Bind local:NotifyMessageCardControl.GetCardAutomationId(ViewModel.Data), Mode=OneWay}"
+        AutomationProperties.Name="{x:Bind components:CardAccessibilityFormatter.NotifyName(ViewModel.Subtitle, ViewModel.FirstUserName, ViewModel.Message, ViewModel.SourceContent), Mode=OneWay}"
+        Command="{x:Bind ViewModel.ActiveCommand, Mode=OneWay}"
         Style="{StaticResource ContentCardButtonStyle}">
         <Grid Padding="12">
             <Grid.RowDefinitions>
@@ -40,6 +42,7 @@
                             Width="32"
                             Height="32"
                             Margin="0,0,-20,0"
+                            AutomationProperties.AccessibilityView="Raw"
                             Fill="{ThemeResource SubtleFillColorSecondaryBrush}"
                             Visibility="{x:Bind ViewModel.IsMultipleUsers, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}" />
                     </Grid>

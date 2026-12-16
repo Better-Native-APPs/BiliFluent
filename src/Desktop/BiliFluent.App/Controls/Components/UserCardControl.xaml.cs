@@ -22,6 +22,9 @@ public sealed partial class UserCardControl : UserCardControlBase
         this.InitializeComponent();
     }
 
+    internal static string GetCardAutomationId(string? id, string? name)
+        => CardAccessibilityFormatter.Id("UserCard", id, name);
+
     /// <inheritdoc/>
     protected override void OnApplyTemplate()
     {

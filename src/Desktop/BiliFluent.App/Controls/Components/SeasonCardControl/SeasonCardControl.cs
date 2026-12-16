@@ -3,9 +3,9 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Richasy.BiliKernel.Models.Media;
 using Richasy.WinUIKernel.Share.Base;
 using Richasy.WinUIKernel.Share.Toolkits;
 
@@ -21,6 +21,7 @@ public abstract class SeasonCardPresenter : LayoutUserControlBase<SeasonItemView
 /// </summary>
 public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemViewModel>
 {
+    private readonly CardAutomationObserver _automation;
     private ButtonBase _rootCard;
 
     /// <summary>
@@ -30,6 +31,9 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
     {
         DefaultStyleKey = typeof(SeasonCardControl);
         AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+        _automation = new CardAutomationObserver(this, RefreshAutomation,
+            nameof(SeasonItemViewModel.Data), nameof(SeasonItemViewModel.IsSelected), nameof(SeasonItemViewModel.IsFollowing),
+            nameof(SeasonItemViewModel.FavoriteStatus));
     }
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
@@ -44,14 +48,8 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
     protected override void OnApplyTemplate()
     {
         _rootCard = GetTemplateChild("RootCard") as ButtonBase;
-        if (ViewModel is not null)
-        {
-            _rootCard?.Command = ViewModel.PlayCommand;
-            if (_rootCard is not null)
-            {
-                AutomationProperties.SetName(_rootCard, ViewModel.Title ?? string.Empty);
-            }
-        }
+        _rootCard?.Command = ViewModel?.PlayCommand;
+        _automation.SetItem(ViewModel);
     }
 
     /// <inheritdoc/>
@@ -68,11 +66,30 @@ public sealed partial class SeasonCardControl : LayoutControlBase<SeasonItemView
         ContextFlyout?.Hide();
         ContextFlyout = null;
 
-        if (_rootCard is not null)
+        _rootCard?.Command = newValue?.PlayCommand;
+        _automation.SetItem(newValue);
+    }
+
+    private void RefreshAutomation()
+    {
+        if (_rootCard is null)
         {
-            _rootCard.Command = newValue?.PlayCommand;
-            AutomationProperties.SetName(_rootCard, newValue?.Title ?? string.Empty);
+            return;
         }
+
+        if (ViewModel is not { } item)
+        {
+            CardAutomation.Set(_rootCard);
+            return;
+        }
+
+        var progress = item.Data.GetExtensionIfNotNull<string>(SeasonExtensionDataId.DisplayProgress)
+            ?? item.Data.GetExtensionIfNotNull<string>(SeasonExtensionDataId.Tags);
+        CardAutomation.Set(_rootCard,
+            CardAccessibilityFormatter.Id("SeasonCard", item.Data.Identifier.Id, item.Title),
+            CardAccessibilityFormatter.SeasonName(item.Title, item.Subtitle, progress, item.Highlight, item.Score),
+            CardAccessibilityFormatter.SeasonStatus(item.IsSelected, item.IsFollowing,
+                item.InWantWatch is true, item.InWatching is true, item.InWatched is true));
     }
 
     private static MenuFlyoutItem CreateOpenInBroswerItem()

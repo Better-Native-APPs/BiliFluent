@@ -19,6 +19,8 @@
             <ToggleButton
                 x:Name="LikeButton"
                 VerticalAlignment="Center"
+                AutomationProperties.AutomationId="MomentLikeButton"
+                AutomationProperties.Name="{x:Bind local:CardAccessibilityFormatter.MomentLikeName(ViewModel.IsLiked, ViewModel.LikeCount), Mode=OneWay}"
                 Background="Transparent"
                 Command="{x:Bind ViewModel.ToggleLikeCommand, Mode=OneWay}"
                 IsChecked="{x:Bind ViewModel.IsLiked, Mode=OneWay}"
@@ -26,29 +28,35 @@
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:SymbolIcon
                         VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
                         FontSize="12"
                         IconVariant="{x:Bind ViewModel.IsLiked, Mode=OneWay, Converter={StaticResource BoolToIconVariantConverter}}"
                         Symbol="ThumbLike" />
                     <TextBlock
                         x:Name="LikeCountBlock"
                         VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
                         Text="{x:Bind ViewModel.LikeCount, Mode=OneWay, Converter={StaticResource CountConverter}}"
                         TextLineBounds="Tight" />
                 </StackPanel>
             </ToggleButton>
             <Button
                 VerticalAlignment="Center"
+                AutomationProperties.AutomationId="MomentCommentButton"
+                AutomationProperties.Name="{x:Bind local:CardAccessibilityFormatter.MomentCommentName(ViewModel.CommentCount), Mode=OneWay}"
                 Background="Transparent"
                 Command="{x:Bind ViewModel.ShowCommentCommand, Mode=OneWay}"
                 ToolTipService.ToolTip="{ext:Locale Name=Reply}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:SymbolIcon
                         VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
                         FontSize="12"
                         Symbol="ChatEmpty" />
                     <TextBlock
                         x:Name="CommentCountBlock"
                         VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
                         Text="{x:Bind ViewModel.CommentCount, Mode=OneWay, Converter={StaticResource CountConverter}}"
                         TextLineBounds="Tight" />
                 </StackPanel>

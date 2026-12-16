@@ -3,7 +3,7 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.WinUIKernel.Share.Base;
@@ -16,6 +16,7 @@ namespace BiliCopilot.UI.Controls.Components;
 /// </summary>
 public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewModel>
 {
+    private readonly CardAutomationObserver _automation;
     private ButtonBase _rootCard;
     private Button _userButton;
     private VideoCardStyle? _flyoutStyle;
@@ -29,6 +30,10 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
     {
         DefaultStyleKey = typeof(VideoCardControl);
         AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+        _automation = new CardAutomationObserver(this, RefreshAutomation,
+            nameof(VideoItemViewModel.Data), nameof(VideoItemViewModel.Title), nameof(VideoItemViewModel.Author),
+            nameof(VideoItemViewModel.WatchMark), nameof(VideoItemViewModel.IsSelected), nameof(VideoItemViewModel.IsInvalidFavorite),
+            nameof(VideoItemViewModel.IsRestoringInvalidFavorite), nameof(VideoItemViewModel.IsInvalidFavoriteRestored));
     }
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
@@ -45,20 +50,18 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
     {
         _rootCard = GetTemplateChild("RootCard") as ButtonBase;
         _userButton = GetTemplateChild("UserButton") as Button;
-        if (ViewModel is not null)
+        _rootCard?.Command = ViewModel?.PlayCommand;
+        _userButton?.Command = ViewModel?.ShowUserSpaceCommand;
+        if (_rootCard is not null)
         {
-            if (_rootCard is not null)
-            {
-                _rootCard.Command = ViewModel.PlayCommand;
-                AutomationProperties.SetName(_rootCard, ViewModel.Title ?? string.Empty);
-            }
-
-            if (_userButton is not null)
-            {
-                _userButton.Command = ViewModel.ShowUserSpaceCommand;
-            }
+            CardAutomation.Set(this);
         }
+
+        _automation.SetItem(ViewModel);
     }
+
+    /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer() => new EmbeddedCardAutomationPeer(this);
 
     /// <inheritdoc/>
     protected override void OnControlLoaded()
@@ -74,16 +77,27 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
         ContextFlyout?.Hide();
         ContextFlyout = null;
 
-        if (_rootCard is not null)
+        _rootCard?.Command = newValue?.PlayCommand;
+        _userButton?.Command = newValue?.ShowUserSpaceCommand;
+        _automation.SetItem(newValue);
+    }
+
+    private void RefreshAutomation()
+    {
+        var target = (UIElement?)_rootCard ?? this;
+        if (ViewModel is not { } item)
         {
-            _rootCard.Command = newValue?.PlayCommand;
-            AutomationProperties.SetName(_rootCard, newValue?.Title ?? string.Empty);
+            CardAutomation.Set(target);
+            return;
         }
 
-        if (_userButton is not null)
-        {
-            _userButton.Command = newValue?.ShowUserSpaceCommand;
-        }
+        var data = item.Data;
+        var id = string.IsNullOrWhiteSpace(data.Identifier.Id) ? data.BvId : data.Identifier.Id;
+        var favorite = CardAccessibilityFormatter.InvalidFavoriteStatus(item.IsInvalidFavorite, item.IsRestoringInvalidFavorite, item.IsInvalidFavoriteRestored);
+        CardAutomation.Set(target,
+            CardAccessibilityFormatter.Id("VideoCard", id, data.Identifier.Title, data.Publisher?.User?.Id),
+            CardAccessibilityFormatter.VideoName(item.Title, item.Author, item.PlayCount, item.Duration, favorite),
+            CardAccessibilityFormatter.VideoStatus(item.WatchMark?.Text, item.ProgressText, favorite, item.IsSelected));
     }
 
     private static MenuFlyoutItem CreatePrivatePlayItem()

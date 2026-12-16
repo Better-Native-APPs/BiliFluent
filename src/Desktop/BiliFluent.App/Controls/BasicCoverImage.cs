@@ -1,6 +1,8 @@
 ﻿// Copyright (c) Bili Copilot. All rights reserved.
 
 using Microsoft.UI;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Richasy.WinUIKernel.Share.Base;
@@ -32,6 +34,10 @@ public sealed partial class BasicCoverImage : UserControl
     public BasicCoverImage()
     {
         IsTabStop = false;
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(_image, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(_content, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(_border, AccessibilityView.Raw);
         _content.Children.Add(_image);
         _border.Child = _content;
         Content = _border;
@@ -105,6 +111,7 @@ public sealed partial class BasicCoverImage : UserControl
                     IsActive = true,
                     Visibility = Visibility.Visible,
                 };
+                AutomationProperties.SetAccessibilityView(_shimmer, AccessibilityView.Raw);
                 _content.Children.Add(_shimmer);
             }
             else

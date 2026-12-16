@@ -5,11 +5,13 @@
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
     xmlns:local="using:BiliCopilot.UI.Controls.Components">
     <Style TargetType="local:ShimmerLayout">
+        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:ShimmerLayout">
                     <Grid
                         Padding="16"
+                        AutomationProperties.AccessibilityView="Raw"
                         ColumnSpacing="24"
                         RowSpacing="24">
                         <Grid.RowDefinitions>
@@ -24,6 +26,7 @@
                         <base:Shimmer
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Stretch"
+                            AutomationProperties.AccessibilityView="Raw"
                             CornerRadius="{StaticResource OverlayCornerRadius}"
                             IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
 
@@ -31,16 +34,19 @@
                             <base:Shimmer
                                 Height="40"
                                 HorizontalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
                                 Height="40"
                                 HorizontalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
                                 Height="40"
                                 HorizontalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                         </StackPanel>
@@ -49,6 +55,7 @@
                             Grid.Column="1"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Stretch"
+                            AutomationProperties.AccessibilityView="Raw"
                             CornerRadius="{StaticResource OverlayCornerRadius}"
                             IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
 
@@ -71,24 +78,28 @@
                             <base:Shimmer
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
                                 Grid.Column="1"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
                                 Grid.Column="2"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
                                 Grid.Row="1"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
@@ -96,6 +107,7 @@
                                 Grid.Column="1"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
@@ -103,12 +115,14 @@
                                 Grid.Column="2"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
                                 Grid.Row="2"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
@@ -116,6 +130,7 @@
                                 Grid.Column="1"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                             <base:Shimmer
@@ -123,6 +138,7 @@
                                 Grid.Column="2"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource OverlayCornerRadius}"
                                 IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsActive}" />
                         </Grid>

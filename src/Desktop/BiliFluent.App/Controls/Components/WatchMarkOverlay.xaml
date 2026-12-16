@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    AutomationProperties.AccessibilityView="Raw"
     CornerRadius="{StaticResource ControlCornerRadius}"
     IsHitTestVisible="False"
     Visibility="Collapsed"
@@ -21,6 +22,7 @@
     <Grid
         x:Name="Root"
         x:Load="False"
+        AutomationProperties.AccessibilityView="Raw"
         CornerRadius="{x:Bind CornerRadius, Mode=OneWay}">
         <Grid.Resources>
             <ResourceDictionary>
@@ -49,6 +51,7 @@
         <Border
             x:Name="Fade"
             VerticalAlignment="Bottom"
+            AutomationProperties.AccessibilityView="Raw"
             Background="{ThemeResource WatchMarkFadeBrush}" />
         <!--
             As tall as the duration badge and placed with the same margin, so both sit on one line.
@@ -58,11 +61,13 @@
             x:Name="StatusPanel"
             Height="24"
             VerticalAlignment="Bottom"
+            AutomationProperties.AccessibilityView="Raw"
             Orientation="Horizontal"
             Spacing="5">
             <ic:SymbolIcon
                 x:Name="FinishedIcon"
                 VerticalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw"
                 FontSize="16"
                 Foreground="{ThemeResource WatchMarkFinishedIconBrush}"
                 IconVariant="Filled"
@@ -70,19 +75,22 @@
             <ic:SymbolIcon
                 x:Name="PartialIcon"
                 VerticalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw"
                 FontSize="16"
                 Foreground="{ThemeResource WatchMarkTextBrush}"
                 Symbol="History" />
             <TextBlock
                 x:Name="StatusText"
                 VerticalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw"
                 Foreground="{ThemeResource WatchMarkTextBrush}"
                 Style="{StaticResource BodyStrongTextBlockStyle}" />
         </StackPanel>
         <Grid
             x:Name="BarTrack"
             Height="5"
-            VerticalAlignment="Bottom">
+            VerticalAlignment="Bottom"
+            AutomationProperties.AccessibilityView="Raw">
             <Grid.Background>
                 <SolidColorBrush Opacity="0.7" Color="Black" />
             </Grid.Background>

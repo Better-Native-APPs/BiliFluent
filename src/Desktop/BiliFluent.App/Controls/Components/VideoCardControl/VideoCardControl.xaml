@@ -54,6 +54,7 @@
                                 Padding="5,2"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Bottom"
+                                AutomationProperties.AccessibilityView="Raw"
                                 CornerRadius="{StaticResource ControlCornerRadius}"
                                 IsHitTestVisible="False"
                                 Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration, Converter={StaticResource ObjectToVisibilityConverter}}">
@@ -61,6 +62,7 @@
                                     <SolidColorBrush Opacity="0.62" Color="Black" />
                                 </Border.Background>
                                 <TextBlock
+                                    AutomationProperties.AccessibilityView="Raw"
                                     Foreground="White"
                                     Style="{StaticResource CaptionTextBlockStyle}"
                                     Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration}" />
@@ -149,6 +151,7 @@
                                             Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.PlayCount, Converter={StaticResource ObjectToVisibilityConverter}}">
                                             <ic:SymbolIcon
                                                 VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
                                                 FontSize="11"
                                                 Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                 Symbol="PlayCircle" />
@@ -214,6 +217,7 @@
 
                                 <!--  Noticeable yet restrained dark shadow scrim with subtle EyeOff watermark for invalidated favorites  -->
                                 <Border
+                                    AutomationProperties.AccessibilityView="Raw"
                                     CornerRadius="4,4,0,0"
                                     IsHitTestVisible="False"
                                     Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.ShowInvalidFavoriteVisual, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -227,6 +231,7 @@
                                     <ic:SymbolIcon
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw"
                                         FontSize="26"
                                         Foreground="White"
                                         Opacity="0.76"
@@ -245,6 +250,7 @@
                                     Padding="5,2"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Bottom"
+                                    AutomationProperties.AccessibilityView="Raw"
                                     CornerRadius="{StaticResource ControlCornerRadius}"
                                     IsHitTestVisible="False"
                                     Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration, Converter={StaticResource ObjectToVisibilityConverter}}">
@@ -252,6 +258,7 @@
                                         <SolidColorBrush Opacity="0.62" Color="Black" />
                                     </Border.Background>
                                     <TextBlock
+                                        AutomationProperties.AccessibilityView="Raw"
                                         Foreground="White"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration}" />
@@ -354,6 +361,7 @@
                                                     Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.PlayCount, Converter={StaticResource ObjectToVisibilityConverter}}">
                                                     <ic:SymbolIcon
                                                         VerticalAlignment="Center"
+                                                        AutomationProperties.AccessibilityView="Raw"
                                                         FontSize="11"
                                                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                         Symbol="PlayCircle" />
@@ -372,6 +380,7 @@
 
                             <!--  Lightweight static placeholder shown only while restoring; zero composition animations  -->
                             <Grid
+                                AutomationProperties.AccessibilityView="Raw"
                                 IsHitTestVisible="False"
                                 Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.IsRestoringInvalidFavorite, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <Grid.RowDefinitions>
@@ -379,6 +388,7 @@
                                     <RowDefinition Height="88" />
                                 </Grid.RowDefinitions>
                                 <Border
+                                    AutomationProperties.AccessibilityView="Raw"
                                     Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                     CornerRadius="4,4,0,0" />
                                 <Grid Grid.Row="1" Padding="12,9,12,10">
@@ -390,12 +400,14 @@
                                         <Border
                                             Height="13"
                                             HorizontalAlignment="Stretch"
+                                            AutomationProperties.AccessibilityView="Raw"
                                             Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                             CornerRadius="3" />
                                         <Border
                                             Width="148"
                                             Height="13"
                                             HorizontalAlignment="Left"
+                                            AutomationProperties.AccessibilityView="Raw"
                                             Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                             CornerRadius="3" />
                                     </StackPanel>
@@ -404,12 +416,14 @@
                                             Width="92"
                                             Height="11"
                                             HorizontalAlignment="Left"
+                                            AutomationProperties.AccessibilityView="Raw"
                                             Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                             CornerRadius="3" />
                                         <Border
                                             Width="42"
                                             Height="11"
                                             HorizontalAlignment="Right"
+                                            AutomationProperties.AccessibilityView="Raw"
                                             Background="{ThemeResource ControlFillColorSecondaryBrush}"
                                             CornerRadius="3" />
                                     </Grid>
@@ -431,10 +445,10 @@
                         <Button
                             x:Name="RootCard"
                             Height="88"
-                            AutomationProperties.ItemStatus="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.IsSelected, Converter={StaticResource SelectedItemStatusConverter}}"
                             Style="{StaticResource ContentCardButtonStyle}">
                             <Grid>
                                 <Border
+                                    AutomationProperties.AccessibilityView="Raw"
                                     Background="{ThemeResource AccentFillColorDefaultBrush}"
                                     CornerRadius="{StaticResource ControlCornerRadius}"
                                     IsHitTestVisible="False"
@@ -468,6 +482,7 @@
                                             Padding="4,2"
                                             HorizontalAlignment="Right"
                                             VerticalAlignment="Bottom"
+                                            AutomationProperties.AccessibilityView="Raw"
                                             CornerRadius="{StaticResource ControlCornerRadius}"
                                             IsHitTestVisible="False"
                                             Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration, Converter={StaticResource ObjectToVisibilityConverter}}">
@@ -475,6 +490,7 @@
                                                 <SolidColorBrush Opacity="0.62" Color="Black" />
                                             </Border.Background>
                                             <TextBlock
+                                                AutomationProperties.AccessibilityView="Raw"
                                                 Foreground="White"
                                                 Style="{StaticResource CaptionTextBlockStyle}"
                                                 Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration}" />
@@ -528,6 +544,7 @@
                                                 Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.PlayCount, Converter={StaticResource ObjectToVisibilityConverter}}">
                                                 <ic:SymbolIcon
                                                     VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
                                                     FontSize="11"
                                                     Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                                     Symbol="PlayCircle" />
@@ -547,6 +564,7 @@
                                                 Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.DanmakuCount, Converter={StaticResource ObjectToVisibilityConverter}}">
                                                 <ic:SymbolIcon
                                                     VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
                                                     FontSize="11"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Symbol="TextBulletList" />
@@ -565,6 +583,7 @@
 
                         <!--  Subtle Accent outline + crisp 3px left Accent active indicator bar when selected/playing  -->
                         <Border
+                            AutomationProperties.AccessibilityView="Raw"
                             BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                             BorderThickness="1"
                             CornerRadius="{StaticResource ControlCornerRadius}"
@@ -577,6 +596,7 @@
                             Margin="0,16"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Stretch"
+                            AutomationProperties.AccessibilityView="Raw"
                             Background="{ThemeResource AccentFillColorDefaultBrush}"
                             CornerRadius="0,2,2,0"
                             IsHitTestVisible="False"
@@ -616,6 +636,7 @@
                             Padding="4"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Bottom"
+                            AutomationProperties.AccessibilityView="Raw"
                             CornerRadius="{StaticResource ControlCornerRadius}"
                             IsHitTestVisible="False"
                             Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration, Converter={StaticResource ObjectToVisibilityConverter}}">
@@ -623,6 +644,7 @@
                                 <SolidColorBrush Opacity="0.62" Color="Black" />
                             </Border.Background>
                             <TextBlock
+                                AutomationProperties.AccessibilityView="Raw"
                                 Foreground="White"
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.Duration}" />
@@ -658,6 +680,7 @@
                                     Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.PlayCount, Converter={StaticResource ObjectToVisibilityConverter}}">
                                     <ic:SymbolIcon
                                         VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw"
                                         FontSize="11"
                                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                         Symbol="PlayCircle" />
@@ -677,6 +700,7 @@
                                     Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.DanmakuCount, Converter={StaticResource ObjectToVisibilityConverter}}">
                                     <ic:SymbolIcon
                                         VerticalAlignment="Center"
+                                        AutomationProperties.AccessibilityView="Raw"
                                         FontSize="11"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Symbol="TextBulletList" />

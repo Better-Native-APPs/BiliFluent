@@ -47,13 +47,13 @@
                     <Grid>
                         <Button
                             x:Name="RootCard"
-                            AutomationProperties.ItemStatus="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ViewModel.IsSelected, Converter={StaticResource SelectedItemStatusConverter}}"
                             BorderBrush="Transparent"
                             BorderThickness="2"
                             Style="{StaticResource ContentCardButtonStyle}">
                             <local:PlayerSeasonPresenter ViewModel="{TemplateBinding ViewModel}" />
                         </Button>
                         <Border
+                            AutomationProperties.AccessibilityView="Raw"
                             BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
                             BorderThickness="2"
                             CornerRadius="{ThemeResource ControlCornerRadius}"
