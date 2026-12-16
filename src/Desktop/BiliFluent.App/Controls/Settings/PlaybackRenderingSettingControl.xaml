@@ -64,15 +64,15 @@
                             AutomationProperties.Name="{ext:Locale Name=ShaderCustomFolder}"
                             SelectionChanged="OnCustomShaderChanged" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Click="OnOpenCustomFolderClick" Content="{ext:Locale Name=ShaderOpenFolder}" />
-                            <Button Click="OnRefreshCustomShadersClick" Content="{ext:Locale Name=ShaderRefreshList}" />
+                            <Button AutomationProperties.Name="{ext:Locale Name=ShaderOpenFolder}" Click="OnOpenCustomFolderClick" Content="{ext:Locale Name=ShaderOpenFolder}" />
+                            <Button AutomationProperties.Name="{ext:Locale Name=ShaderRefreshList}" Click="OnRefreshCustomShadersClick" Content="{ext:Locale Name=ShaderRefreshList}" />
                         </StackPanel>
                     </StackPanel>
                 </community:SettingsCard>
                 <community:SettingsCard
                     Description="{ext:Locale Name=ShaderResetDescription}"
                     Header="{ext:Locale Name=ShaderReset}">
-                    <Button Click="OnResetShadersClick" Content="{ext:Locale Name=ShaderReset}" />
+                    <Button AutomationProperties.Name="{ext:Locale Name=ShaderReset}" Click="OnResetShadersClick" Content="{ext:Locale Name=ShaderReset}" />
                 </community:SettingsCard>
             </community:SettingsExpander.Items>
         </community:SettingsExpander>
@@ -91,7 +91,7 @@
             <community:SettingsCard.HeaderIcon>
                 <ic:SymbolIcon Symbol="Sparkle" />
             </community:SettingsCard.HeaderIcon>
-            <ComboBox x:Name="HardwareVsrBox" MinWidth="120" />
+            <ComboBox AutomationProperties.Name="{ext:Locale Name=HardwareVideoEnhancementName}" x:Name="HardwareVsrBox" MinWidth="120" />
         </community:SettingsCard>
     </StackPanel>
 </local:SettingsPageControlBase>

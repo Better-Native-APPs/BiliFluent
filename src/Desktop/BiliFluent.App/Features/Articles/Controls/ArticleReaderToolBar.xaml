@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:BiliCopilot.UI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.Controls.Article"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -45,7 +46,9 @@
         <StackPanel Padding="12" Spacing="8">
             <Button
                 Margin="0,0,0,4"
-                Command="{x:Bind ViewModel.ShowUserSpaceCommand, Mode=OneWay}"
+            Command="{x:Bind ViewModel.ShowUserSpaceCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="ArticleReader_OpenUserSpace"
+            AutomationProperties.Name="{ext:Locale Name=OpenUserSpaceButtonName}"
                 Style="{StaticResource AvatarButtonStyle}">
                 <Grid>
                     <controls:BasicCoverImage
@@ -67,7 +70,9 @@
             </Button>
 
             <ToggleButton
-                Command="{x:Bind ViewModel.ToggleLikeCommand, Mode=OneWay}"
+            Command="{x:Bind ViewModel.ToggleLikeCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="ArticleReader_Like"
+            AutomationProperties.Name="{ext:Locale Name=Like}"
                 IsChecked="{x:Bind ViewModel.IsLiked, Mode=OneWay}"
                 Style="{StaticResource IconToggleButtonStyle}">
                 <StackPanel Spacing="4">
@@ -85,7 +90,9 @@
                 </StackPanel>
             </ToggleButton>
             <ToggleButton
-                Command="{x:Bind ViewModel.ToggleCommentsCommand, Mode=OneWay}"
+            Command="{x:Bind ViewModel.ToggleCommentsCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="ArticleReader_Comments"
+            AutomationProperties.Name="{ext:Locale Name=ArticleCommentsButtonName}"
                 IsChecked="{x:Bind ViewModel.IsCommentsOpened, Mode=OneWay}"
                 Style="{StaticResource IconToggleButtonStyle}">
                 <StackPanel Spacing="4">
@@ -103,7 +110,9 @@
                 </StackPanel>
             </ToggleButton>
             <ToggleButton
-                Command="{x:Bind ViewModel.ToggleFavoriteCommand, Mode=OneWay}"
+            Command="{x:Bind ViewModel.ToggleFavoriteCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="ArticleReader_Favorite"
+            AutomationProperties.Name="{ext:Locale Name=ArticleFavoriteButtonName}"
                 IsChecked="{x:Bind ViewModel.IsFavorited, Mode=OneWay}"
                 Style="{StaticResource IconToggleButtonStyle}">
                 <StackPanel Spacing="4">

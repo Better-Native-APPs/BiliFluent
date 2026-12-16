@@ -10,6 +10,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:BiliCopilot.UI.Controls.Settings"
     xmlns:sponsor="using:BiliCopilot.UI.SponsorBlock.Controls"
+    AutomationProperties.AutomationId="Page_Settings"
+    AutomationProperties.Name="{ext:Locale Name=Settings}"
     mc:Ignorable="d">
 
     <Grid x:Name="RootGrid">
@@ -67,6 +69,8 @@
                     SelectionChanged="OnCategorySelectorBarSelectionChanged">
                     <SelectorBarItem
                         x:Name="AppearanceCategoryBarItem"
+                        AutomationProperties.AutomationId="SettingsNav_Appearance"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsCategoryAppearanceAndNavigation}"
                         Tag="AppearanceAndNavigation"
                         Text="{ext:Locale Name=SettingsCategoryAppearanceAndNavigation}">
                         <SelectorBarItem.Icon>
@@ -75,6 +79,8 @@
                     </SelectorBarItem>
                     <SelectorBarItem
                         x:Name="PlaybackCategoryBarItem"
+                        AutomationProperties.AutomationId="SettingsNav_Playback"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsCategoryPlaybackAndQuality}"
                         Tag="PlaybackAndQuality"
                         Text="{ext:Locale Name=SettingsCategoryPlaybackAndQuality}">
                         <SelectorBarItem.Icon>
@@ -83,6 +89,8 @@
                     </SelectorBarItem>
                     <SelectorBarItem
                         x:Name="SponsorCategoryBarItem"
+                        AutomationProperties.AutomationId="SettingsNav_Sponsor"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsCategorySponsorBlock}"
                         Tag="SponsorBlock"
                         Text="{ext:Locale Name=SettingsCategorySponsorBlock}"
                         Visibility="Collapsed">
@@ -92,6 +100,8 @@
                     </SelectorBarItem>
                     <SelectorBarItem
                         x:Name="NotificationsCategoryBarItem"
+                        AutomationProperties.AutomationId="SettingsNav_Notification"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsCategoryNotificationsAndSystem}"
                         Tag="NotificationsAndSystem"
                         Text="{ext:Locale Name=SettingsCategoryNotificationsAndSystem}">
                         <SelectorBarItem.Icon>
@@ -100,6 +110,8 @@
                     </SelectorBarItem>
                     <SelectorBarItem
                         x:Name="CacheCategoryBarItem"
+                        AutomationProperties.AutomationId="SettingsNav_CacheLogging"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsCategoryCacheAndLogging}"
                         Tag="CacheAndLogging"
                         Text="{ext:Locale Name=SettingsCategoryCacheAndLogging}">
                         <SelectorBarItem.Icon>
@@ -108,6 +120,8 @@
                     </SelectorBarItem>
                     <SelectorBarItem
                         x:Name="AboutCategoryBarItem"
+                        AutomationProperties.AutomationId="SettingsNav_About"
+                        AutomationProperties.Name="{ext:Locale Name=SettingsCategoryAboutAndUpdates}"
                         Tag="AboutAndUpdates"
                         Text="{ext:Locale Name=SettingsCategoryAboutAndUpdates}">
                         <SelectorBarItem.Icon>
@@ -132,7 +146,7 @@
                 ItemContainerStyle="{StaticResource SettingsCategoryNavItemStyle}"
                 SelectionChanged="OnCategoryListSelectionChanged"
                 SelectionMode="Single">
-                <ListViewItem x:Name="AppearanceCategoryNavItem" Tag="AppearanceAndNavigation">
+                <ListViewItem x:Name="AppearanceCategoryNavItem" AutomationProperties.AutomationId="SettingsNav_Appearance" AutomationProperties.Name="{ext:Locale Name=SettingsCategoryAppearanceAndNavigation}" Tag="AppearanceAndNavigation">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <ic:SymbolIcon FontSize="16" Symbol="Color" />
                         <TextBlock
@@ -141,7 +155,7 @@
                             TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </ListViewItem>
-                <ListViewItem x:Name="PlaybackCategoryNavItem" Tag="PlaybackAndQuality">
+                <ListViewItem x:Name="PlaybackCategoryNavItem" AutomationProperties.AutomationId="SettingsNav_Playback" AutomationProperties.Name="{ext:Locale Name=SettingsCategoryPlaybackAndQuality}" Tag="PlaybackAndQuality">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <ic:SymbolIcon FontSize="16" Symbol="PlayCircle" />
                         <TextBlock
@@ -152,6 +166,8 @@
                 </ListViewItem>
                 <ListViewItem
                     x:Name="SponsorCategoryNavItem"
+                    AutomationProperties.AutomationId="SettingsNav_Sponsor"
+                    AutomationProperties.Name="{ext:Locale Name=SettingsCategorySponsorBlock}"
                     Tag="SponsorBlock"
                     Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" Spacing="12">
@@ -162,7 +178,7 @@
                             TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </ListViewItem>
-                <ListViewItem x:Name="NotificationsCategoryNavItem" Tag="NotificationsAndSystem">
+                <ListViewItem x:Name="NotificationsCategoryNavItem" AutomationProperties.AutomationId="SettingsNav_Notification" AutomationProperties.Name="{ext:Locale Name=SettingsCategoryNotificationsAndSystem}" Tag="NotificationsAndSystem">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <ic:SymbolIcon FontSize="16" Symbol="AlertOn" />
                         <TextBlock
@@ -171,7 +187,7 @@
                             TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </ListViewItem>
-                <ListViewItem x:Name="CacheCategoryNavItem" Tag="CacheAndLogging">
+                <ListViewItem x:Name="CacheCategoryNavItem" AutomationProperties.AutomationId="SettingsNav_CacheLogging" AutomationProperties.Name="{ext:Locale Name=SettingsCategoryCacheAndLogging}" Tag="CacheAndLogging">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <ic:SymbolIcon FontSize="16" Symbol="Channel" />
                         <TextBlock
@@ -180,7 +196,7 @@
                             TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </ListViewItem>
-                <ListViewItem x:Name="AboutCategoryNavItem" Tag="AboutAndUpdates">
+                <ListViewItem x:Name="AboutCategoryNavItem" AutomationProperties.AutomationId="SettingsNav_About" AutomationProperties.Name="{ext:Locale Name=SettingsCategoryAboutAndUpdates}" Tag="AboutAndUpdates">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <ic:SymbolIcon FontSize="16" Symbol="Info" />
                         <TextBlock

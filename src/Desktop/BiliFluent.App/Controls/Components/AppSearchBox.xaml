@@ -68,6 +68,8 @@
     <Grid>
         <AutoSuggestBox
             x:Name="Box"
+            AutomationProperties.AutomationId="GlobalSearchBox"
+            AutomationProperties.Name="{ext:Locale Name=Search}"
             HorizontalAlignment="Stretch"
             IsTabStop="True"
             ItemTemplateSelector="{StaticResource SuggestSelector}"
@@ -86,6 +88,8 @@
         </AutoSuggestBox>
         <Button
             x:Name="HotSearchButton"
+            AutomationProperties.AutomationId="HotSearchButton"
+            AutomationProperties.Name="{ext:Locale Name=HotSearch}"
             Width="32"
             Height="32"
             Margin="2,0,0,0"

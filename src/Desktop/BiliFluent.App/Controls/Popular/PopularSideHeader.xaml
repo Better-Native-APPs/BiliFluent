@@ -21,6 +21,8 @@
             Style="{StaticResource BodyStrongTextBlockStyle}"
             Text="{ext:Locale Name=Popular}" />
         <HyperlinkButton
+            AutomationProperties.AutomationId="Popular_FeaturedRecommend"
+            AutomationProperties.Name="{ext:Locale Name=FeaturedRecommend}"
             Grid.Column="1"
             Padding="4"
             Command="{x:Bind ViewModel.PlayCuratedListCommand}"

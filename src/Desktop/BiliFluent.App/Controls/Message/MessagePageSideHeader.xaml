@@ -21,6 +21,8 @@
             Text="{ext:Locale Name=Message}" />
 
         <HyperlinkButton
+            AutomationProperties.AutomationId="Message_Refresh"
+            AutomationProperties.Name="{ext:Locale Name=Refresh}"
             Grid.Column="1"
             Width="32"
             Height="32"

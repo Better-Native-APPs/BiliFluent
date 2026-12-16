@@ -12,6 +12,8 @@
     xmlns:livepartition="using:BiliCopilot.UI.Controls.LivePartition"
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    AutomationProperties.AutomationId="Page_LivePartition"
+    AutomationProperties.Name="{ext:Locale Name=Live}"
     mc:Ignorable="d">
 
     <Grid>
@@ -81,6 +83,7 @@
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.SelectedDetail.HasLoadError, Mode=OneWay, FallbackValue=False}"
             Message="{x:Bind ViewModel.SelectedDetail.LoadError, Mode=OneWay}"
+            AutomationProperties.LiveSetting="Polite"
             Severity="Error">
             <InfoBar.ActionButton>
                 <Button Command="{x:Bind ViewModel.SelectedDetail.RefreshCommand, Mode=OneWay}" Content="{ext:Locale Name=Retry}" />

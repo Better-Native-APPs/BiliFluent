@@ -21,6 +21,8 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Command="{x:Bind ViewModel.ShowUserSpaceCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="Chat_OpenUserSpace"
+            AutomationProperties.Name="{ext:Locale Name=OpenUserSpaceButtonName}"
             IsEnabled="{x:Bind ViewModel.CanSendMessage, Mode=OneWay}"
             Style="{StaticResource AvatarButtonStyle}">
             <Grid Width="36" Height="36">
@@ -54,12 +56,15 @@
             Orientation="Horizontal"
             Spacing="8">
             <Button
-                Command="{x:Bind ViewModel.MarkAsReadCommand, Mode=OneWay}"
+            Command="{x:Bind ViewModel.MarkAsReadCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="Chat_MarkAsRead"
+            AutomationProperties.Name="{ext:Locale Name=MarkAsRead}"
                 Content="{ext:Locale Name=MarkAsRead}"
                 Visibility="{x:Bind ViewModel.IsSystemSession, Mode=OneWay}" />
             <Button
                 AutomationProperties.Name="{ext:Locale Name=Refresh}"
-                Command="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+            Command="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="Chat_Refresh"
                 IsEnabled="{x:Bind ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <ic:SymbolIcon

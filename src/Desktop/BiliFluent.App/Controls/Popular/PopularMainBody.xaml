@@ -59,6 +59,7 @@
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{ext:Locale Name=NoMoreContent}"
+                            AutomationProperties.LiveSetting="Polite"
                             Visibility="{x:Bind local:PopularMainBody.PagedExhaustedVisibility(ViewModel.SelectedSection, ViewModel.IsPrefetchExhausted, ViewModel.HasAppendError, ViewModel.IsAppending, ViewModel.Videos.Count), Mode=OneWay}" />
                     </StackPanel>
                 </Grid>
@@ -82,7 +83,7 @@
                 MinWidth="20"
                 MinHeight="20"
                 IsActive="{x:Bind ViewModel.IsVideoLoading, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
+            <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Text="{ext:Locale Name=LoadingAndWait}" />
         </StackPanel>
     </Grid>
 </local:PopularPageControlBase>

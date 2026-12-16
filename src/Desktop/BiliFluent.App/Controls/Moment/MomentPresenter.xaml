@@ -36,6 +36,7 @@
                 <TextBlock
                     HorizontalAlignment="Left"
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                    AutomationProperties.LiveSetting="Polite"
                     Text="{ext:Locale Name=NotSupportContent}" />
             </Grid>
         </DataTemplate>

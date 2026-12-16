@@ -16,7 +16,7 @@
             <community:SettingsCard.HeaderIcon>
                 <ic:SymbolIcon Symbol="LayoutColumnTwo" />
             </community:SettingsCard.HeaderIcon>
-            <ToggleSwitch IsOn="{x:Bind ViewModel.IsTopNavShown, Mode=TwoWay}" />
+            <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=TopNavVisibility}" IsOn="{x:Bind ViewModel.IsTopNavShown, Mode=TwoWay}" />
         </community:SettingsCard>
         <community:SettingsCard
             Description="{ext:Locale Name=VideoCardDensityDescription}"

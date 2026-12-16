@@ -23,7 +23,7 @@
                 x:Name="Folder"
                 Description="{x:Bind ViewModel.ScreenshotFolderPath, Mode=OneWay}"
                 Header="{ext:Locale Name=ScreenshotFolder}">
-                <Button
+                <Button AutomationProperties.Name="{ext:Locale Name=PickFolder}"
                     MinWidth="120"
                     Command="{x:Bind ViewModel.PickScreenshotFolderCommand}"
                     Content="{ext:Locale Name=PickFolder}" />
@@ -32,7 +32,7 @@
                 x:Name="Behavior"
                 Description="{ext:Locale Name=ScreenshotPostBehaviorDescription}"
                 Header="{ext:Locale Name=ScreenshotPostBehavior}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=ScreenshotPostBehavior}"
                     x:Name="BehaviorComboBox"
                     MinWidth="120"
                     SelectionChanged="OnBehaviorChanged">

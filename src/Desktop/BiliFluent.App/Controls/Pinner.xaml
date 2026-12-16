@@ -74,7 +74,9 @@
         Height="32"
         CornerRadius="14"
         Style="{StaticResource IconButtonStyle}"
-        ToolTipService.ToolTip="{ext:Locale Name=FixContent}">
+            AutomationProperties.AutomationId="PinnedContentButton"
+            AutomationProperties.Name="{ext:Locale Name=FixContent}"
+            ToolTipService.ToolTip="{ext:Locale Name=FixContent}">
         <ic:SymbolIcon
             FontSize="14"
             IconVariant="Filled"

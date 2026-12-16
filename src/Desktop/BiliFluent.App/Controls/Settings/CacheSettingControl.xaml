@@ -21,6 +21,7 @@
         <Button
             MinWidth="120"
             Command="{x:Bind ViewModel.ClearCacheCommand}"
+            AutomationProperties.Name="{ext:Locale Name=ClearCache}"
             Content="{ext:Locale Name=ClearCache}"
             IsEnabled="{x:Bind ViewModel.IsTotalImageCacheClearEnabled, Mode=OneWay}" />
     </community:SettingsCard>

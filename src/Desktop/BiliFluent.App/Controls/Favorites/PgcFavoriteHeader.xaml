@@ -48,6 +48,8 @@
             </Button>
             <ComboBox
                 x:Name="StatusComboBox"
+                AutomationProperties.AutomationId="PgcFavoriteStatusSelector"
+                AutomationProperties.Name="{ext:Locale Name=PgcFavoriteStatusSelectorName}"
                 MinWidth="120"
                 VerticalAlignment="Center"
                 ItemsSource="{x:Bind ViewModel.StatusList, Mode=OneWay}"

@@ -20,6 +20,8 @@
             VerticalAlignment="Center"
             IsActive="{x:Bind ViewModel.IsInitializing, Mode=OneWay}" />
         <Button
+            AutomationProperties.AutomationId="HeaderAccountButton"
+            AutomationProperties.Name="{ext:Locale Name=HeaderAccountButtonName}"
             IsEnabled="{x:Bind ViewModel.MyProfile, Mode=OneWay, Converter={StaticResource ObjectToBoolConverter}}"
             Style="{StaticResource AvatarButtonStyle}">
             <controls:BasicCoverImage

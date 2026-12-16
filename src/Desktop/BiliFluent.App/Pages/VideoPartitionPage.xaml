@@ -11,6 +11,8 @@
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:videopartition="using:BiliCopilot.UI.Controls.VideoPartition"
+    AutomationProperties.AutomationId="Page_VideoPartition"
+    AutomationProperties.Name="{ext:Locale Name=Video}"
     mc:Ignorable="d">
 
     <Grid>

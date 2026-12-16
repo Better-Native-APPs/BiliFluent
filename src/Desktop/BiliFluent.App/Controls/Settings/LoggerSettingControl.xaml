@@ -14,6 +14,7 @@
     <community:SettingsExpander Description="{ext:Locale Name=LoggerModuleDescription}" Header="{ext:Locale Name=LoggerModule}">
         <Button
             x:Name="OpenLoggerFolderButton"
+            AutomationProperties.Name="{ext:Locale Name=OpenFolder}"
             MinWidth="120"
             Click="OnOpenLoggerFolderButtonClick"
             Content="{ext:Locale Name=OpenFolder}" />
@@ -27,6 +28,7 @@
                 Header="{ext:Locale Name=AppLogLevel}">
                 <ComboBox
                     x:Name="AppLogLevelComboBox"
+                    AutomationProperties.Name="{ext:Locale Name=AppLogLevel}"
                     MinWidth="120"
                     SelectionChanged="OnAppLogLevelChanged">
                     <ComboBoxItem Content="{ext:Locale Name=Error}" />
@@ -41,6 +43,7 @@
                 Header="{ext:Locale Name=LogLevel}">
                 <ComboBox
                     x:Name="LevelComboBox"
+                    AutomationProperties.Name="{ext:Locale Name=LogLevel}"
                     MinWidth="120"
                     SelectionChanged="OnLevelChanged">
                     <ComboBoxItem Content="{ext:Locale Name=Error}" />
@@ -50,27 +53,27 @@
                 </ComboBox>
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=PerformanceSamplingDescription}" Header="{ext:Locale Name=PerformanceSampling}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.PerformanceSamplingEnabled, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=PerformanceSampling}" IsOn="{x:Bind ViewModel.PerformanceSamplingEnabled, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=PlaybackStutterDiagnosticsDescription}" Header="{ext:Locale Name=PlaybackStutterDiagnostics}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.PlaybackStutterDiagnosticsEnabled, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=PlaybackStutterDiagnostics}" IsOn="{x:Bind ViewModel.PlaybackStutterDiagnosticsEnabled, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 Description="{ext:Locale Name=DisableMpvCurlForDiagnosticsDescription}"
                 Header="{ext:Locale Name=DisableMpvCurlForDiagnostics}"
                 Visibility="{x:Bind ViewModel.PlaybackStutterDiagnosticsEnabled, Mode=OneWay}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.DisableMpvCurlForDiagnostics, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=DisableMpvCurlForDiagnostics}" IsOn="{x:Bind ViewModel.DisableMpvCurlForDiagnostics, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 Description="{ext:Locale Name=UseDisplaySyncForDiagnosticsDescription}"
                 Header="{ext:Locale Name=UseDisplaySyncForDiagnostics}"
                 Visibility="{x:Bind ViewModel.PlaybackStutterDiagnosticsEnabled, Mode=OneWay}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.UseDisplaySyncForDiagnostics, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=UseDisplaySyncForDiagnostics}" IsOn="{x:Bind ViewModel.UseDisplaySyncForDiagnostics, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 Description="{ext:Locale Name=ErrorTelemetryDescription}"
                 Header="{ext:Locale Name=ErrorTelemetry}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.IsErrorTelemetryEnabled, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=ErrorTelemetry}" IsOn="{x:Bind ViewModel.IsErrorTelemetryEnabled, Mode=TwoWay}" />
             </community:SettingsCard>
         </community:SettingsExpander.Items>
     </community:SettingsExpander>

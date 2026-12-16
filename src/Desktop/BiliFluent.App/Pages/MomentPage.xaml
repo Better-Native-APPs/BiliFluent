@@ -11,6 +11,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:moment="using:BiliCopilot.UI.Controls.Moment"
     xmlns:sponsor="using:BiliCopilot.UI.SponsorBlock.Controls"
+    AutomationProperties.AutomationId="Page_Moment"
+    AutomationProperties.Name="{ext:Locale Name=DynamicFeed}"
     mc:Ignorable="d">
 
     <Page.Resources>

@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 
 namespace Richasy.WinUIKernel.Share.Base;
 
@@ -44,6 +45,9 @@ public sealed partial class StatusTip : LayoutUserControlBase
         get => (string)GetValue(TextProperty);
         set => SetValue(TextProperty, value);
     }
+
+    /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
 
     /// <inheritdoc/>
     protected override void OnControlLoaded()

@@ -42,7 +42,7 @@
             HorizontalScrollMode="Enabled"
             VerticalScrollBarVisibility="Hidden"
             VerticalScrollMode="Disabled">
-            <SelectorBar x:Name="Selector" />
+            <SelectorBar x:Name="Selector" AutomationProperties.AutomationId="VideoPartitionCategorySelector" AutomationProperties.Name="{ext:Locale Name=VideoPartitionCategorySelectorName}" />
         </ScrollViewer>
 
         <Grid Grid.Column="2">
@@ -51,6 +51,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ComboBox
+                AutomationProperties.AutomationId="VideoPartitionSortSelector"
+                AutomationProperties.Name="{ext:Locale Name=SortSelectorName}"
                 MinWidth="120"
                 Margin="0,0,8,0"
                 VerticalAlignment="Center"

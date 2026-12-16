@@ -10,6 +10,21 @@ namespace BiliCopilot.UI.Controls.Components;
 public sealed partial class TopNavigationItem : LayoutUserControlBase
 {
     /// <summary>
+    /// Identifies the localized navigation title dependency property.
+    /// </summary>
+    public static readonly DependencyProperty TitleProperty =
+        DependencyProperty.Register(nameof(Title), typeof(string), typeof(TopNavigationItem), new PropertyMetadata(string.Empty));
+
+    /// <summary>
+    /// Gets or sets the title used as the actionable button's accessible name.
+    /// </summary>
+    public string Title
+    {
+        get => (string)GetValue(TitleProperty);
+        set => SetValue(TitleProperty, value);
+    }
+
+    /// <summary>
     /// 标识 <see cref="IsSelected"/> 依赖属性.
     /// </summary>
     public static readonly DependencyProperty IsSelectedProperty =

@@ -1749,4 +1749,88 @@
   <data name="CommentUnknownTime" xml:space="preserve">
     <value>Unknown publication time</value>
   </data>
+  <data name="Selected" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="UserSpacePageName" xml:space="preserve">
+    <value>User profile</value>
+  </data>
+  <data name="ArticleReaderPageName" xml:space="preserve">
+    <value>Article reader</value>
+  </data>
+  <data name="StartupPageName" xml:space="preserve">
+    <value>Sign in and startup</value>
+  </data>
+  <data name="HeaderAccountButtonName" xml:space="preserve">
+    <value>Account and personal menu</value>
+  </data>
+  <data name="HistoryCategorySelectorName" xml:space="preserve">
+    <value>History category</value>
+  </data>
+  <data name="MomentCategorySelectorName" xml:space="preserve">
+    <value>Feed category</value>
+  </data>
+  <data name="ChatMessageInputName" xml:space="preserve">
+    <value>Private message text</value>
+  </data>
+  <data name="OpenUserSpaceButtonName" xml:space="preserve">
+    <value>Open user profile</value>
+  </data>
+  <data name="ArticleCommentsButtonName" xml:space="preserve">
+    <value>Article comments</value>
+  </data>
+  <data name="ArticleFavoriteButtonName" xml:space="preserve">
+    <value>Favorite article</value>
+  </data>
+  <data name="VideoPartitionCategorySelectorName" xml:space="preserve">
+    <value>Video category</value>
+  </data>
+  <data name="ArticlePartitionCategorySelectorName" xml:space="preserve">
+    <value>Article category</value>
+  </data>
+  <data name="SortSelectorName" xml:space="preserve">
+    <value>Sort order</value>
+  </data>
+  <data name="PgcFavoriteStatusSelectorName" xml:space="preserve">
+    <value>Followed series status filter</value>
+  </data>
+  <data name="UserSpaceSubmissionSelectorName" xml:space="preserve">
+    <value>Submission type</value>
+  </data>
+  <data name="UserSpaceOpusFilterSelectorName" xml:space="preserve">
+    <value>Post type filter</value>
+  </data>
+  <data name="UserSpaceCategorySelectorName" xml:space="preserve">
+    <value>User profile section</value>
+  </data>
+  <data name="HardwareVideoEnhancementName" xml:space="preserve">
+    <value>Hardware video enhancement</value>
+  </data>
+  <data name="SponsorIncludeMuteName" xml:space="preserve">
+    <value>Process mute segments</value>
+  </data>
+  <data name="SponsorIncludeFullName" xml:space="preserve">
+    <value>Show full-video labels</value>
+  </data>
+  <data name="SponsorManualSkipOnFullVideoName" xml:space="preserve">
+    <value>Skip manually on labeled full videos</value>
+  </data>
+  <data name="SponsorAutoSkipOnMusicVideosName" xml:space="preserve">
+    <value>Automatically skip in music videos</value>
+  </data>
+  <data name="SponsorSkipOnSeekToSegmentName" xml:space="preserve">
+    <value>Skip when seeking into a segment</value>
+  </data>
+  <data name="SponsorWaitForChannelVerificationName" xml:space="preserve">
+    <value>Wait for uploader verification</value>
+  </data>
+  <data name="SponsorIncludeExternalSegmentsName" xml:space="preserve">
+    <value>Use segments from the original source</value>
+  </data>
+  <data name="SponsorIncludeDanmakuSegmentsName" xml:space="preserve">
+    <value>Use danmaku skip segments</value>
+  </data>
+  <data name="SponsorEnableAutomaticDanmakuName" xml:space="preserve">
+    <value>Automatically process danmaku skip segments</value>
+  </data>
 </root>

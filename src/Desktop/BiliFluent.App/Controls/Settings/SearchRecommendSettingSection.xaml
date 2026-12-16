@@ -15,6 +15,6 @@
         <community:SettingsCard.HeaderIcon>
             <ic:SymbolIcon Symbol="Search" />
         </community:SettingsCard.HeaderIcon>
-        <ToggleSwitch IsOn="{x:Bind ViewModel.ShowSearchRecommend, Mode=TwoWay}" />
+        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=ShowSearchRecommend}" IsOn="{x:Bind ViewModel.ShowSearchRecommend, Mode=TwoWay}" />
     </community:SettingsCard>
 </local:SettingsPageControlBase>
