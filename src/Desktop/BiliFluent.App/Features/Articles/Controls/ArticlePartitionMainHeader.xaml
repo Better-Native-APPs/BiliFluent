@@ -41,7 +41,7 @@
             VerticalScrollBarVisibility="Hidden"
             VerticalScrollMode="Disabled"
             Visibility="{x:Bind ViewModel.Children, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
-            <SelectorBar x:Name="Selector" />
+            <SelectorBar x:Name="Selector" AutomationProperties.AutomationId="ArticlePartitionCategorySelector" AutomationProperties.Name="{ext:Locale Name=ArticlePartitionCategorySelectorName}" />
         </ScrollViewer>
 
         <Grid Grid.Column="2">
@@ -50,6 +50,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ComboBox
+                AutomationProperties.AutomationId="ArticlePartitionSortSelector"
+                AutomationProperties.Name="{ext:Locale Name=SortSelectorName}"
                 MinWidth="120"
                 Margin="0,0,8,0"
                 VerticalAlignment="Center"

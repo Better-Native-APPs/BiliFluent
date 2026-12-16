@@ -25,6 +25,8 @@
             Text="{ext:Locale Name=DynamicFeed}" />
         <SelectorBar
             x:Name="Selector"
+            AutomationProperties.AutomationId="MomentCategorySelector"
+            AutomationProperties.Name="{ext:Locale Name=MomentCategorySelectorName}"
             Grid.Column="1"
             HorizontalAlignment="Center"
             VerticalAlignment="Center" />

@@ -15,6 +15,6 @@
         <community:SettingsCard.HeaderIcon>
             <ic:SymbolIcon Symbol="History" />
         </community:SettingsCard.HeaderIcon>
-        <ToggleSwitch IsOn="{x:Bind ViewModel.RestoreInvalidFavoriteVideos, Mode=TwoWay}" />
+        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=RestoreInvalidFavoriteVideos}" IsOn="{x:Bind ViewModel.RestoreInvalidFavoriteVideos, Mode=TwoWay}" />
     </community:SettingsCard>
 </local:SettingsPageControlBase>

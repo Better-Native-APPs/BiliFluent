@@ -53,6 +53,7 @@
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{ext:Locale Name=NoMoreContent}"
+                            AutomationProperties.LiveSetting="Polite"
                             Visibility="{x:Bind controls:IncrementVerticalScrollControl.ExhaustedFooterVisibility(ViewModel.IsPrefetchExhausted, ViewModel.HasAppendError, ViewModel.IsAppending, ViewModel.Items.Count), Mode=OneWay}" />
                     </Grid>
                 </Grid>
@@ -76,6 +77,7 @@
                 HorizontalTextAlignment="Center"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Text="{ext:Locale Name=NoSpecificData}"
+                AutomationProperties.LiveSetting="Polite"
                 TextWrapping="Wrap" />
         </StackPanel>
 
@@ -97,7 +99,7 @@
                 MinWidth="20"
                 MinHeight="20"
                 IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
+            <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Text="{ext:Locale Name=LoadingAndWait}" />
         </StackPanel>
     </Grid>
 </local:MomentUperSectionControlBase>

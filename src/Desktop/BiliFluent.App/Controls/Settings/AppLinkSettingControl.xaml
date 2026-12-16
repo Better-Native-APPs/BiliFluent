@@ -29,6 +29,7 @@
         <Button
             MinWidth="120"
             Click="OnOpenDefaultAppsButtonClick"
+            AutomationProperties.Name="{ext:Locale Name=AppLinkDefaultOpenSettings}"
             Content="{ext:Locale Name=AppLinkDefaultOpenSettings}" />
     </community:SettingsCard>
 </local:SettingsPageControlBase>

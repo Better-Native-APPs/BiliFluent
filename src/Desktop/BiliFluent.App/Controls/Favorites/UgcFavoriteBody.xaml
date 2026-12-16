@@ -73,7 +73,7 @@
                 MinWidth="20"
                 MinHeight="20"
                 IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
+            <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Text="{ext:Locale Name=LoadingAndWait}" />
         </StackPanel>
     </Grid>
 </local:UgcFavoriteControlBase>

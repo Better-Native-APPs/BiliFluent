@@ -13,7 +13,9 @@ internal sealed partial class SelectedItemStatusConverter : IValueConverter
 {
     /// <inheritdoc/>
     public object Convert(object value, Type targetType, object parameter, string language)
-        => value is true ? ResourceToolkit.GetLocalizedString(StringNames.Playing) : string.Empty;
+        => value is true
+            ? ResourceToolkit.GetLocalizedString(parameter is "Selected" ? StringNames.Selected : StringNames.Playing)
+            : string.Empty;
 
     /// <inheritdoc/>
     public object ConvertBack(object value, Type targetType, object parameter, string language) => throw new NotImplementedException();

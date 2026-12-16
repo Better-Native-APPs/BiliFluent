@@ -27,17 +27,17 @@
                 x:Name="HideMain"
                 Description="{ext:Locale Name=HideMainWindowOnPlayDescription}"
                 Header="{ext:Locale Name=HideMainWindowOnPlay}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.HideMainWindowOnPlay, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=HideMainWindowOnPlay}" IsOn="{x:Bind ViewModel.HideMainWindowOnPlay, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 x:Name="Integration"
                 Description="{ext:Locale Name=UseIntegrationBehaviorDescription}"
                 Header="{ext:Locale Name=UseIntegrationBehavior}"
                 Visibility="{x:Bind ViewModel.HideMainWindowOnPlay, Mode=OneWay}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.UseIntegrationWhenSinglePlayWindow, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=UseIntegrationBehavior}" IsOn="{x:Bind ViewModel.UseIntegrationWhenSinglePlayWindow, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=PreferDecodeDescription}" Header="{ext:Locale Name=PreferDecode}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=PreferDecode}"
                     MinWidth="120"
                     ItemsSource="{x:Bind ViewModel.PreferDecodeCollection, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.PreferDecode, Mode=TwoWay}">
@@ -52,7 +52,7 @@
                 Description="{ext:Locale Name=CustomMpvConfigDescription}"
                 Header="{ext:Locale Name=CustomMpvConfig}"
                 Visibility="{x:Bind ViewModel.IsMpvCustomOptionVisible, Mode=OneWay}">
-                <Button
+                <Button AutomationProperties.Name="{ext:Locale Name=OpenConfig}"
                     MinWidth="120"
                     Command="{x:Bind ViewModel.OpenMpvConfigInEditorCommand, Mode=OneWay}"
                     Content="{ext:Locale Name=OpenConfig}" />
@@ -71,7 +71,7 @@
                 </ComboBox>
             </community:SettingsCard>
             <community:SettingsCard Header="{ext:Locale Name=DefaultPlayerDisplayMode}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=DefaultPlayerDisplayMode}"
                     MinWidth="120"
                     ItemsSource="{x:Bind ViewModel.PlayerDisplayModeCollection, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.DefaultPlayerDisplayMode, Mode=TwoWay}">
@@ -86,21 +86,21 @@
                 x:Name="ShowNextTip"
                 Description="{ext:Locale Name=PlayNextWithoutTipDescription}"
                 Header="{ext:Locale Name=PlayNextWithoutTip}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.PlayNextWithoutTip, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=PlayNextWithoutTip}" IsOn="{x:Bind ViewModel.PlayNextWithoutTip, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=AutoNextRelatedVideoDescription}" Header="{ext:Locale Name=AutoNextRelatedVideo}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.IsAutoPlayNextRecommendVideo, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=AutoNextRelatedVideo}" IsOn="{x:Bind ViewModel.IsAutoPlayNextRecommendVideo, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=StopWhenEndOfPlaylistDescription}" Header="{ext:Locale Name=StopWhenEndOfPlaylist}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.EndWithPlaylist, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=StopWhenEndOfPlaylist}" IsOn="{x:Bind ViewModel.EndWithPlaylist, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 Description="{ext:Locale Name=ShowHighEnergyBarDescription}"
                 Header="{ext:Locale Name=ShowHighEnergyBar}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.IsHighEnergyBarVisible, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=ShowHighEnergyBar}" IsOn="{x:Bind ViewModel.IsHighEnergyBarVisible, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=NoP2PDescription}" Header="{ext:Locale Name=NoP2P}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.NoP2P, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=NoP2P}" IsOn="{x:Bind ViewModel.NoP2P, Mode=TwoWay}" />
             </community:SettingsCard>
         </community:SettingsExpander.Items>
     </community:SettingsExpander>

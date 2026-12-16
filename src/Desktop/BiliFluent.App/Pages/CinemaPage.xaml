@@ -11,6 +11,8 @@
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pgc="using:BiliCopilot.UI.Controls.Pgc"
+    AutomationProperties.AutomationId="Page_Cinema"
+    AutomationProperties.Name="{ext:Locale Name=Cinema}"
     mc:Ignorable="d">
 
     <Grid>

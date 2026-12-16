@@ -11,6 +11,8 @@
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewmodels="using:BiliCopilot.UI.ViewModels.View"
+    AutomationProperties.AutomationId="Page_Startup"
+    AutomationProperties.Name="{ext:Locale Name=StartupPageName}"
     mc:Ignorable="d">
 
     <Grid x:Name="RootGrid">
@@ -538,7 +540,8 @@
                                     TextWrapping="Wrap" />
                             </Grid>
                             <InfoBar
-                                x:Name="SignInMessageBar"
+                        x:Name="SignInMessageBar"
+                        AutomationProperties.LiveSetting="Polite"
                                 IsClosable="False"
                                 IsOpen="{x:Bind ViewModel.IsSignInMessageOpen, Mode=OneWay}"
                                 Message="{x:Bind ViewModel.SignInMessage, Mode=OneWay}"
@@ -763,6 +766,8 @@
                 <Button
                     BorderThickness="1"
                     Click="OnRepoButtonClickAsync"
+                    AutomationProperties.AutomationId="Startup_ProjectHome"
+                    AutomationProperties.Name="{ext:Locale Name=ProjectHomePage}"
                     Style="{StaticResource IconButtonStyle}"
                     ToolTipService.ToolTip="{ext:Locale Name=ProjectHomePage}">
                     <ic:SymbolIcon

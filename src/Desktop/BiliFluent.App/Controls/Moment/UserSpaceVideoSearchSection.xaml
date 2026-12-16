@@ -46,6 +46,7 @@
                 HorizontalTextAlignment="Center"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Text="{ext:Locale Name=NoSpecificData}"
+                AutomationProperties.LiveSetting="Polite"
                 TextWrapping="Wrap" />
         </StackPanel>
 
@@ -67,7 +68,7 @@
                 MinWidth="20"
                 MinHeight="20"
                 IsActive="{x:Bind ViewModel.IsSearching, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
+            <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Text="{ext:Locale Name=LoadingAndWait}" />
         </StackPanel>
     </Grid>
 </local:UserSpacePageControlBase>

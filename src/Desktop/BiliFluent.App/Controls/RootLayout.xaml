@@ -168,7 +168,7 @@
                         <!--  5: Footer  -->
                         <ColumnDefinition Width="Auto" />
                         <!--  6: Minimum drag strip  -->
-                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="20" AutomationProperties.AccessibilityView="Raw" />
                     </Grid.ColumnDefinitions>
 
                     <!--  Same native reposition motion the Store title bar used when Back appears or the title collapses.  -->
@@ -194,7 +194,7 @@
                         Margin="16,0,0,0"
                         VerticalAlignment="Center"
                         IsHitTestVisible="False">
-                        <ImageIcon Source="ms-appx:///Assets/StoreLogo.png" />
+                        <ImageIcon AutomationProperties.AccessibilityView="Raw" Source="ms-appx:///Assets/StoreLogo.png" />
                     </Viewbox>
 
                     <TextBlock
@@ -222,19 +222,25 @@
                         SizeChanged="OnChromePartSizeChanged"
                         Spacing="2">
                         <components:TopNavigationItem
+                            AutomationProperties.AutomationId="TopNav_Favorites"
                             Click="OnFavoriteButtonClick"
                             IsSelected="{x:Bind ViewModel.IsFavoritesPage, Mode=OneWay}"
                             Symbol="StarLineHorizontal3"
+                            Title="{ext:Locale Name=MyFavorite}"
                             ToolTipService.ToolTip="{ext:Locale Name=MyFavorite}" />
                         <components:TopNavigationItem
+                            AutomationProperties.AutomationId="TopNav_ViewLater"
                             Click="OnViewLaterButtonClick"
                             IsSelected="{x:Bind ViewModel.IsViewLaterPage, Mode=OneWay}"
                             Symbol="CalendarClock"
+                            Title="{ext:Locale Name=ViewLater}"
                             ToolTipService.ToolTip="{ext:Locale Name=ViewLater}" />
                         <components:TopNavigationItem
+                            AutomationProperties.AutomationId="TopNav_History"
                             Click="OnHistoryButtonClick"
                             IsSelected="{x:Bind ViewModel.IsHistoryPage, Mode=OneWay}"
                             Symbol="History"
+                            Title="{ext:Locale Name=ViewHistory}"
                             ToolTipService.ToolTip="{ext:Locale Name=ViewHistory}" />
                     </StackPanel>
 
@@ -279,8 +285,8 @@
                 <Grid x:Name="MainGrid">
                     <Grid Visibility="{x:Bind _appViewModel.IsMainContentReady, Mode=OneWay}">
                         <Grid x:Name="NavigationContentHost">
-                            <local:MainFrame x:Name="MainFrame" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
-                            <local:OverlayFrame x:Name="OverlayFrame" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay}" />
+                            <local:MainFrame x:Name="MainFrame" AutomationProperties.AutomationId="MainPageContainer" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
+                            <local:OverlayFrame x:Name="OverlayFrame" AutomationProperties.AutomationId="OverlayPageContainer" Visibility="{x:Bind ViewModel.IsOverlayOpen, Mode=OneWay}" />
                         </Grid>
                         <animations:Implicit.ShowAnimations>
                             <animations:OpacityAnimation

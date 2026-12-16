@@ -39,6 +39,7 @@
             VerticalAlignment="Top"
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.HasVideoFolderLoadError, Mode=OneWay}"
+            AutomationProperties.LiveSetting="Polite"
             Message="{ext:Locale Name=FavoriteFoldersLoadFailed}"
             Severity="Error">
             <InfoBar.ActionButton>

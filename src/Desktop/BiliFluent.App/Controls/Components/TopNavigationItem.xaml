@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <base:LayoutUserControlBase
     x:Class="BiliCopilot.UI.Controls.Components.TopNavigationItem"
+    x:Name="NavigationItem"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:base="using:Richasy.WinUIKernel.Share.Base"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.Controls.Components"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    AutomationProperties.AccessibilityView="Raw"
     mc:Ignorable="d">
 
     <Button
         VerticalAlignment="Center"
         HorizontalContentAlignment="Stretch"
         VerticalContentAlignment="Stretch"
+        AutomationProperties.AutomationId="{Binding Path=(automation:AutomationProperties.AutomationId), ElementName=NavigationItem}"
+        AutomationProperties.ItemStatus="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectedItemStatusConverter}, ConverterParameter=Selected}"
+        AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
         Click="OnItemClick"
         Style="{StaticResource IconButtonStyle}">
         <Grid>

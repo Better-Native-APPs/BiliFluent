@@ -12,6 +12,8 @@
     xmlns:local="using:BiliCopilot.UI.Pages.Overlay"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:search="using:BiliCopilot.UI.Controls.Search"
+    AutomationProperties.AutomationId="Page_Search"
+    AutomationProperties.Name="{ext:Locale Name=Search}"
     mc:Ignorable="d">
 
     <Page.Resources>

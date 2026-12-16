@@ -5,9 +5,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:comment="using:BiliCopilot.UI.Controls.Comment"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:local="using:BiliCopilot.UI.Pages.Overlay"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:moment="using:BiliCopilot.UI.Controls.Moment"
+    AutomationProperties.AutomationId="Page_UserSpace"
+    AutomationProperties.Name="{ext:Locale Name=UserSpacePageName}"
     mc:Ignorable="d">
 
     <Grid>

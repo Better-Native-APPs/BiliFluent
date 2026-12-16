@@ -83,6 +83,7 @@
                 HorizontalTextAlignment="Center"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Text="{ext:Locale Name=NoSystemNotification}"
+                AutomationProperties.LiveSetting="Polite"
                 TextWrapping="Wrap" />
         </StackPanel>
 
@@ -104,7 +105,7 @@
                 MinWidth="20"
                 MinHeight="20"
                 IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
-            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
+            <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Text="{ext:Locale Name=LoadingAndWait}" />
         </StackPanel>
 
         <InfoBar
@@ -114,6 +115,7 @@
             IsIconVisible="True"
             IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
             Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+            AutomationProperties.LiveSetting="Polite"
             Severity="Error">
             <InfoBar.ActionButton>
                 <HyperlinkButton Command="{x:Bind ViewModel.RefreshCommand, Mode=OneWay}" Content="{ext:Locale Name=Refresh}" />

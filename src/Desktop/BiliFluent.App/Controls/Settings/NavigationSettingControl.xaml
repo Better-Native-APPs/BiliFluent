@@ -21,43 +21,43 @@
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="Rocket" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsPopularNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=Popular}" IsOn="{x:Bind ViewModel.IsPopularNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
                 <community:SettingsCard Header="{ext:Locale Name=DynamicFeed}">
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="DesignIdeas" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsMomentNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=DynamicFeed}" IsOn="{x:Bind ViewModel.IsMomentNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
                 <community:SettingsCard Header="{ext:Locale Name=Video}">
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="VideoClip" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsVideoNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=Video}" IsOn="{x:Bind ViewModel.IsVideoNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
                 <community:SettingsCard Header="{ext:Locale Name=Live}">
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="VideoChat" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsLiveNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=Live}" IsOn="{x:Bind ViewModel.IsLiveNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
                 <community:SettingsCard Header="{ext:Locale Name=Anime}">
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="Dust" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsAnimeNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=Anime}" IsOn="{x:Bind ViewModel.IsAnimeNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
                 <community:SettingsCard Header="{ext:Locale Name=Cinema}">
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="FilmstripPlay" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsCinemaNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=Cinema}" IsOn="{x:Bind ViewModel.IsCinemaNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
                 <community:SettingsCard Header="{ext:Locale Name=Article}">
                     <community:SettingsCard.HeaderIcon>
                         <ic:SymbolIcon Symbol="DocumentBulletList" />
                     </community:SettingsCard.HeaderIcon>
-                    <ToggleSwitch IsOn="{x:Bind ViewModel.IsArticleNavVisible, Mode=TwoWay}" />
+                    <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=Article}" IsOn="{x:Bind ViewModel.IsArticleNavVisible, Mode=TwoWay}" />
                 </community:SettingsCard>
             </community:SettingsExpander.Items>
         </community:SettingsExpander>

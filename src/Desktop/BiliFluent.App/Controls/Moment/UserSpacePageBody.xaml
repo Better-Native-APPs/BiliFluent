@@ -927,6 +927,7 @@
                                 IsClosable="False"
                                 IsOpen="True"
                                 Message="{x:Bind local:UserSpacePageBody.FormatFeaturedError(ViewModel.FeaturedError), Mode=OneWay}"
+                                AutomationProperties.LiveSetting="Polite"
                                 Severity="Warning"
                                 Visibility="{x:Bind local:UserSpacePageBody.IsStateError(ViewModel.FeaturedState), Mode=OneWay}">
                                 <InfoBar.ActionButton>
@@ -1024,6 +1025,8 @@
                             </Grid.RowDefinitions>
                             <SelectorBar
                                 x:Name="SubmissionSelector"
+                                AutomationProperties.AutomationId="UserSpaceSubmissionSelector"
+                                AutomationProperties.Name="{ext:Locale Name=UserSpaceSubmissionSelectorName}"
                                 Margin="-12,0,0,0"
                                 HorizontalAlignment="Left"
                                 SelectionChanged="OnSubmissionSelectionChanged">
@@ -1045,6 +1048,8 @@
                                     Symbol="Filter" />
                                 <SelectorBar
                                     x:Name="VideoOrderSelector"
+                                    AutomationProperties.AutomationId="UserSpaceVideoOrderSelector"
+                                    AutomationProperties.Name="{ext:Locale Name=SortSelectorName}"
                                     SelectionChanged="OnVideoOrderSelectionChanged"
                                     Visibility="{x:Bind local:UserSpacePageBody.IsSubmissionVisible(ViewModel.SelectedSubmission, services:UserSubmissionKind.Video), Mode=OneWay}">
                                     <SelectorBarItem Text="最新发布" />
@@ -1053,6 +1058,8 @@
                                 </SelectorBar>
                                 <SelectorBar
                                     x:Name="OpusFilterSelector"
+                                    AutomationProperties.AutomationId="UserSpaceOpusFilterSelector"
+                                    AutomationProperties.Name="{ext:Locale Name=UserSpaceOpusFilterSelectorName}"
                                     SelectionChanged="OnOpusFilterSelectionChanged"
                                     Visibility="{x:Bind local:UserSpacePageBody.IsSubmissionVisible(ViewModel.SelectedSubmission, services:UserSubmissionKind.Opus), Mode=OneWay}">
                                     <SelectorBarItem Text="全部图文" />
@@ -1125,6 +1132,7 @@
                                 HorizontalTextAlignment="Center"
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="暂无内容"
+                                AutomationProperties.LiveSetting="Polite"
                                 TextWrapping="Wrap" />
                         </StackPanel>
 
@@ -1146,7 +1154,7 @@
                                 MinWidth="20"
                                 MinHeight="20"
                                 IsActive="{x:Bind local:UserSpacePageBody.IsInitialLoadingActive(ViewModel.IsLoading, ViewModel.State), Mode=OneWay}" />
-                            <TextBlock VerticalAlignment="Center" Text="{ext:Locale Name=LoadingAndWait}" />
+                            <TextBlock VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" Text="{ext:Locale Name=LoadingAndWait}" />
                         </StackPanel>
 
                         <StackPanel
@@ -1171,6 +1179,7 @@
                                 HorizontalAlignment="Center"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Text="{x:Bind ViewModel.ErrorText, Mode=OneWay}"
+                                AutomationProperties.LiveSetting="Polite"
                                 TextAlignment="Center"
                                 TextWrapping="Wrap" />
                             <Button

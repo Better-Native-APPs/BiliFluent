@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:community="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.SponsorBlock.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -87,11 +88,11 @@
                             Orientation="Horizontal"
                             Spacing="8"
                             Visibility="{x:Bind local:SponsorXaml.Show(IsConfirmVisible), Mode=OneWay}">
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind CancelRemoveCommand}"
                                 Content="取消"
                                 Style="{StaticResource SponsorCompactButtonStyle}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ConfirmRemoveCommand}"
                                 Content="确认移除"
                                 Style="{StaticResource SponsorCompactAccentButtonStyle}" />
@@ -156,11 +157,13 @@
         <InfoBar
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.HasLoadWarning, Mode=OneWay}"
+            AutomationProperties.LiveSetting="Polite"
             Message="{x:Bind ViewModel.LoadWarningText, Mode=OneWay}"
             Severity="Warning" />
         <InfoBar
             IsClosable="False"
             IsOpen="{x:Bind ViewModel.HasSaveError, Mode=OneWay}"
+            AutomationProperties.LiveSetting="Polite"
             Message="{x:Bind ViewModel.SaveStatusText, Mode=OneWay}"
             Severity="Error">
             <!--  InfoBar.ActionButton only accepts a single ButtonBase; the paired buttons sit in Content instead.  -->
@@ -169,8 +172,8 @@
                     Margin="0,0,0,12"
                     Orientation="Horizontal"
                     Spacing="8">
-                    <Button Command="{x:Bind ViewModel.RetrySaveCommand}" Content="重新保存" />
-                    <Button Command="{x:Bind ViewModel.DiscardChangesCommand}" Content="放弃修改" />
+                    <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.RetrySaveCommand}" Content="重新保存" />
+                    <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.DiscardChangesCommand}" Content="放弃修改" />
                 </StackPanel>
             </InfoBar.Content>
         </InfoBar>
@@ -255,12 +258,12 @@
                                 MaxLength="256"
                                 PlaceholderText="默认自动（https://bsb.prts.cc）"
                                 Text="{x:Bind ViewModel.CustomServerAddressInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Grid.Column="1"
                                 Command="{x:Bind ViewModel.ApplyCustomServerAddressCommand, Mode=OneWay}"
                                 Content="应用"
                                 IsEnabled="{x:Bind ViewModel.IsReady, Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Grid.Column="2"
                                 Command="{x:Bind ViewModel.ResetCustomServerAddressCommand, Mode=OneWay}"
                                 Content="恢复默认"
@@ -278,7 +281,7 @@
                                     Visibility="{x:Bind local:SponsorXaml.ShowText(ViewModel.ServerFeedbackText), Mode=OneWay}" />
                             </StackPanel>
                         </community:SettingsCard.Description>
-                        <Button
+                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                             Command="{x:Bind ViewModel.RefreshServerListCommand, Mode=OneWay}"
                             Content="更新节点清单"
                             IsEnabled="{x:Bind ViewModel.CanRefreshServerList, Mode=OneWay}" />
@@ -377,35 +380,35 @@
                             Value="{x:Bind ViewModel.NoticeLeadSeconds, Mode=TwoWay}" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="处理“静音”类型的片段（片段内自动静音）。" Header="静音片段">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.IncludeMute, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorIncludeMuteName}" IsOn="{x:Bind ViewModel.IncludeMute, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="视频整体被标注为某类内容时，在播放页显示标签。" Header="整片标签">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.IncludeFull, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorIncludeFullName}" IsOn="{x:Bind ViewModel.IncludeFull, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="整片带有标签的视频，其中的片段只提示、需手动跳过。" Header="整片标签视频改为手动">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.ManualSkipOnFullVideo, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorManualSkipOnFullVideoName}" IsOn="{x:Bind ViewModel.ManualSkipOnFullVideo, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="关闭时，音乐视频中的“非音乐部分”片段不自动跳过。" Header="音乐视频也自动跳过">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.AutoSkipOnMusicVideos, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorAutoSkipOnMusicVideosName}" IsOn="{x:Bind ViewModel.AutoSkipOnMusicVideos, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="拖动进度条落在片段内时也执行跳过。" Header="拖动进入片段时跳过">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.SkipOnSeekToSegment, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorSkipOnSeekToSegmentName}" IsOn="{x:Bind ViewModel.SkipOnSeekToSegment, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="确认 UP 主信息后再自动处理，避免误判。" Header="等待 UP 主信息确认">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.WaitForChannelVerification, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorWaitForChannelVerificationName}" IsOn="{x:Bind ViewModel.WaitForChannelVerification, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="同时读取 YouTube 搬运视频对应的片段。" Header="使用搬运来源片段">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.IncludeExternalSegments, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorIncludeExternalSegmentsName}" IsOn="{x:Bind ViewModel.IncludeExternalSegments, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="把弹幕中的“空降”时间点作为参考片段。" Header="使用弹幕空降片段">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.IncludeDanmakuSegments, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorIncludeDanmakuSegmentsName}" IsOn="{x:Bind ViewModel.IncludeDanmakuSegments, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="允许弹幕空降片段参与自动处理（否则只提示）。" Header="弹幕空降自动处理">
-                        <ToggleSwitch IsOn="{x:Bind ViewModel.EnableAutomaticDanmaku, Mode=TwoWay}" OffContent="关" OnContent="开" />
+                        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=SponsorEnableAutomaticDanmakuName}" IsOn="{x:Bind ViewModel.EnableAutomaticDanmaku, Mode=TwoWay}" OffContent="关" OnContent="开" />
                     </community:SettingsCard>
                     <community:SettingsCard Description="{x:Bind ViewModel.LocalExclusionText, Mode=OneWay}" Header="本机隐藏的片段">
                         <Grid>
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.RequestClearExclusionsCommand}"
                                 Content="全部恢复"
                                 IsEnabled="{x:Bind ViewModel.HasLocalExclusions, Mode=OneWay}"
@@ -414,8 +417,8 @@
                                 Orientation="Horizontal"
                                 Spacing="8"
                                 Visibility="{x:Bind local:SponsorXaml.Show(ViewModel.IsClearExclusionsConfirmVisible), Mode=OneWay}">
-                                <Button Command="{x:Bind ViewModel.CancelClearExclusionsCommand}" Content="取消" />
-                                <Button
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.CancelClearExclusionsCommand}" Content="取消" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                     Command="{x:Bind ViewModel.ConfirmClearExclusionsCommand}"
                                     Content="确认恢复"
                                     Style="{StaticResource AccentButtonStyle}" />
@@ -436,14 +439,16 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="True"
-                        Message="{x:Bind ViewModel.WhitelistNote, Mode=OneWay}"
+                            Message="{x:Bind ViewModel.WhitelistNote, Mode=OneWay}"
+                            AutomationProperties.LiveSetting="Polite"
                         Severity="Informational" />
                     </community:SettingsCard>
                     <community:SettingsCard Padding="0" MinHeight="0" MinWidth="0" HorizontalContentAlignment="Stretch"
                         Background="Transparent" BorderThickness="0" ContentAlignment="Vertical" IsClickEnabled="False">
                     <InfoBar
                         IsClosable="False"
-                        IsOpen="{x:Bind ViewModel.HasWhitelistError, Mode=OneWay}"
+                            IsOpen="{x:Bind ViewModel.HasWhitelistError, Mode=OneWay}"
+                            AutomationProperties.LiveSetting="Polite"
                         Message="{x:Bind ViewModel.WhitelistStatusText, Mode=OneWay}"
                         Severity="Warning">
                         <!--  InfoBar.ActionButton only accepts a single ButtonBase; the paired buttons sit in Content instead.  -->
@@ -452,8 +457,8 @@
                                 Margin="0,0,0,12"
                                 Orientation="Horizontal"
                                 Spacing="8">
-                                <Button Command="{x:Bind ViewModel.RetryWhitelistCommand}" Content="重试" />
-                                <Button Command="{x:Bind ViewModel.DismissWhitelistErrorCommand}" Content="不再重试" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.RetryWhitelistCommand}" Content="重试" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.DismissWhitelistErrorCommand}" Content="不再重试" />
                             </StackPanel>
                         </InfoBar.Content>
                     </InfoBar>
@@ -472,7 +477,7 @@
                                 MaxLength="20"
                                 PlaceholderText="UP 主 UID"
                                 Text="{x:Bind ViewModel.WhitelistInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.AddWhitelistCommand}"
                                 Content="添加"
                                 IsEnabled="{x:Bind ViewModel.CanAddWhitelist, Mode=OneWay}" />
@@ -518,14 +523,16 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="True"
-                        Message="{x:Bind ViewModel.FilterNote, Mode=OneWay}"
+                            Message="{x:Bind ViewModel.FilterNote, Mode=OneWay}"
+                            AutomationProperties.LiveSetting="Polite"
                         Severity="Informational" />
                     </community:SettingsCard>
                     <community:SettingsCard Padding="0" MinHeight="0" MinWidth="0" HorizontalContentAlignment="Stretch"
                         Background="Transparent" BorderThickness="0" ContentAlignment="Vertical" IsClickEnabled="False">
                     <InfoBar
                         IsClosable="False"
-                        IsOpen="{x:Bind ViewModel.HasFilterError, Mode=OneWay}"
+                            IsOpen="{x:Bind ViewModel.HasFilterError, Mode=OneWay}"
+                            AutomationProperties.LiveSetting="Polite"
                         Message="{x:Bind ViewModel.FilterStatusText, Mode=OneWay}"
                         Severity="Warning">
                         <!--  InfoBar.ActionButton only accepts a single ButtonBase; the paired buttons sit in Content instead.  -->
@@ -534,8 +541,8 @@
                                 Margin="0,0,0,12"
                                 Orientation="Horizontal"
                                 Spacing="8">
-                                <Button Command="{x:Bind ViewModel.SaveFiltersCommand}" Content="重新保存" />
-                                <Button Command="{x:Bind ViewModel.DiscardFiltersCommand}" Content="放弃修改" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.SaveFiltersCommand}" Content="重新保存" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.DiscardFiltersCommand}" Content="放弃修改" />
                             </StackPanel>
                         </InfoBar.Content>
                     </InfoBar>
@@ -602,11 +609,11 @@
                                 Width="16"
                                 Height="16"
                                 IsActive="{x:Bind ViewModel.IsFilterBusy, Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.DiscardFiltersCommand}"
                                 Content="放弃修改"
                                 IsEnabled="{x:Bind local:SponsorXaml.AndNot(ViewModel.IsFilterDirty, ViewModel.IsFilterBusy), Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.SaveFiltersCommand}"
                                 Content="保存"
                                 IsEnabled="{x:Bind ViewModel.CanSaveFilters, Mode=OneWay}"
@@ -631,10 +638,11 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.HasContentError, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Polite"
                         Message="{x:Bind ViewModel.ContentErrorText, Mode=OneWay}"
                         Severity="Warning">
                         <InfoBar.ActionButton>
-                            <Button Command="{x:Bind ViewModel.DiscardContentCommand}" Content="放弃修改" />
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.DiscardContentCommand}" Content="放弃修改" />
                         </InfoBar.ActionButton>
                     </InfoBar>
                     </community:SettingsCard>
@@ -756,11 +764,11 @@
                                             MaxLength="2000"
                                             PlaceholderText="输入一段示例文字来试一试（可选）"
                                             Text="{x:Bind ViewModel.RegexSample, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                        <Button
+                                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                             Grid.Column="1"
                                             Command="{x:Bind ViewModel.CheckContentRegexCommand}"
                                             Content="检查" />
-                                        <Button
+                                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                             Grid.Column="2"
                                             Command="{x:Bind ViewModel.UseDefaultRegexCommand}"
                                             Content="恢复默认表达式" />
@@ -779,27 +787,27 @@
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
-                                        <NumberBox
+                                        <NumberBox AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}"
                                             Header="表达式最长字符数"
                                             Maximum="4096"
                                             Minimum="1"
                                             SpinButtonPlacementMode="Compact"
                                             Value="{x:Bind ViewModel.RegexPatternLength, Mode=TwoWay}" />
-                                        <NumberBox
+                                        <NumberBox AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}"
                                             Grid.Column="1"
                                             Header="检查文字最长字符数"
                                             Maximum="32768"
                                             Minimum="1"
                                             SpinButtonPlacementMode="Compact"
                                             Value="{x:Bind ViewModel.RegexInputLength, Mode=TwoWay}" />
-                                        <NumberBox
+                                        <NumberBox AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}"
                                             Grid.Row="1"
                                             Header="最多匹配次数"
                                             Maximum="256"
                                             Minimum="1"
                                             SpinButtonPlacementMode="Compact"
                                             Value="{x:Bind ViewModel.RegexMatches, Mode=TwoWay}" />
-                                        <NumberBox
+                                        <NumberBox AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}"
                                             Grid.Row="1"
                                             Grid.Column="1"
                                             Header="匹配时限（毫秒）"
@@ -830,12 +838,12 @@
                         IsTabStop="False"
                         Opacity="0.62">
                         <StackPanel Spacing="0">
-                            <CheckBox Content="点按弹幕中的时间跳转" IsChecked="{x:Bind ViewModel.DanmakuAidTimestamp, Mode=OneWay}" />
-                            <CheckBox Content="根据弹幕提示跳过" IsChecked="{x:Bind ViewModel.DanmakuAidSkip, Mode=OneWay}" />
-                            <CheckBox Content="自动处理弹幕提示" IsChecked="{x:Bind ViewModel.DanmakuAidAuto, Mode=OneWay}" />
-                            <CheckBox Content="弹幕菜单中提供“提交片段”" IsChecked="{x:Bind ViewModel.DanmakuAidSubmissionMenu, Mode=OneWay}" />
-                            <CheckBox Content="对照附近已有片段" IsChecked="{x:Bind ViewModel.DanmakuAidCheckNearby, Mode=OneWay}" />
-                            <CheckBox Content="只提示，不跳过" IsChecked="{x:Bind ViewModel.DanmakuAidDisableSkipping, Mode=OneWay}" />
+                            <CheckBox AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Content="点按弹幕中的时间跳转" IsChecked="{x:Bind ViewModel.DanmakuAidTimestamp, Mode=OneWay}" />
+                            <CheckBox AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Content="根据弹幕提示跳过" IsChecked="{x:Bind ViewModel.DanmakuAidSkip, Mode=OneWay}" />
+                            <CheckBox AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Content="自动处理弹幕提示" IsChecked="{x:Bind ViewModel.DanmakuAidAuto, Mode=OneWay}" />
+                            <CheckBox AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Content="弹幕菜单中提供“提交片段”" IsChecked="{x:Bind ViewModel.DanmakuAidSubmissionMenu, Mode=OneWay}" />
+                            <CheckBox AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Content="对照附近已有片段" IsChecked="{x:Bind ViewModel.DanmakuAidCheckNearby, Mode=OneWay}" />
+                            <CheckBox AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Content="只提示，不跳过" IsChecked="{x:Bind ViewModel.DanmakuAidDisableSkipping, Mode=OneWay}" />
                         </StackPanel>
                     </ContentControl>
                     </community:SettingsCard>
@@ -846,6 +854,7 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.IsContentResetConfirmVisible, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Polite"
                         Message="这一组选项（包括关键词表达式和弹幕时间辅助）都会恢复默认，并立即保存。"
                         Severity="Warning"
                         Title="恢复默认？">
@@ -855,8 +864,8 @@
                                 Margin="0,0,0,12"
                                 Orientation="Horizontal"
                                 Spacing="8">
-                                <Button Command="{x:Bind ViewModel.ConfirmResetContentCommand}" Content="恢复默认" />
-                                <Button Command="{x:Bind ViewModel.CancelResetContentCommand}" Content="取消" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.ConfirmResetContentCommand}" Content="恢复默认" />
+                                <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.CancelResetContentCommand}" Content="取消" />
                             </StackPanel>
                         </InfoBar.Content>
                     </InfoBar>
@@ -867,15 +876,15 @@
                                 Width="16"
                                 Height="16"
                                 IsActive="{x:Bind ViewModel.IsContentBusy, Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.RequestResetContentCommand}"
                                 Content="恢复默认…"
                                 IsEnabled="{x:Bind local:SponsorXaml.AndNot(ViewModel.IsContentReady, ViewModel.IsContentBusy), Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.DiscardContentCommand}"
                                 Content="放弃修改"
                                 IsEnabled="{x:Bind local:SponsorXaml.AndNot(ViewModel.IsContentDirty, ViewModel.IsContentBusy), Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.SaveContentCommand}"
                                 Content="保存"
                                 IsEnabled="{x:Bind ViewModel.CanSaveContent, Mode=OneWay}"
@@ -896,6 +905,7 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.HasJournalWarning, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Polite"
                         Message="{x:Bind ViewModel.JournalWarningText, Mode=OneWay}"
                         Severity="Warning" />
                     </community:SettingsCard>
@@ -922,7 +932,7 @@
                                 Width="16"
                                 Height="16"
                                 IsActive="{x:Bind ViewModel.IsStatisticsSaving, Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.SaveStatisticsCommand}"
                                 Content="保存统计"
                                 IsEnabled="{x:Bind local:SponsorXaml.AndNot(ViewModel.IsDurableReady, ViewModel.IsStatisticsSaving), Mode=OneWay}" />
@@ -933,10 +943,11 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.HasStatisticsError, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Polite"
                         Message="{x:Bind ViewModel.StatisticsErrorText, Mode=OneWay}"
                         Severity="Warning">
                         <InfoBar.ActionButton>
-                            <Button Command="{x:Bind ViewModel.SaveStatisticsCommand}" Content="重试保存" />
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.SaveStatisticsCommand}" Content="重试保存" />
                         </InfoBar.ActionButton>
                     </InfoBar>
                     </community:SettingsCard>
@@ -949,7 +960,7 @@
                                 Width="16"
                                 Height="16"
                                 IsActive="{x:Bind ViewModel.IsJournalSaving, Mode=OneWay}" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.SavePendingMutationsCommand}"
                                 Content="写入本机"
                                 IsEnabled="{x:Bind local:SponsorXaml.Not(ViewModel.IsJournalSaving), Mode=OneWay}" />
@@ -960,10 +971,11 @@
                     <InfoBar
                         IsClosable="False"
                         IsOpen="{x:Bind ViewModel.HasJournalError, Mode=OneWay}"
+                        AutomationProperties.LiveSetting="Polite"
                         Message="{x:Bind ViewModel.JournalErrorText, Mode=OneWay}"
                         Severity="Warning">
                         <InfoBar.ActionButton>
-                            <Button Command="{x:Bind ViewModel.SavePendingMutationsCommand}" Content="重试写入" />
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.SavePendingMutationsCommand}" Content="重试写入" />
                         </InfoBar.ActionButton>
                     </InfoBar>
                     </community:SettingsCard>
@@ -998,7 +1010,7 @@
                         Width="16"
                         Height="16"
                         IsActive="{x:Bind ViewModel.IsIdentityBusy, Mode=OneWay}" />
-                    <Button
+                    <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                         Command="{x:Bind ViewModel.RequestCreateIdentityCommand}"
                         Content="创建身份"
                         Visibility="{x:Bind local:SponsorXaml.AndNotVisible(ViewModel.CanCreateIdentity, ViewModel.IsCreateIdentityConfirmVisible), Mode=OneWay}" />
@@ -1010,8 +1022,8 @@
                         Header="创建新的贡献者身份？"
                         Visibility="{x:Bind local:SponsorXaml.Show(ViewModel.IsCreateIdentityConfirmVisible), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Command="{x:Bind ViewModel.CancelCreateIdentityCommand}" Content="取消" />
-                            <Button
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.CancelCreateIdentityCommand}" Content="取消" />
+                            <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                                 Command="{x:Bind ViewModel.ConfirmCreateIdentityCommand}"
                                 Content="创建"
                                 Style="{StaticResource AccentButtonStyle}" />
@@ -1032,7 +1044,7 @@
                         </Button>
                     </community:SettingsCard>
                     <community:SettingsCard Description="{x:Bind ViewModel.UserStatsStatusText, Mode=OneWay}" Header="我的贡献">
-                        <Button
+                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                             Command="{x:Bind ViewModel.RefreshUserStatsCommand}"
                             Content="查询"
                             IsEnabled="{x:Bind ViewModel.CanRefreshUserStats, Mode=OneWay}"
@@ -1089,11 +1101,11 @@
                             Width="16"
                             Height="16"
                             IsActive="{x:Bind ViewModel.IsBackupBusy, Mode=OneWay}" />
-                        <Button
+                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                             Command="{x:Bind ViewModel.ExportBackupCommand}"
                             Content="导出"
                             IsEnabled="{x:Bind local:SponsorXaml.AndNot(ViewModel.CanUseFiles, ViewModel.IsBackupBusy), Mode=OneWay}" />
-                        <Button
+                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                             Command="{x:Bind ViewModel.PickImportCommand}"
                             Content="导入…"
                             IsEnabled="{x:Bind local:SponsorXaml.AndNot(ViewModel.CanUseFiles, ViewModel.IsBackupBusy), Mode=OneWay}" />
@@ -1105,8 +1117,8 @@
                     Header="用备份替换当前设置？"
                     Visibility="{x:Bind local:SponsorXaml.Show(ViewModel.IsImportConfirmVisible), Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Command="{x:Bind ViewModel.CancelImportCommand}" Content="取消" />
-                        <Button
+                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Command="{x:Bind ViewModel.CancelImportCommand}" Content="取消" />
+                        <Button AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}"
                             Command="{x:Bind ViewModel.ConfirmImportCommand}"
                             Content="替换"
                             Style="{StaticResource AccentButtonStyle}" />

@@ -10,6 +10,8 @@
     xmlns:ext="using:BiliCopilot.UI.Extensions"
     xmlns:local="using:BiliCopilot.UI.Pages.Overlay"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    AutomationProperties.AutomationId="Page_ArticleReader"
+    AutomationProperties.Name="{ext:Locale Name=ArticleReaderPageName}"
     mc:Ignorable="d">
 
     <Grid>
@@ -25,6 +27,8 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Spacing="8"
+            AutomationProperties.LiveSetting="Polite"
+            AutomationProperties.Name="{x:Bind ViewModel.ErrorTitle, Mode=OneWay}"
             Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}">
             <FontIcon
                 HorizontalAlignment="Center"
@@ -52,11 +56,15 @@
                 Spacing="8">
                 <Button
                     MinWidth="96"
+                    AutomationProperties.AutomationId="ArticleReader_Retry"
+                    AutomationProperties.Name="{ext:Locale Name=Retry}"
                     Command="{x:Bind ViewModel.RetryCommand, Mode=OneWay}"
                     Content="{ext:Locale Name=Retry}"
                     Style="{StaticResource AccentButtonStyle}" />
                 <Button
                     MinWidth="96"
+                    AutomationProperties.AutomationId="ArticleReader_OpenInBrowser"
+                    AutomationProperties.Name="{ext:Locale Name=OpenInBrowser}"
                     Command="{x:Bind ViewModel.OpenInBrowserCommand, Mode=OneWay}"
                     Content="{ext:Locale Name=OpenInBrowser}"
                     Visibility="{x:Bind ViewModel.CanOpenInBrowser, Mode=OneWay}" />
@@ -70,6 +78,8 @@
             Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
         <StackPanel
             x:Name="LoadingView"
+            AutomationProperties.LiveSetting="Polite"
+            AutomationProperties.Name="{ext:Locale Name=LoadingAndWait}"
             Margin="20"
             Padding="20,12"
             HorizontalAlignment="Left"

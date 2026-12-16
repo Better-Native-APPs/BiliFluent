@@ -194,6 +194,7 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=RollingDanmaku}"
                         IsChecked="{x:Bind ViewModel.IsRollingDanmakuEnabled, Mode=TwoWay}">
                         <TextBlock
                             controls:TextTrimmingToolTip.IsEnabled="True"
@@ -208,6 +209,7 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=TopDanmaku}"
                         IsChecked="{x:Bind ViewModel.IsTopDanmakuEnabled, Mode=TwoWay}">
                         <TextBlock
                             controls:TextTrimmingToolTip.IsEnabled="True"
@@ -222,6 +224,7 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=BottomDanmaku}"
                         IsChecked="{x:Bind ViewModel.IsBottomDanmakuEnabled, Mode=TwoWay}">
                         <TextBlock
                             controls:TextTrimmingToolTip.IsEnabled="True"
@@ -236,6 +239,7 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuAdvanced}"
                         IsChecked="{x:Bind ViewModel.IsAdvancedDanmakuEnabled, Mode=TwoWay}">
                         <TextBlock
                             controls:TextTrimmingToolTip.IsEnabled="True"

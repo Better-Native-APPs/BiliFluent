@@ -25,7 +25,7 @@
                 x:Name="D3D11Adapter"
                 Description="--d3d11-adapter"
                 Header="{ext:Locale Name=D3D11Adapter}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=D3D11Adapter}"
                     MinWidth="120"
                     ItemsSource="{x:Bind ViewModel.GpuDevices}"
                     SelectedItem="{x:Bind ViewModel.D3D11AdapterName, Mode=TwoWay}" />
@@ -34,7 +34,7 @@
                 x:Name="VulkanDevice"
                 Description="--vulkan-device"
                 Header="{ext:Locale Name=VulkanDevice}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=VulkanDevice}"
                     MinWidth="120"
                     ItemsSource="{x:Bind ViewModel.GpuDevices}"
                     SelectedItem="{x:Bind ViewModel.VulkanDeviceName, Mode=TwoWay}" />
@@ -43,13 +43,13 @@
                 x:Name="AudioExclusive"
                 Description="--audio-exclusive"
                 Header="{ext:Locale Name=AudioExclusive}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.AudioExclusiveEnabled, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=AudioExclusive}" IsOn="{x:Bind ViewModel.AudioExclusiveEnabled, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 x:Name="AudioChannel"
                 Description="--audio-channels"
                 Header="{ext:Locale Name=AudioChannelLayout}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=AudioChannelLayout}"
                     x:Name="AudioChannelLayoutComboBox"
                     MinWidth="120"
                     SelectionChanged="OnAudioChannelLayoutChanged">
@@ -63,7 +63,7 @@
                 x:Name="Profile"
                 Description="--profile"
                 Header="{ext:Locale Name=BuiltInProfileSwitch}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=BuiltInProfileSwitch}"
                     x:Name="ProfileComboBox"
                     MinWidth="120"
                     SelectionChanged="OnProfileChanged">
@@ -76,7 +76,7 @@
                 x:Name="Seek"
                 Description="--hr-seek"
                 Header="{ext:Locale Name=HrSeekSetting}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=HrSeekSetting}"
                     x:Name="HrSeekComboBox"
                     MinWidth="120"
                     SelectionChanged="OnHrSeekChanged">
@@ -90,7 +90,7 @@
                 x:Name="CacheSize"
                 Description="--demuxer-max-bytes"
                 Header="{ext:Locale Name=MaxCacheSize}">
-                <NumberBox
+                <NumberBox AutomationProperties.Name="{ext:Locale Name=MaxCacheSize}"
                     x:Name="CacheSizeBox"
                     MinWidth="120"
                     Maximum="4096"
@@ -102,7 +102,7 @@
                 x:Name="BackCacheSize"
                 Description="--demuxer-max-back-bytes"
                 Header="{ext:Locale Name=MaxBackCacheSize}">
-                <NumberBox
+                <NumberBox AutomationProperties.Name="{ext:Locale Name=MaxBackCacheSize}"
                     x:Name="BackCacheSizeBox"
                     MinWidth="120"
                     Maximum="1024"
@@ -114,7 +114,7 @@
                 x:Name="CacheSec"
                 Description="--demuxer-readahead-secs"
                 Header="{ext:Locale Name=MaxCacheSeconds}">
-                <NumberBox
+                <NumberBox AutomationProperties.Name="{ext:Locale Name=MaxCacheSeconds}"
                     x:Name="CacheSecondsBox"
                     MinWidth="120"
                     Maximum="1200"
@@ -126,7 +126,7 @@
                 x:Name="CacheOnDisk"
                 Description="--cache-on-disk"
                 Header="{ext:Locale Name=CacheOnDisk}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.CacheOnDisk, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=CacheOnDisk}" IsOn="{x:Bind ViewModel.CacheOnDisk, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard
                 x:Name="CacheDir"
@@ -134,7 +134,7 @@
                 Header="{ext:Locale Name=CacheDirectory}"
                 IsEnabled="{x:Bind ViewModel.CacheOnDisk, Mode=OneWay}">
                 <Grid>
-                    <Button
+                    <Button AutomationProperties.Name="{ext:Locale Name=PickFolder}"
                         MinWidth="120"
                         Click="OnCacheDirButtonClick"
                         Content="{ext:Locale Name=PickFolder}"
@@ -143,11 +143,11 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         Visibility="{x:Bind ViewModel.HasCustomCacheDir, Mode=OneWay}">
-                        <Button
+                        <Button AutomationProperties.Name="{ext:Locale Name=ReselectFolder}"
                             MinWidth="120"
                             Click="OnCacheDirButtonClick"
                             Content="{ext:Locale Name=ReselectFolder}" />
-                        <Button
+                        <Button AutomationProperties.Name="{ext:Locale Name=RestoreDefault}"
                             Click="OnRemoveCacheDirButtonClick"
                             Style="{StaticResource SmallIconButtonStyle}"
                             ToolTipService.ToolTip="{ext:Locale Name=RestoreDefault}">
@@ -163,7 +163,7 @@
                 x:Name="MaxVolume"
                 Description="--volume-max"
                 Header="{ext:Locale Name=MaxVolume}">
-                <NumberBox
+                <NumberBox AutomationProperties.Name="{ext:Locale Name=MaxVolume}"
                     x:Name="MaxVolumeBox"
                     MinWidth="120"
                     Maximum="1000"

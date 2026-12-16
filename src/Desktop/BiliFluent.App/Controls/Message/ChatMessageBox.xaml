@@ -25,6 +25,8 @@
             HorizontalContentAlignment="Center"
             VerticalContentAlignment="Center"
             IsEnabled="{x:Bind ViewModel.IsSending, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
+            AutomationProperties.AutomationId="Chat_Emote"
+            AutomationProperties.Name="{ext:Locale Name=Emote}"
             ToolTipService.ToolTip="{ext:Locale Name=Emote}">
             <ic:SymbolIcon FontSize="14" Symbol="Emoji" />
             <Button.Flyout>
@@ -43,6 +45,8 @@
         </Button>
         <TextBox
             x:Name="InputBox"
+            AutomationProperties.AutomationId="Chat_MessageInput"
+            AutomationProperties.Name="{ext:Locale Name=ChatMessageInputName}"
             Grid.Column="1"
             MinHeight="36"
             MaxHeight="120"
@@ -64,6 +68,8 @@
             HorizontalContentAlignment="Center"
             VerticalContentAlignment="Center"
             Command="{x:Bind ViewModel.SendMessageCommand, Mode=OneWay}"
+            AutomationProperties.AutomationId="Chat_SendMessage"
+            AutomationProperties.Name="{ext:Locale Name=SendMessage}"
             Style="{StaticResource AccentButtonStyle}"
             ToolTipService.ToolTip="{ext:Locale Name=SendMessage}">
             <ic:SymbolIcon FontSize="16" Symbol="Send" />

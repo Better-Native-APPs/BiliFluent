@@ -11,6 +11,8 @@
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:popular="using:BiliCopilot.UI.Controls.Popular"
+    AutomationProperties.AutomationId="Page_Popular"
+    AutomationProperties.Name="{ext:Locale Name=Popular}"
     mc:Ignorable="d">
 
     <Grid>

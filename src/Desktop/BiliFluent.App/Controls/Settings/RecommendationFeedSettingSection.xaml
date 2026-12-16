@@ -20,7 +20,7 @@
         <community:SettingsCard.HeaderIcon>
             <ic:SymbolIcon Symbol="Balloon" />
         </community:SettingsCard.HeaderIcon>
-        <ComboBox
+        <ComboBox AutomationProperties.Name="{ext:Locale Name=HomeRecommendationFeedSource}"
             MinWidth="120"
             ItemsSource="{x:Bind ViewModel.HomeRecommendationFeedSourceCollection, Mode=OneWay}"
             SelectedItem="{x:Bind ViewModel.HomeRecommendationFeedSource, Mode=TwoWay}">

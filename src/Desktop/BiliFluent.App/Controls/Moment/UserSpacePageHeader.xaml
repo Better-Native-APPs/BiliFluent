@@ -234,7 +234,8 @@
                         </StackPanel>
                     </Button>
                     <Button
-                        AutomationProperties.Name="更多"
+                        AutomationProperties.AutomationId="UserSpace_MoreOptions"
+                        AutomationProperties.Name="{ext:Locale Name=MoreOptions}"
                         Style="{StaticResource IconButtonStyle}"
                         ToolTipService.ToolTip="更多">
                         <ic:SymbolIcon FontSize="16" Symbol="MoreHorizontal" />
@@ -261,6 +262,8 @@
         <Grid Grid.Row="1" MinHeight="44">
             <SelectorBar
                 x:Name="Selector"
+                AutomationProperties.AutomationId="UserSpaceCategorySelector"
+                AutomationProperties.Name="{ext:Locale Name=UserSpaceCategorySelectorName}"
                 Margin="-12,0,0,0"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Bottom"
@@ -288,6 +291,8 @@
                 <Button
                     VerticalAlignment="Center"
                     Command="{x:Bind ViewModel.ExitSearchCommand}"
+                    AutomationProperties.AutomationId="UserSpace_ExitSearch"
+                    AutomationProperties.Name="{ext:Locale Name=ExitSearch}"
                     Style="{StaticResource IconButtonStyle}"
                     ToolTipService.ToolTip="{ext:Locale Name=ExitSearch}">
                     <ic:SymbolIcon FontSize="14" Symbol="Dismiss" />

@@ -14,6 +14,7 @@ using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Richasy.BiliKernel.Models.Appearance;
@@ -87,6 +88,7 @@ public sealed partial class RootLayout : RootLayoutBase
         MainGrid.LayoutUpdated += OnPlayerLayerLayoutUpdated;
         Loaded += OnRootLoaded;
         Unloaded += OnRootUnloaded;
+        NavigationContentHost.RegisterPropertyChangedCallback(VisibilityProperty, OnNavigationContentVisibilityChanged);
     }
 
     /// <summary>
@@ -306,6 +308,7 @@ public sealed partial class RootLayout : RootLayoutBase
         }
         if (_stateLoaded) return;
         _stateLoaded = true;
+        MainFrame.ActivationScope.ActivationChanged += OnPageActivationChanged;
         var scope = ++_scopeEpoch;
         _navigationOwner = ViewModel;
         var navigation = _navigationOwner;
@@ -326,6 +329,7 @@ public sealed partial class RootLayout : RootLayoutBase
         VisualStateManager.GoToState(this, _isNarrow ? nameof(NarrowState) : nameof(WideState), false);
         SetChromeWindowActivation(_chromeWindowActive);
         ApplyTitleBarChrome();
+        UpdatePageAutomationIdentities();
         UpdateChromeRegionOwnership();
         ScheduleTelemetryConsentPrompt();
     }
@@ -447,6 +451,8 @@ public sealed partial class RootLayout : RootLayoutBase
         RetireNotificationScope();
         if (!_stateLoaded) return;
         _stateLoaded = false;
+        MainFrame.ActivationScope.ActivationChanged -= OnPageActivationChanged;
+        UpdatePageAutomationIdentities();
         _scopeEpoch++;
         // A temporary unload stops publishing (queued callbacks become stale) without touching the native rects;
         // the next load re-measures and replaces them.
@@ -458,6 +464,29 @@ public sealed partial class RootLayout : RootLayoutBase
     }
 
     private bool IsCurrentScope(long scope) => _stateLoaded && IsLoaded && scope == _scopeEpoch;
+
+    private void OnPageActivationChanged(object? sender, EventArgs e)
+        => UpdatePageAutomationIdentities();
+
+    private void OnNavigationContentVisibilityChanged(DependencyObject sender, DependencyProperty property)
+        => UpdatePageAutomationIdentities();
+
+    private void UpdatePageAutomationIdentities()
+    {
+        UpdatePageAutomationIdentity(MainFrame, MainFrame.GetCurrentContent() as UIElement);
+        UpdatePageAutomationIdentity(OverlayFrame, OverlayFrame.GetCurrentContent() as UIElement);
+    }
+
+    private void UpdatePageAutomationIdentity(FrameworkElement container, UIElement? page)
+    {
+        var isActive = page is not null && _stateLoaded && IsLoaded
+            && NavigationContentHost.Visibility == Visibility.Visible
+            && ((IPageActivationHost)container).IsPageActive(page);
+        var identity = PageAutomationIdentity.Create(page?.GetType().Name,
+            page is null ? null : AutomationProperties.GetName(page), isActive);
+        AutomationProperties.SetName(container, identity.Name);
+        AutomationProperties.SetItemStatus(container, identity.ItemStatus);
+    }
 
     private void QueueScopeUpdate(long scope, Action update)
         => _dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () =>

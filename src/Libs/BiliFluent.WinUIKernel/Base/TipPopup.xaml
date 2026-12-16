@@ -35,6 +35,9 @@
 
     <local:StatusTip
         x:Name="PopupContainer"
+        AutomationProperties.AutomationId="AppTipPopupText"
+        AutomationProperties.LiveSetting="Polite"
+        AutomationProperties.Name="{x:Bind Text, Mode=OneWay}"
         Padding="12,8,12,12"
         HorizontalAlignment="Center"
         VerticalAlignment="Bottom"

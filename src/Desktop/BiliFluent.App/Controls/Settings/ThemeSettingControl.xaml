@@ -23,9 +23,9 @@
                     x:Name="ThemePicker"
                     Margin="0,0,0,8"
                     SelectionChanged="OnThemeSelectionChanged">
-                    <RadioButton Content="{ext:Locale Name=LightTheme}" />
-                    <RadioButton Content="{ext:Locale Name=DarkTheme}" />
-                    <RadioButton Content="{ext:Locale Name=SystemDefault}" />
+                    <RadioButton AutomationProperties.Name="{ext:Locale Name=LightTheme}" Content="{ext:Locale Name=LightTheme}" />
+                    <RadioButton AutomationProperties.Name="{ext:Locale Name=DarkTheme}" Content="{ext:Locale Name=DarkTheme}" />
+                    <RadioButton AutomationProperties.Name="{ext:Locale Name=SystemDefault}" Content="{ext:Locale Name=SystemDefault}" />
                 </RadioButtons>
             </community:SettingsCard>
         </community:SettingsExpander.Items>

@@ -9,6 +9,8 @@
     xmlns:history="using:BiliCopilot.UI.Controls.History"
     xmlns:local="using:BiliCopilot.UI.Pages.Overlay"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    AutomationProperties.AutomationId="Page_History"
+    AutomationProperties.Name="{ext:Locale Name=ViewHistory}"
     mc:Ignorable="d">
 
     <Page.Resources>

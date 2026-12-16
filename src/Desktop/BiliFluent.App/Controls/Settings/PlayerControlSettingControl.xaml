@@ -23,7 +23,7 @@
         </community:SettingsExpander.HeaderIcon>
         <community:SettingsExpander.Items>
             <community:SettingsCard Description="{ext:Locale Name=PreferCodecDescription}" Header="{ext:Locale Name=PreferCodec}">
-                <ComboBox
+                <ComboBox AutomationProperties.Name="{ext:Locale Name=PreferCodec}"
                     MinWidth="120"
                     ItemsSource="{x:Bind ViewModel.PreferCodecCollection, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.PreferCodec, Mode=TwoWay}">
@@ -38,7 +38,7 @@
                 x:Name="StepForward"
                 Description="{ext:Locale Name=StepForwardSecondsDescription}"
                 Header="{ext:Locale Name=StepForwardSeconds}">
-                <NumberBox
+                <NumberBox AutomationProperties.Name="{ext:Locale Name=StepForwardSeconds}"
                     x:Name="StepForwardBox"
                     MinWidth="120"
                     Minimum="1"
@@ -49,7 +49,7 @@
                 x:Name="StepBackward"
                 Description="{ext:Locale Name=StepBackwardSecondsDescription}"
                 Header="{ext:Locale Name=StepBackwardSeconds}">
-                <NumberBox
+                <NumberBox AutomationProperties.Name="{ext:Locale Name=StepBackwardSeconds}"
                     x:Name="StepBackwardBox"
                     MinWidth="120"
                     Minimum="1"
@@ -60,7 +60,7 @@
                 x:Name="TempSpeed"
                 Description="{ext:Locale Name=TemporaryPlaybackRateDescription}"
                 Header="{ext:Locale Name=TemporaryPlaybackRate}">
-                <Slider
+                <Slider AutomationProperties.Name="{ext:Locale Name=TemporaryPlaybackRate}"
                     x:Name="TempSpeedSlider"
                     MinWidth="160"
                     LargeChange="1"
@@ -71,10 +71,10 @@
                     ValueChanged="OnTempSpeedChanged" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=GlobalPlaybackRateDescription}" Header="{ext:Locale Name=GlobalPlaybackRate}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.GlobalPlayerSpeed, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=GlobalPlaybackRate}" IsOn="{x:Bind ViewModel.GlobalPlayerSpeed, Mode=TwoWay}" />
             </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=BottomProgressVisibleDescription}" Header="{ext:Locale Name=BottomProgressVisible}">
-                <ToggleSwitch IsOn="{x:Bind ViewModel.BottomProgressVisible, Mode=TwoWay}" />
+                <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=BottomProgressVisible}" IsOn="{x:Bind ViewModel.BottomProgressVisible, Mode=TwoWay}" />
             </community:SettingsCard>
         </community:SettingsExpander.Items>
     </community:SettingsExpander>

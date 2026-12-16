@@ -11,6 +11,8 @@
     xmlns:ic="using:FluentIcons.WinUI"
     xmlns:local="using:BiliCopilot.UI.Pages.Overlay"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    AutomationProperties.AutomationId="Page_Favorites"
+    AutomationProperties.Name="{ext:Locale Name=MyFavorite}"
     mc:Ignorable="d">
 
     <Grid>

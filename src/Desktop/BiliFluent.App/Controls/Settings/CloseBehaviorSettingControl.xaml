@@ -15,6 +15,6 @@
         <community:SettingsCard.HeaderIcon>
             <ic:SymbolIcon Symbol="DismissCircle" />
         </community:SettingsCard.HeaderIcon>
-        <ToggleSwitch IsOn="{x:Bind ViewModel.HideWhenCloseWindow, Mode=TwoWay}" />
+        <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=HideWhenClose}" IsOn="{x:Bind ViewModel.HideWhenCloseWindow, Mode=TwoWay}" />
     </community:SettingsCard>
 </local:SettingsPageControlBase>

@@ -11,6 +11,8 @@
     xmlns:local="using:BiliCopilot.UI.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:message="using:BiliCopilot.UI.Controls.Message"
+    AutomationProperties.AutomationId="Page_Message"
+    AutomationProperties.Name="{ext:Locale Name=Message}"
     mc:Ignorable="d">
 
     <Grid>

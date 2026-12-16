@@ -3192,4 +3192,88 @@
   <data name="CommentUnknownTime" xml:space="preserve">
     <value>发布时间未知</value>
   </data>
+  <data name="Selected" xml:space="preserve">
+    <value>已选中</value>
+  </data>
+  <data name="UserSpacePageName" xml:space="preserve">
+    <value>用户空间</value>
+  </data>
+  <data name="ArticleReaderPageName" xml:space="preserve">
+    <value>专栏阅读</value>
+  </data>
+  <data name="StartupPageName" xml:space="preserve">
+    <value>登录与启动</value>
+  </data>
+  <data name="HeaderAccountButtonName" xml:space="preserve">
+    <value>账户与个人菜单</value>
+  </data>
+  <data name="HistoryCategorySelectorName" xml:space="preserve">
+    <value>历史记录分类</value>
+  </data>
+  <data name="MomentCategorySelectorName" xml:space="preserve">
+    <value>动态分类</value>
+  </data>
+  <data name="ChatMessageInputName" xml:space="preserve">
+    <value>私信内容</value>
+  </data>
+  <data name="OpenUserSpaceButtonName" xml:space="preserve">
+    <value>打开用户空间</value>
+  </data>
+  <data name="ArticleCommentsButtonName" xml:space="preserve">
+    <value>专栏评论</value>
+  </data>
+  <data name="ArticleFavoriteButtonName" xml:space="preserve">
+    <value>收藏专栏</value>
+  </data>
+  <data name="VideoPartitionCategorySelectorName" xml:space="preserve">
+    <value>视频分区分类</value>
+  </data>
+  <data name="ArticlePartitionCategorySelectorName" xml:space="preserve">
+    <value>专栏分类</value>
+  </data>
+  <data name="SortSelectorName" xml:space="preserve">
+    <value>排序方式</value>
+  </data>
+  <data name="PgcFavoriteStatusSelectorName" xml:space="preserve">
+    <value>追番追剧状态筛选</value>
+  </data>
+  <data name="UserSpaceSubmissionSelectorName" xml:space="preserve">
+    <value>投稿类型</value>
+  </data>
+  <data name="UserSpaceOpusFilterSelectorName" xml:space="preserve">
+    <value>图文类型筛选</value>
+  </data>
+  <data name="UserSpaceCategorySelectorName" xml:space="preserve">
+    <value>用户空间栏目</value>
+  </data>
+  <data name="HardwareVideoEnhancementName" xml:space="preserve">
+    <value>硬件视频增强</value>
+  </data>
+  <data name="SponsorIncludeMuteName" xml:space="preserve">
+    <value>处理静音片段</value>
+  </data>
+  <data name="SponsorIncludeFullName" xml:space="preserve">
+    <value>显示整片标签</value>
+  </data>
+  <data name="SponsorManualSkipOnFullVideoName" xml:space="preserve">
+    <value>整片标签视频改为手动跳过</value>
+  </data>
+  <data name="SponsorAutoSkipOnMusicVideosName" xml:space="preserve">
+    <value>音乐视频也自动跳过</value>
+  </data>
+  <data name="SponsorSkipOnSeekToSegmentName" xml:space="preserve">
+    <value>拖动进入片段时跳过</value>
+  </data>
+  <data name="SponsorWaitForChannelVerificationName" xml:space="preserve">
+    <value>等待 UP 主信息确认</value>
+  </data>
+  <data name="SponsorIncludeExternalSegmentsName" xml:space="preserve">
+    <value>使用搬运来源片段</value>
+  </data>
+  <data name="SponsorIncludeDanmakuSegmentsName" xml:space="preserve">
+    <value>使用弹幕空降片段</value>
+  </data>
+  <data name="SponsorEnableAutomaticDanmakuName" xml:space="preserve">
+    <value>弹幕空降自动处理</value>
+  </data>
 </root>
