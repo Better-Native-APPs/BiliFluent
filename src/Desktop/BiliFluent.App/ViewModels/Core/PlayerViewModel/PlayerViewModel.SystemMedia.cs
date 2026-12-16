@@ -421,20 +421,16 @@ public sealed partial class PlayerViewModel
         var updater = controls.DisplayUpdater;
         var metadata = SystemMediaMetadataFormatter.Project(args);
         // Music is the Windows schema that exposes author and album to GSMTC and assistive tools.
+        // WinRT throws COMException (0x80070032) if VideoProperties is accessed while Type == Music.
         updater.Type = MediaPlaybackType.Music;
         updater.MusicProperties.Title = metadata.Title;
         updater.MusicProperties.Artist = metadata.Artist;
         updater.MusicProperties.AlbumTitle = metadata.AlbumTitle;
         updater.MusicProperties.AlbumArtist = metadata.Artist;
         updater.MusicProperties.Genres.Clear();
-        // Subtitle belongs to the video projection; album carries the same context to Music/GSMTC.
-        updater.VideoProperties.Title = metadata.Title;
-        updater.VideoProperties.Subtitle = metadata.Subtitle;
-        updater.VideoProperties.Genres.Clear();
         foreach (var genre in metadata.Genres)
         {
             updater.MusicProperties.Genres.Add(genre);
-            updater.VideoProperties.Genres.Add(genre);
         }
         updater.Thumbnail = args.Cover switch
         {

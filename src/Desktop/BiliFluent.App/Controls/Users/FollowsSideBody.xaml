@@ -24,6 +24,7 @@
                     <ItemContainer
                         Height="40"
                         Margin="8,0"
+                        AutomationProperties.Name="{x:Bind Name}"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         Style="{StaticResource AppItemContainerStyle}">
                         <Grid Padding="16,0" VerticalAlignment="Center">

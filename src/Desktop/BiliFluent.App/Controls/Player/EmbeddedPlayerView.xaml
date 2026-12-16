@@ -584,6 +584,7 @@
                 Visibility="{x:Bind IsNavColumnEffectiveHide, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
             <community:PropertySizer
                 HorizontalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw"
                 Binding="{x:Bind NavColumnWidth, Mode=TwoWay}"
                 IsDragInverted="True"
                 IsFocusEngagementEnabled="False"

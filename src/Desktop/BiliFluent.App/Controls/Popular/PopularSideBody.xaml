@@ -37,6 +37,7 @@
                     <ItemContainer
                         Height="40"
                         Margin="8,0"
+                        AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         Style="{StaticResource AppItemContainerStyle}">
                         <ContentControl

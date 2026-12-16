@@ -187,15 +187,15 @@
                         ToolTipService.ToolTip="{ext:Locale Name=Back}"
                         Visibility="Collapsed" />
 
-                    <Viewbox
+                    <Image
                         Grid.Column="1"
-                        MaxWidth="20"
-                        MaxHeight="20"
+                        Width="20"
+                        Height="20"
                         Margin="16,0,0,0"
                         VerticalAlignment="Center"
-                        IsHitTestVisible="False">
-                        <ImageIcon AutomationProperties.AccessibilityView="Raw" Source="ms-appx:///Assets/StoreLogo.png" />
-                    </Viewbox>
+                        AutomationProperties.AccessibilityView="Raw"
+                        IsHitTestVisible="False"
+                        Source="ms-appx:///Assets/StoreLogo.png" />
 
                     <TextBlock
                         x:Name="ChromeTitle"
