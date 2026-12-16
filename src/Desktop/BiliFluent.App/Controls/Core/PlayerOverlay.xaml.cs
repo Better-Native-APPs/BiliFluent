@@ -11,6 +11,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Media;
 using Richasy.MpvKernel.Core.Enums;
 using Richasy.MpvKernel.Player;
@@ -30,12 +31,18 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 {
     protected override AutomationPeer OnCreateAutomationPeer() => new PlayerOverlayAutomationPeer(this);
 
-    private sealed class PlayerOverlayAutomationPeer(PlayerOverlay owner) : FrameworkElementAutomationPeer(owner)
+    private sealed class PlayerOverlayAutomationPeer(PlayerOverlay owner)
+        : FrameworkElementAutomationPeer(owner), IInvokeProvider
     {
+        private readonly PlayerOverlay _owner = owner;
+
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
         protected override string GetClassNameCore() => nameof(PlayerOverlay);
         protected override bool IsControlElementCore() => true;
         protected override string GetItemStatusCore() => AutomationProperties.GetItemStatus(Owner);
+        protected override object? GetPatternCore(PatternInterface patternInterface)
+            => patternInterface == PatternInterface.Invoke ? this : base.GetPatternCore(patternInterface);
+        public void Invoke() => _owner.ShowControlsForAutomation();
     }
 
     private readonly DispatcherQueueTimer _controlTimer;
@@ -476,10 +483,39 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             _ => "None",
         };
         var player = vm?.Player;
-        AutomationProperties.SetItemStatus(this, PlayerAutomationStatusFormatter.Format(type,
+        var status = PlayerAutomationStatusFormatter.Format(type,
             player?.PlaybackState.ToString() ?? "Idle", vm?.IsConnecting == true, player?.IsLoading == true,
             player?.Volume ?? 0, vm?.IsMute == true, player?.PlaybackRate ?? 1,
-            vm?.IsDanmakuEnabled == true && vm.Danmaku?.IsShowDanmaku == true, vm?.ErrorMessage));
+            vm?.IsDanmakuEnabled == true && vm.Danmaku?.IsShowDanmaku == true, vm?.ErrorMessage);
+        AutomationProperties.SetItemStatus(this, status);
+        AutomationProperties.SetHelpText(this, status);
+    }
+
+    /// <summary>Wakes the active transport bar for UI Automation clients without stealing foreground focus.</summary>
+    internal void ShowControlsForAutomation()
+    {
+        if (!_loaded || ViewModel is null || ViewModel.IsPlaybackClosing)
+        {
+            return;
+        }
+
+        _cursorTimer.Stop();
+        ViewModel.IsTouchControlsVisible = false;
+        ViewModel.IsControlsVisible = true;
+        TestRect.Visibility = Visibility.Visible;
+        if (!ViewModel.IsConnecting)
+        {
+            if (UsesOverlayTransport(ViewModel.Presentation))
+            {
+                if (TransportControls is { } overlay) overlay.IsActive = true;
+            }
+            else if (IslandTransport is { } island)
+            {
+                island.IsActive = true;
+            }
+        }
+
+        RestartControlTimer();
     }
 
     private void SubscribeBottomProgressPlayer(PlayerViewModel? owner)
