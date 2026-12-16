@@ -188,6 +188,9 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock
+                AutomationProperties.AutomationId="SponsorSegmentStatus"
+                AutomationProperties.LiveSetting="Polite"
+                x:Name="SegmentStatus"
                 VerticalAlignment="Center"
                 Style="{StaticResource SponsorCaptionStyle}"
                 Text="{x:Bind ViewModel.StatusText, Mode=OneWay, FallbackValue='空降助手未连接'}" />
@@ -197,6 +200,7 @@
                 Height="16"
                 IsActive="{x:Bind ViewModel.IsFetching, Mode=OneWay, FallbackValue=False}" />
             <Button
+                AutomationProperties.AutomationId="SponsorFetchSegmentsButton"
                 Grid.Column="2"
                 Command="{x:Bind ViewModel.FetchCommand, Mode=OneWay}"
                 Content="{x:Bind ViewModel.FetchButtonText, Mode=OneWay, FallbackValue='获取片段'}"

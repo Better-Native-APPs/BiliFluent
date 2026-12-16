@@ -50,6 +50,8 @@
         HorizontalContentAlignment="Center"
         VerticalContentAlignment="Center"
         AutomationProperties.Name="{ext:Locale Name=Like}"
+        AutomationProperties.AutomationId="VideoLikeButton"
+        AutomationProperties.ItemStatus="{x:Bind local:PlayerActionAutomationFormatter.ActionStatus(IsLiked, Tip), Mode=OneWay}"
         Click="OnLikeButtonClick"
         CornerRadius="{ThemeResource ControlCornerRadius}"
         IsChecked="{x:Bind IsLiked, Mode=OneWay}"

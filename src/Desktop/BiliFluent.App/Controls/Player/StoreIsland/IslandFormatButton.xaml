@@ -29,6 +29,7 @@
     <Grid Visibility="{x:Bind ViewModel.HasQualityMenu, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
         <Button
             AutomationProperties.AutomationId="PlayerQualityButton"
+            AutomationProperties.ItemStatus="{x:Bind ViewModel.QualityMenuSelection.Name, Mode=OneWay}"
             AutomationProperties.Name="{ext:Locale Name=Quality}"
             Style="{StaticResource CircleIconButtonStyle}"
             ToolTipService.ToolTip="{x:Bind core:PlayerOverlay.GetQualityToolTip(ViewModel.QualityEnhancementShortLabel), Mode=OneWay}">

@@ -9,6 +9,9 @@ using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using BiliCopilot.UI.Controls.Player;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -45,6 +48,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
     private readonly List<BiliImage> _images = [];
     private readonly List<Button> _thumbnailButtons = [];
     private readonly HashSet<object> _hoveredChromeElements = [];
+    private readonly Dictionary<DependencyObject, AccessibilityView> _chromeAutomationViews = [];
     private readonly DispatcherQueueTimer _chromeHideTimer;
     private readonly PointerEventHandler _observedPointerMovedHandler;
     private Func<IDisposable>? _suspendRenderingFactory;
@@ -250,7 +254,11 @@ public sealed partial class ImageLightboxOverlay : UserControl
         LoadingRing.IsActive = false;
         LoadingRing.Visibility = Visibility.Collapsed;
         ErrorPanel.Visibility = Visibility.Collapsed;
+        SetChromeAutomation(BottomChromeHost, true);
+        SetChromeAutomation(PreviousButton, true);
+        SetChromeAutomation(NextButton, true);
         ThumbnailStrip.Children.Clear();
+        _chromeAutomationViews.Clear();
         _thumbnailButtons.Clear();
         _images.Clear();
         _currentIndex = -1;
@@ -305,6 +313,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
     private bool TryHandleKey(VirtualKey key, bool wasKeyDown)
     {
+        ShowChromeAndRestartTimer();
         var noModifiers = AppToolkit.NotModifierKeyPressed();
         var onlyCtrl = AppToolkit.IsOnlyCtrlPressed();
 
@@ -431,12 +440,34 @@ public sealed partial class ImageLightboxOverlay : UserControl
         var opacity = visible ? 1.0d : 0.0d;
         BottomChromeHost.Opacity = opacity;
         BottomChromeHost.IsHitTestVisible = visible;
+        SetChromeAutomation(BottomChromeHost, visible);
 
         var isMulti = _images.Count > 1;
         PreviousButton.Opacity = isMulti ? opacity : 0.0d;
         PreviousButton.IsHitTestVisible = isMulti && visible;
+        SetChromeAutomation(PreviousButton, isMulti && visible);
         NextButton.Opacity = isMulti ? opacity : 0.0d;
         NextButton.IsHitTestVisible = isMulti && visible;
+        SetChromeAutomation(NextButton, isMulti && visible);
+    }
+
+    private void SetChromeAutomation(DependencyObject element, bool visible)
+    {
+        if (visible)
+        {
+            if (_chromeAutomationViews.Remove(element, out var previous))
+                AutomationProperties.SetAccessibilityView(element, previous);
+        }
+        else
+        {
+            _chromeAutomationViews.TryAdd(element, AutomationProperties.GetAccessibilityView(element));
+            AutomationProperties.SetAccessibilityView(element, AccessibilityView.Raw);
+        }
+        // Raw on the host alone does not exclude its children from the control view.
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+            SetChromeAutomation(VisualTreeHelper.GetChild(element, i), visible);
+        if (ReferenceEquals(element, BottomChromeHost) || ReferenceEquals(element, PreviousButton) || ReferenceEquals(element, NextButton))
+            AutomationProperties.SetAccessibilityView(element, visible ? AccessibilityView.Control : AccessibilityView.Raw);
     }
 
     private void ShowChromeAndRestartTimer()
@@ -462,12 +493,21 @@ public sealed partial class ImageLightboxOverlay : UserControl
     private void OnChromeHideTimerTick(DispatcherQueueTimer sender, object args)
     {
         sender.Stop();
-        if (!IsOpen || _hoveredChromeElements.Count > 0 || _isSaving)
+        if (!IsOpen || _hoveredChromeElements.Count > 0 || _isSaving || IsChromeFocused())
         {
             return;
         }
 
         SetChromeVisible(false);
+    }
+
+    private bool IsChromeFocused()
+    {
+        for (var element = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
+            element is not null; element = VisualTreeHelper.GetParent(element))
+            if (ReferenceEquals(element, BottomChromeHost) || ReferenceEquals(element, PreviousButton) || ReferenceEquals(element, NextButton))
+                return true;
+        return false;
     }
 
     private void OnOverlayObservedPointerMoved(object sender, PointerRoutedEventArgs e)
@@ -551,6 +591,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
 
     private void BuildThumbnails()
     {
+        SetChromeAutomation(BottomChromeHost, true);
         ThumbnailStrip.Children.Clear();
         _thumbnailButtons.Clear();
 
@@ -600,6 +641,9 @@ public sealed partial class ImageLightboxOverlay : UserControl
             };
 
             button.Click += OnThumbnailButtonClick;
+            AutomationProperties.SetName(button, PlayerActionAutomationFormatter.Thumbnail(index, _images.Count));
+            AutomationProperties.SetAutomationId(button, $"LightboxThumb_{index}");
+            AutomationProperties.SetItemStatus(button, PlayerActionAutomationFormatter.ActionStatus(false, null));
             _thumbnailButtons.Add(button);
             ThumbnailStrip.Children.Add(button);
         }
@@ -703,6 +747,7 @@ public sealed partial class ImageLightboxOverlay : UserControl
             {
                 var isSelected = i == _currentIndex;
                 var button = _thumbnailButtons[i];
+                AutomationProperties.SetItemStatus(button, PlayerActionAutomationFormatter.ActionStatus(isSelected, null));
                 button.Opacity = isSelected ? 1.0d : 0.65d;
                 button.BorderBrush = isSelected && accentBrush is not null ? accentBrush : TransparentBrush;
                 if (isSelected)

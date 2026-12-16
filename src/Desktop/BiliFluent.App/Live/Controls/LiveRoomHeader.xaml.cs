@@ -256,6 +256,8 @@ public sealed partial class LiveRoomHeader : UserControl
 
     private void UpdateChatToggle()
     {
+        AutomationProperties.SetItemStatus(ChatToggle, BiliCopilot.UI.Controls.Player.PlayerActionAutomationFormatter.ChatStatus(IsChatOpen));
+        AutomationProperties.SetName(ChatToggle, BiliCopilot.UI.Controls.Player.PlayerActionAutomationFormatter.ChatToggleName(IsChatOpen));
         ChatToggle.Visibility = IsChatToggleVisible ? Visibility.Visible : Visibility.Collapsed;
         ChatToggleIcon.Symbol = IsChatOpen
             ? FluentIcons.Common.Symbol.PanelRightContract

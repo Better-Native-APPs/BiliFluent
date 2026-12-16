@@ -145,7 +145,6 @@
                     MinHeight="0"
                     HorizontalAlignment="Stretch"
                     IsThumbToolTipEnabled="False"
-                    Maximum="{x:Bind ViewModel.Player.Duration, Mode=OneWay}"
                     ValueChanged="OnProgressSliderValueChanged" />
                 <!--
                     章节预览气泡：悬停或拖动进度条时，在指针上方显示所在章节名与时间。Popup 不受卡片圆角裁剪；
@@ -178,6 +177,7 @@
                 </Grid.ColumnDefinitions>
                 <Grid>
                     <ProgressRing
+                        AutomationProperties.Name="{ext:Locale Name=Loading}"
                         Width="38"
                         Height="38"
                         VerticalAlignment="Center"
@@ -186,7 +186,7 @@
                     <Button
                         x:Name="PlayPauseButton"
                         AutomationProperties.AutomationId="PlayerPlayPauseButton"
-                        AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.PlaybackStatus(ViewModel.Player.IsPlaying), Mode=OneWay}"
+                        AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.PlaybackStatus(ViewModel.Player.PlaybackState, ViewModel.IsConnecting, ViewModel.Player.IsLoading), Mode=OneWay}"
                         AutomationProperties.Name="{x:Bind local:PlayerAccessibilityNames.PlayPause(ViewModel.Player.IsPlaying), Mode=OneWay}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -292,8 +292,7 @@
                                         Minimum="0"
                                         StepFrequency="1"
                                         TickFrequency="1"
-                                        ValueChanged="OnVolumeSliderValueChanged"
-                                        Value="{x:Bind ViewModel.Player.Volume, Mode=OneWay}" />
+                                        ValueChanged="OnVolumeSliderValueChanged" />
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>
@@ -302,6 +301,7 @@
                     <Button
                         Margin="0,0,8,0"
                         AutomationProperties.AutomationId="PlayerSpeedButton"
+                        AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.Speed(ViewModel.Player.PlaybackRate), Mode=OneWay}"
                         AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
                         Style="{StaticResource CircleIconButtonStyle}"
                         ToolTipService.ToolTip="{ext:Locale Name=PlaybackRate}"
@@ -420,8 +420,7 @@
                                         Minimum="0.1"
                                         SmallChange="0.05"
                                         StepFrequency="0.05"
-                                        ValueChanged="OnSpeedSliderValueChanged"
-                                        Value="{x:Bind ViewModel.Player.PlaybackRate, Mode=OneWay}" />
+                                        ValueChanged="OnSpeedSliderValueChanged" />
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>

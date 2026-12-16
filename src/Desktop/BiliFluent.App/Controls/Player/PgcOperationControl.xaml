@@ -43,6 +43,9 @@
                 Tip="{x:Bind ViewModel.FavoriteCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
         </Grid>
         <Button
+            AutomationProperties.AutomationId="PgcFollowButton"
+            AutomationProperties.Name="{ext:Locale Name=Follow}"
+            AutomationProperties.ItemStatus="{x:Bind local:PlayerActionAutomationFormatter.ActionState(ViewModel.IsFollow), Mode=OneWay}"
             Padding="16,8"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Center"

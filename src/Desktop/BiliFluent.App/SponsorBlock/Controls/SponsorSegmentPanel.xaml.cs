@@ -15,7 +15,11 @@ public sealed partial class SponsorSegmentPanel : UserControl
         DependencyProperty.Register(nameof(ViewModel), typeof(SponsorPlaybackViewModel), typeof(SponsorSegmentPanel), new PropertyMetadata(default(SponsorPlaybackViewModel)));
 
     /// <summary>Initializes a new instance of the <see cref="SponsorSegmentPanel"/> class.</summary>
-    public SponsorSegmentPanel() => InitializeComponent();
+    public SponsorSegmentPanel()
+    {
+        InitializeComponent();
+        BiliCopilot.UI.Controls.Core.PlayerAutomationLiveRegion.Track(SegmentStatus, TextBlock.TextProperty);
+    }
 
     /// <summary>播放视图模型.</summary>
     public SponsorPlaybackViewModel? ViewModel

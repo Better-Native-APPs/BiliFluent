@@ -159,6 +159,7 @@
                 Fill="{ThemeResource LiveStateIdleBrush}" />
             <TextBlock
                 x:Name="PlaybackStatusText"
+                AutomationProperties.AutomationId="LivePlaybackStatusText"
                 VerticalAlignment="Center"
                 AutomationProperties.LiveSetting="Polite"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -171,6 +172,7 @@
         <!--  Side panel toggle: SideSplitButton visuals (36, transparent, filled 14px glyph, Margin 4,0,0,0).  -->
         <Button
             x:Name="ChatToggle"
+            AutomationProperties.AutomationId="LiveChatToggleButton"
             Grid.Column="4"
             Width="36"
             Height="36"

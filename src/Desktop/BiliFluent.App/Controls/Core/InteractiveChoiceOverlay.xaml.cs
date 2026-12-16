@@ -47,6 +47,8 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
     public InteractiveChoiceOverlay()
     {
         InitializeComponent();
+        PlayerAutomationLiveRegion.Track(ChoiceCountdown, AutomationProperties.ItemStatusProperty);
+        PlayerAutomationLiveRegion.Track(ChoiceTitle, TextBlock.TextProperty);
         VariableHudShadow.Receivers.Add(ShadowReceiver);
         ChoiceCardShadow.Receivers.Add(ShadowReceiver);
         SizeChanged += (_, _) => PlaceChoices();
@@ -98,7 +100,12 @@ public sealed partial class InteractiveChoiceOverlay : UserControl
         SetCountdown(owner.InteractionCountdown);
     }
 
-    internal void SetCountdown(double value) => ChoiceCountdown.Value = value;
+    internal void SetCountdown(double value)
+    {
+        ChoiceCountdown.Value = value;
+        AutomationProperties.SetItemStatus(ChoiceCountdown,
+            BiliCopilot.UI.Controls.Player.PlayerActionAutomationFormatter.Countdown(value * (_prompt?.Duration ?? 0)));
+    }
 
     internal bool ContainsInput(object source)
     {

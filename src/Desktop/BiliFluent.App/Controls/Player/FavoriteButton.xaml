@@ -52,6 +52,8 @@
             HorizontalContentAlignment="Center"
             VerticalContentAlignment="Center"
             AutomationProperties.Name="{ext:Locale Name=Favorite}"
+            AutomationProperties.AutomationId="VideoFavoriteButton"
+            AutomationProperties.ItemStatus="{x:Bind local:PlayerActionAutomationFormatter.ActionStatus(IsFavorited, Tip), Mode=OneWay}"
             Checked="OnChecked"
             Click="OnFavoriteButtonClick"
             CornerRadius="{ThemeResource ControlCornerRadius}"

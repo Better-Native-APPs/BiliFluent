@@ -58,13 +58,14 @@ public sealed partial class IslandTransportControls : PlayerControlBase
     private bool _progressSeekPending;
     private PlayerViewModel? _pendingSeekOwner;
     private PlayerViewModel? _pendingSpeedOwner;
-    private IslandPopupClaims.Claim? _pendingSpeedClaim;
     private long _pendingSeekGeneration;
     private long _pendingSpeedGeneration;
     private readonly IslandPopupClaims _popups = new();
     private long _inputEpoch;
     private bool _loaded;
-    private bool _synchronizingSliders;
+    private readonly SliderSynchronizationGate _progressSync = new();
+    private readonly SliderSynchronizationGate _volumeSync = new();
+    private readonly SliderSynchronizationGate _speedSync = new();
     private bool _hasFocus;
     private bool _isInteracting;
 
@@ -82,7 +83,6 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         Loaded += OnLocalLoaded;
         Unloaded += OnLocalUnloaded;
         ProgressSlider.SizeChanged += OnProgressSliderSizeChanged;
-        ProgressSlider.RegisterPropertyChangedCallback(RangeBase.MaximumProperty, OnProgressMaximumChanged);
         InitializeChapters();
         HighEnergyTrack.AttachSliders(ProgressSlider);
     }
@@ -170,7 +170,6 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         _speedChangeTimer?.Stop();
         _pendingSeekOwner = null;
         _pendingSpeedOwner = null;
-        _pendingSpeedClaim = null;
         _hasFocus = false;
         _chapterPreview?.Reset();
         UpdateSlots(cancel: true);
@@ -241,14 +240,21 @@ public sealed partial class IslandTransportControls : PlayerControlBase
             return;
         }
 
-        _synchronizingSliders = true;
-        try
-        {
-            Bindings.Update();
-            SynchronizeProgress(ViewModel?.Player?.Position ?? 0, true);
-        }
-        finally { _synchronizingSliders = false; }
+        Bindings.Update();
+        SynchronizeVolumeAndSpeed();
+        SynchronizeProgress(ViewModel?.Player?.Position ?? 0, true);
         RefreshInteraction();
+    }
+
+    private void SynchronizeVolumeAndSpeed()
+    {
+        if (!_loaded || ViewModel?.Player is not { } player) return;
+        _volumeSync.Synchronize(() =>
+        {
+            VolumeSlider.Maximum = PlayerOverlay.GetVolumeCeiling(ViewModel.MaxVolume);
+            VolumeSlider.Value = player.Volume;
+        });
+        if (_pendingSpeedOwner is null) _speedSync.Synchronize(() => SpeedSlider.Value = player.PlaybackRate);
     }
 
     private void UpdateSlots(bool cancel)
@@ -365,7 +371,8 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         {
             if (!ReferenceEquals(sender, player)
                 || args.PropertyName is not (null or "" or nameof(MpvPlayer.IsPlaybackInitialized)
-                    or nameof(MpvPlayer.Duration) or nameof(MpvPlayer.PlaybackState))) return;
+                     or nameof(MpvPlayer.Duration) or nameof(MpvPlayer.PlaybackState)
+                     or nameof(MpvPlayer.Volume) or nameof(MpvPlayer.PlaybackRate))) return;
             var generation = owner.MediaGeneration;
             var epoch = _inputEpoch;
             void SynchronizePlayer()
@@ -376,6 +383,7 @@ public sealed partial class IslandTransportControls : PlayerControlBase
                     || !ReferenceEquals(player, _subscribedPlayer) || !ReferenceEquals(player, owner.Player)
                     || generation != owner.MediaGeneration || epoch != _inputEpoch) return;
                 if (args.PropertyName is null or "" or nameof(MpvPlayer.PlaybackState)) _progressSeekPending = true;
+                SynchronizeVolumeAndSpeed();
                 if (args.PropertyName is null or "" or nameof(MpvPlayer.IsPlaybackInitialized))
                 {
                     if (!player.IsPlaybackInitialized) CancelPendingInput();
@@ -402,7 +410,8 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         }
         if (e.PropertyName == nameof(ViewModel.Player)) SubscribePlayer(_subscribedViewModel);
         if (e.PropertyName is nameof(ViewModel.IsWindowDeactivated) or nameof(ViewModel.IsConnecting)
-            or nameof(ViewModel.IsPlaybackClosing) or nameof(ViewModel.IsControlsVisible) or nameof(ViewModel.Player)) SynchronizeControls();
+            or nameof(ViewModel.IsPlaybackClosing) or nameof(ViewModel.IsControlsVisible) or nameof(ViewModel.Player)
+            or nameof(ViewModel.MaxVolume)) SynchronizeControls();
         if (e.PropertyName == nameof(ViewModel.MediaGeneration))
         {
             _lastProgressPosition = 0;
@@ -436,15 +445,12 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         var pixelStep = Math.Max(duration / Math.Max(1, ProgressSlider.ActualWidth), 0.1);
         if (!_progressSynchronizationPending && !durationChanged && position > 0 && position < duration
             && Math.Abs(ProgressSlider.Value - position) < pixelStep) return;
-        var wasSynchronizing = _synchronizingSliders;
-        _synchronizingSliders = true;
-        try
+        _progressSync.Synchronize(() =>
         {
             if (durationChanged) ProgressSlider.Maximum = duration;
             if (ProgressSlider.Value != position) ProgressSlider.Value = position;
             _progressSynchronizationPending = false;
-        }
-        finally { _synchronizingSliders = wasSynchronizing; }
+        });
     }
 
     private void OnProgressVisibilityChanged(DependencyObject sender, DependencyProperty property)
@@ -457,19 +463,14 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         if (becameVisible) SynchronizeProgress(ViewModel?.Player?.Position ?? 0, true);
     }
 
-    private void OnProgressMaximumChanged(DependencyObject sender, DependencyProperty property)
-    {
-        if (!_synchronizingSliders) SynchronizeProgress(ViewModel?.Player?.Position ?? 0, true);
-    }
-
     private void OnProgressSliderSizeChanged(object sender, SizeChangedEventArgs args)
         => SynchronizeProgress(ViewModel?.Player?.Position ?? 0, true);
 
     private void OnProgressSliderValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
-        if (_synchronizingSliders || IsInputBlocked || !double.IsFinite(e.NewValue)
-            || ProgressSlider.FocusState == FocusState.Unfocused
-            || e.OldValue > ProgressSlider.Maximum || e.OldValue < ProgressSlider.Minimum)
+        if (IsInputBlocked
+            || !_progressSync.ShouldCommit(_loaded, ProgressSlider.IsEnabled, ViewModel is not null,
+                e.OldValue, e.NewValue, ViewModel.Player.Position, ProgressSlider.Minimum, ProgressSlider.Maximum))
         {
             return;
         }
@@ -480,7 +481,7 @@ public sealed partial class IslandTransportControls : PlayerControlBase
             return;
         }
 
-        if (Math.Abs(v - ViewModel.Player.Position) < 1.5)
+        if (v == ViewModel.Player.Position)
         {
             return;
         }
@@ -512,7 +513,7 @@ public sealed partial class IslandTransportControls : PlayerControlBase
                 return;
             }
 
-            if (Math.Abs(last - owner.Player.Position) < 1.5)
+            if (last == owner.Player.Position)
             {
                 return;
             }
@@ -535,20 +536,14 @@ public sealed partial class IslandTransportControls : PlayerControlBase
 
     private async void OnVolumeSliderValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
-        if (_synchronizingSliders || IsInputBlocked || !double.IsFinite(e.NewValue)
-            || sender is not Slider slider || slider.FocusState == FocusState.Unfocused
-            || !_popups.IsCurrentFlyout(_popups.Get(VolumeFlyout), VolumeFlyout, ViewModel, _inputEpoch, requireOpened: true)
-            || e.NewValue == Math.Clamp(ViewModel.Player.Volume, slider.Minimum, slider.Maximum))
+        if (IsInputBlocked || sender is not Slider slider
+            || !_volumeSync.ShouldCommit(_loaded, slider.IsEnabled, ViewModel is not null,
+                e.OldValue, e.NewValue, ViewModel.Player.Volume, slider.Minimum, slider.Maximum))
         {
             return;
         }
 
         var newValue = e.NewValue;
-        if (Math.Abs(newValue - ViewModel.Player.Volume) < 1)
-        {
-            return;
-        }
-
         try
         {
             await ViewModel.ChangeVolumeAsync(newValue);
@@ -562,22 +557,15 @@ public sealed partial class IslandTransportControls : PlayerControlBase
     private void OnSpeedSliderValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         SyncQuickSpeedButtons();
-        if (_synchronizingSliders || IsInputBlocked || !double.IsFinite(e.NewValue)
-            || sender is not Slider slider || slider.FocusState == FocusState.Unfocused
-            || !_popups.IsCurrentFlyout(_popups.Get(SpeedFlyout), SpeedFlyout, ViewModel, _inputEpoch, requireOpened: true)
-            || e.NewValue == Math.Clamp(ViewModel.Player.PlaybackRate, slider.Minimum, slider.Maximum))
+        if (IsInputBlocked || sender is not Slider slider
+            || !_speedSync.ShouldCommit(_loaded, slider.IsEnabled, ViewModel is not null,
+                e.OldValue, e.NewValue, ViewModel.Player.PlaybackRate, slider.Minimum, slider.Maximum))
         {
             return;
         }
 
         var newValue = e.NewValue;
-        if (Math.Abs(newValue - ViewModel.Player.PlaybackRate) < 0.03)
-        {
-            return;
-        }
-
         _pendingSpeedOwner = ViewModel;
-        _pendingSpeedClaim = _popups.Get(SpeedFlyout);
         _pendingSpeedGeneration = ViewModel.MediaGeneration;
         _speedChangeList.Clear();
         _speedChangeList.Add(newValue);
@@ -594,19 +582,16 @@ public sealed partial class IslandTransportControls : PlayerControlBase
             _speedChangeList.Clear();
             _speedChangeTimer.Stop();
             var owner = _pendingSpeedOwner;
-            var claim = _pendingSpeedClaim;
             _pendingSpeedOwner = null;
-            _pendingSpeedClaim = null;
             RefreshInteraction();
 
             if (owner is null || !ReferenceEquals(owner, ViewModel)
-                || owner.MediaGeneration != _pendingSpeedGeneration || IsInputBlocked
-                || !_popups.IsCurrentFlyout(claim, SpeedFlyout, owner, _inputEpoch, requireOpened: true))
+                || owner.MediaGeneration != _pendingSpeedGeneration || IsInputBlocked)
             {
                 return;
             }
 
-            if (Math.Abs(last - owner.Player.PlaybackRate) > 0.1)
+            if (last != owner.Player.PlaybackRate)
             {
                 await owner.ChangeSpeedAsync(last);
             }
@@ -636,7 +621,6 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         _speedChangeList.Clear();
         _speedChangeTimer.Stop();
         _pendingSpeedOwner = null;
-        _pendingSpeedClaim = null;
         RefreshInteraction();
         SyncQuickSpeedButtons(speed);
         try
@@ -720,14 +704,6 @@ public sealed partial class IslandTransportControls : PlayerControlBase
 
     private void OnTransportFlyoutClosed(IslandPopupClaims.Claim claim)
     {
-        if (ReferenceEquals(_pendingSpeedClaim, claim))
-        {
-            _pendingSpeedClaim = null;
-            _pendingSpeedOwner = null;
-            _speedChangeList.Clear();
-            _speedChangeTimer.Stop();
-        }
-
         RefreshInteraction();
     }
 

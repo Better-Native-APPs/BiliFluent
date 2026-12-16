@@ -137,6 +137,8 @@
                     Style="{StaticResource BodyTextBlockStyle}"
                     Text="{ext:Locale Name=LightboxLoadFailed}" />
                 <Button
+                    AutomationProperties.AutomationId="LightboxRetryButton"
+                    AutomationProperties.Name="{ext:Locale Name=LightboxRetry}"
                     HorizontalAlignment="Center"
                     Click="OnRetryButtonClick"
                     Content="{ext:Locale Name=LightboxRetry}" />
@@ -146,6 +148,7 @@
         <!--  Left / Right edge navigation buttons (multi-image only, auto-hide with chrome)  -->
         <Button
             x:Name="PreviousButton"
+            AutomationProperties.AutomationId="LightboxPreviousButton"
             Margin="20,0,0,0"
             HorizontalAlignment="Left"
             VerticalAlignment="Center"
@@ -165,6 +168,7 @@
 
         <Button
             x:Name="NextButton"
+            AutomationProperties.AutomationId="LightboxNextButton"
             Margin="0,0,20,0"
             HorizontalAlignment="Right"
             VerticalAlignment="Center"
@@ -261,6 +265,7 @@
 
                     <Button
                         x:Name="ZoomOutButton"
+                        AutomationProperties.AutomationId="LightboxZoomOutButton"
                         AutomationProperties.Name="{ext:Locale Name=ZoomOut}"
                         Click="OnZoomOutButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -270,6 +275,7 @@
 
                     <Button
                         x:Name="ZoomPercentButton"
+                        AutomationProperties.AutomationId="LightboxZoomPercentButton"
                         AutomationProperties.Name="{ext:Locale Name=LightboxResetZoom}"
                         Click="OnResetZoomButtonClick"
                         Content="100%"
@@ -278,6 +284,7 @@
 
                     <Button
                         x:Name="ZoomInButton"
+                        AutomationProperties.AutomationId="LightboxZoomInButton"
                         AutomationProperties.Name="{ext:Locale Name=ZoomIn}"
                         Click="OnZoomInButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -294,6 +301,7 @@
 
                     <Button
                         x:Name="FitButton"
+                        AutomationProperties.AutomationId="LightboxFitButton"
                         AutomationProperties.Name="{ext:Locale Name=LightboxResetZoom}"
                         Click="OnResetZoomButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -303,6 +311,7 @@
 
                     <Button
                         x:Name="RotateButton"
+                        AutomationProperties.AutomationId="LightboxRotateButton"
                         AutomationProperties.Name="{ext:Locale Name=LightboxRotate}"
                         Click="OnRotateButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -319,6 +328,7 @@
 
                     <Button
                         x:Name="CopyButton"
+                        AutomationProperties.AutomationId="LightboxCopyButton"
                         AutomationProperties.Name="{ext:Locale Name=CopyToClipboard}"
                         Click="OnCopyButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -328,6 +338,7 @@
 
                     <Button
                         x:Name="SaveButton"
+                        AutomationProperties.AutomationId="LightboxSaveButton"
                         AutomationProperties.Name="{ext:Locale Name=SaveTo}"
                         Click="OnSaveButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -337,6 +348,7 @@
 
                     <Button
                         x:Name="OpenNewWindowButton"
+                        AutomationProperties.AutomationId="LightboxOpenNewWindowButton"
                         AutomationProperties.Name="{ext:Locale Name=OpenInNewWindow}"
                         Click="OnOpenNewWindowButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"
@@ -353,6 +365,7 @@
 
                     <Button
                         x:Name="CloseButton"
+                        AutomationProperties.AutomationId="LightboxCloseButton"
                         AutomationProperties.Name="{ext:Locale Name=Close}"
                         Click="OnCloseButtonClick"
                         Style="{StaticResource LightboxToolbarButtonStyle}"

@@ -285,7 +285,7 @@
                         <Button
                             x:Name="PlayPauseButton"
                             AutomationProperties.AutomationId="PlayerPlayPauseButton"
-                            AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.PlaybackStatus(ViewModel.Player.IsPlaying), Mode=OneWay}"
+                            AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.PlaybackStatus(ViewModel.Player.PlaybackState, ViewModel.IsConnecting, ViewModel.Player.IsLoading), Mode=OneWay}"
                             AutomationProperties.Name="{x:Bind GetPlayPauseTip(ViewModel.Player.IsPlaying), Mode=OneWay}"
                             Click="OnPlayPauseButtonClick"
                             IsEnabled="{x:Bind IsPlayPauseEnabled(ViewModel.Player.PlaybackState, ViewModel.IsLiveReleaseBlocked), Mode=OneWay}"
@@ -297,6 +297,7 @@
                                 Symbol="{x:Bind GetPlayPauseSymbol(ViewModel.Player.PlaybackState), Mode=OneWay}" />
                         </Button>
                         <ProgressRing
+                            AutomationProperties.Name="{ext:Locale Name=Loading}"
                             Width="52"
                             Height="52"
                             HorizontalAlignment="Center"
@@ -417,18 +418,17 @@
                         </Grid>
                     </Button>
                     <Slider
+                        x:Name="FullVolumeSlider"
                         Width="80"
                         AutomationProperties.AutomationId="PlayerVolumeSlider"
                         AutomationProperties.Name="{ext:Locale Name=CurrentVolume}"
                         VerticalAlignment="Center"
                         IsEnabled="{x:Bind ViewModel.IsMute, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
                         LargeChange="10"
-                        Maximum="{x:Bind local:PlayerOverlay.GetVolumeCeiling(ViewModel.MaxVolume), Mode=OneWay}"
                         Minimum="0"
                         SmallChange="1"
                         TickFrequency="1"
-                        ValueChanged="OnVolumeValueChanged"
-                        Value="{x:Bind ViewModel.Player.Volume, Mode=OneWay}" />
+                        ValueChanged="OnVolumeValueChanged" />
                 </StackPanel>
                 <Button
                     x:Name="SlimVolumeButton"
@@ -488,17 +488,16 @@
                                     </HyperlinkButton>
                                 </Grid>
                                 <Slider
+                                    x:Name="PopupVolumeSlider"
                                     AutomationProperties.AutomationId="PlayerPopupVolumeSlider"
                                     AutomationProperties.Name="{ext:Locale Name=CurrentVolume}"
                                     VerticalAlignment="Center"
                                     IsEnabled="{x:Bind ViewModel.IsMute, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
                                     LargeChange="10"
-                                    Maximum="{x:Bind local:PlayerOverlay.GetVolumeCeiling(ViewModel.MaxVolume), Mode=OneWay}"
                                     Minimum="0"
                                     SmallChange="1"
                                     TickFrequency="1"
-                                    ValueChanged="OnVolumeValueChanged"
-                                    Value="{x:Bind ViewModel.Player.Volume, Mode=OneWay}" />
+                                    ValueChanged="OnVolumeValueChanged" />
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
@@ -506,6 +505,7 @@
                 <Button
                     x:Name="SpeedButton"
                     AutomationProperties.AutomationId="PlayerSpeedButton"
+                    AutomationProperties.ItemStatus="{x:Bind local:PlayerAccessibilityNames.Speed(ViewModel.Player.PlaybackRate), Mode=OneWay}"
                     Margin="0,0,8,0"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
@@ -611,6 +611,7 @@
                                         Tag="3.0" />
                                 </Grid>
                                 <Slider
+                                    x:Name="SpeedSlider"
                                     Width="350"
                                     AutomationProperties.AutomationId="PlayerSpeedSlider"
                                     AutomationProperties.Name="{ext:Locale Name=PlaybackRate}"
@@ -621,8 +622,7 @@
                                     Minimum="0.1"
                                     SmallChange="0.05"
                                     StepFrequency="0.05"
-                                    ValueChanged="OnSpeedValueChanged"
-                                    Value="{x:Bind ViewModel.Player.PlaybackRate, Mode=OneWay}" />
+                                    ValueChanged="OnSpeedValueChanged" />
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>
@@ -935,15 +935,14 @@
                 Background="#55FFFFFF"
                 IsEnabled="{x:Bind ViewModel.Player.IsLoading, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"
                 IsThumbToolTipEnabled="False"
-                Maximum="{x:Bind ViewModel.Player.Duration, Mode=OneWay}"
                 Style="{StaticResource PlayerSliderStyle}"
                 ThumbToolTipValueConverter="{StaticResource PlayerPositionConverter}"
                 ValueChanged="OnProgressValueChanged"
                 Visibility="{x:Bind ViewModel.IsPreviewProgressChanging, Mode=OneWay, Converter={StaticResource BoolToVisibilityReverseConverter}}" />
             <Slider
                 x:Name="ProgressSliderFake"
+                AutomationProperties.AccessibilityView="Raw"
                 AutomationProperties.AutomationId="PlayerSeekPreviewSlider"
-                AutomationProperties.Name="{ext:Locale Name=PlayerSeekSliderName}"
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 IsEnabled="{x:Bind ViewModel.Player.IsLoading, Mode=OneWay, Converter={StaticResource ObjectToBoolReverseConverter}}"

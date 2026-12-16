@@ -4,6 +4,7 @@ using BiliCopilot.UI.Controls.Player;
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using System.Globalization;
+using Richasy.MpvKernel.Core.Enums;
 
 namespace BiliCopilot.UI.Controls.Core;
 
@@ -32,8 +33,14 @@ internal static class PlayerAccessibilityNames
     public static string PlayPause(bool isPlaying)
         => ResourceToolkit.GetLocalizedString(isPlaying ? StringNames.Pause : StringNames.Play);
 
-    public static string PlaybackStatus(bool isPlaying)
-        => ResourceToolkit.GetLocalizedString(isPlaying ? StringNames.PlayerPlayingStatus : StringNames.PlayerPausedStatus);
+    public static string PlaybackStatus(MpvPlayerState state, bool connecting, bool loading)
+        => connecting ? ResourceToolkit.GetLocalizedString(StringNames.Connecting)
+            : state is MpvPlayerState.Buffering or MpvPlayerState.Seeking
+                ? CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "缓冲中" : "Buffering"
+            : loading ? ResourceToolkit.GetLocalizedString(StringNames.Loading)
+            : state == MpvPlayerState.Playing ? ResourceToolkit.GetLocalizedString(StringNames.PlayerPlayingStatus)
+            : state == MpvPlayerState.Paused ? ResourceToolkit.GetLocalizedString(StringNames.PlayerPausedStatus)
+            : state.ToString();
 
     public static string MuteStatus(bool isMuted)
         => ResourceToolkit.GetLocalizedString(isMuted ? StringNames.PlayerMutedStatus : StringNames.PlayerSoundOnStatus);
