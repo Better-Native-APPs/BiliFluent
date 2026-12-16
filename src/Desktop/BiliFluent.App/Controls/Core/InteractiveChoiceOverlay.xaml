@@ -288,6 +288,8 @@
                     Spacing="12">
                     <ProgressBar
                         x:Name="ChoiceCountdown"
+                        AutomationProperties.AutomationId="PlayerInteractiveCountdown"
+                        AutomationProperties.LiveSetting="Polite"
                         Height="4"
                         MinWidth="220"
                         AutomationProperties.Name="{ext:Locale Name=InteractiveCountdown}"
@@ -298,6 +300,8 @@
                         Visibility="Collapsed" />
                     <TextBlock
                         x:Name="ChoiceTitle"
+                        AutomationProperties.AutomationId="PlayerInteractiveChoiceTitle"
+                        AutomationProperties.LiveSetting="Polite"
                         FontSize="15"
                         FontWeight="SemiBold"
                         Foreground="#FFFFFFFF"

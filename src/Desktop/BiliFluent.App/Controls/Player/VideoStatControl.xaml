@@ -25,6 +25,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=PlayCount}">
             <ic:SymbolIcon Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="PlayCircle" />
             <TextBlock
+                AutomationProperties.AutomationId="VideoPlayCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.PlayCount(ViewModel.PlayCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.PlayCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
@@ -37,6 +39,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=DanmakuCount}">
             <ic:SymbolIcon Foreground="{ThemeResource TextFillColorTertiaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="TextBulletList" />
             <TextBlock
+                AutomationProperties.AutomationId="VideoDanmakuCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.DanmakuCount(ViewModel.DanmakuCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.DanmakuCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
@@ -49,6 +53,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=ReplyCount}">
             <ic:SymbolIcon Foreground="{ThemeResource TextFillColorTertiaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="Comment" />
             <TextBlock
+                AutomationProperties.AutomationId="VideoCommentCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.CommentCount(ViewModel.CommentCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.CommentCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
@@ -61,6 +67,8 @@
             Visibility="{x:Bind ViewModel.OnlineCountText, Mode=OneWay, Converter={StaticResource ObjectToVisibilityConverter}}">
             <ic:SymbolIcon Foreground="{ThemeResource TextFillColorTertiaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="Eye" />
             <TextBlock
+                AutomationProperties.AutomationId="VideoOnlineCount"
+                AutomationProperties.Name="{x:Bind ViewModel.OnlineCountText, Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.OnlineCountText, Mode=OneWay}" />

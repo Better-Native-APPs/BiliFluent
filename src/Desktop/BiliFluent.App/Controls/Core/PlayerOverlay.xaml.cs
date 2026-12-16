@@ -9,6 +9,8 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Media;
 using Richasy.MpvKernel.Core.Enums;
 using Richasy.MpvKernel.Player;
@@ -26,6 +28,16 @@ namespace BiliCopilot.UI.Controls.Core;
 
 public sealed partial class PlayerOverlay : PlayerControlBase
 {
+    protected override AutomationPeer OnCreateAutomationPeer() => new PlayerOverlayAutomationPeer(this);
+
+    private sealed class PlayerOverlayAutomationPeer(PlayerOverlay owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
+        protected override string GetClassNameCore() => nameof(PlayerOverlay);
+        protected override bool IsControlElementCore() => true;
+        protected override string GetItemStatusCore() => AutomationProperties.GetItemStatus(Owner);
+    }
+
     private readonly DispatcherQueueTimer _controlTimer;
     private readonly DispatcherQueueTimer _cursorTimer;
     private PlayerViewModel? _subscribedViewModel;
@@ -39,6 +51,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     private bool _isTouch;
     private bool _isTransportInteracting;
     private bool _loaded;
+    private INotifyPropertyChanged? _automationDanmaku;
     private readonly IslandPopupClaims _popups = new();
     private long _inputEpoch;
     private Point _lastPointerPosition;
@@ -115,6 +128,10 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     public PlayerOverlay()
     {
         InitializeComponent();
+        PlayerAutomationLiveRegion.Track(PlayerConnectingText, TextBlock.TextProperty);
+        PlayerAutomationLiveRegion.Track(PlayerLoadingText, TextBlock.TextProperty);
+        PlayerAutomationLiveRegion.Track(PlayerErrorTitle, TextBlock.TextProperty);
+        PlayerAutomationLiveRegion.Track(PlayerErrorDescription, TextBlock.TextProperty);
         TrackLoadingRing(ConnectingPanel, ConnectingRing);
         TrackLoadingRing(PlaybackLoadingPanel, PlaybackLoadingRing);
         _controlTimer = DispatcherQueue.CreateTimer();
@@ -406,6 +423,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
     private void SubscribeViewModel(PlayerViewModel? viewModel)
     {
+        SubscribeAutomationDanmaku(null);
         SubscribeBottomProgressPlayer(null);
         if (_subscribedViewModel is not null)
         {
@@ -426,8 +444,42 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             viewModel.RequestHideNextTip += OnRequestHideNextTip;
         }
         SubscribeBottomProgressPlayer(viewModel);
+        SubscribeAutomationDanmaku(viewModel?.Danmaku);
+        UpdateAutomationStatus();
         BottomHighEnergyTrack.SetOwner(viewModel);
         SynchronizeBottomProgress(viewModel?.Player?.Position ?? 0, true);
+    }
+
+    private void SubscribeAutomationDanmaku(INotifyPropertyChanged? danmaku)
+    {
+        if (_automationDanmaku is not null) _automationDanmaku.PropertyChanged -= OnAutomationDanmakuChanged;
+        _automationDanmaku = danmaku;
+        if (danmaku is not null) danmaku.PropertyChanged += OnAutomationDanmakuChanged;
+    }
+
+    private void OnAutomationDanmakuChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is not (null or "" or "IsShowDanmaku")) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_loaded && ReferenceEquals(sender, _automationDanmaku)) UpdateAutomationStatus();
+        });
+    }
+
+    private void UpdateAutomationStatus()
+    {
+        var vm = _subscribedViewModel;
+        var type = vm?.IsLiveMedia == true ? "Live" : vm?.Connector switch
+        {
+            VideoConnectorViewModel => "Video",
+            PgcConnectorViewModel => "Pgc",
+            _ => "None",
+        };
+        var player = vm?.Player;
+        AutomationProperties.SetItemStatus(this, PlayerAutomationStatusFormatter.Format(type,
+            player?.PlaybackState.ToString() ?? "Idle", vm?.IsConnecting == true, player?.IsLoading == true,
+            player?.Volume ?? 0, vm?.IsMute == true, player?.PlaybackRate ?? 1,
+            vm?.IsDanmakuEnabled == true && vm.Danmaku?.IsShowDanmaku == true, vm?.ErrorMessage));
     }
 
     private void SubscribeBottomProgressPlayer(PlayerViewModel? owner)
@@ -448,8 +500,9 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         handler = (sender, args) =>
         {
             if (!ReferenceEquals(sender, player)
-                || args.PropertyName is not (null or "" or nameof(MpvPlayer.Duration) or nameof(MpvPlayer.PlaybackState)
-                    or nameof(MpvPlayer.IsPlaybackInitialized))) return;
+                 || args.PropertyName is not (null or "" or nameof(MpvPlayer.Duration) or nameof(MpvPlayer.PlaybackState)
+                    or nameof(MpvPlayer.IsPlaybackInitialized) or nameof(MpvPlayer.IsLoading)
+                    or nameof(MpvPlayer.Volume) or nameof(MpvPlayer.PlaybackRate))) return;
             var generation = owner.MediaGeneration;
             void SynchronizePlayer()
             {
@@ -458,6 +511,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
                     || !ReferenceEquals(player, _bottomProgressPlayer) || !ReferenceEquals(player, owner.Player)
                     || generation != owner.MediaGeneration) return;
                 if (args.PropertyName is null or "" or nameof(MpvPlayer.PlaybackState)) _bottomProgressSeekPending = true;
+                UpdateAutomationStatus();
                 SynchronizeBottomProgress(player.Position, true);
             }
 
@@ -716,6 +770,11 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!ReferenceEquals(sender, _subscribedViewModel)) return;
+        if (e.PropertyName is null or "" or nameof(PlayerViewModel.Connector) or nameof(PlayerViewModel.MediaGeneration)
+            or nameof(PlayerViewModel.Player) or nameof(PlayerViewModel.IsConnecting) or nameof(PlayerViewModel.ErrorMessage)
+            or nameof(PlayerViewModel.IsMute) or nameof(PlayerViewModel.IsDanmakuEnabled)
+            or nameof(PlayerViewModel.IsLiveMedia) or nameof(PlayerViewModel.CurrentVolume))
+            UpdateAutomationStatus();
         if (e.PropertyName is null or "" or nameof(PlayerViewModel.Player))
         {
             SubscribeBottomProgressPlayer(_subscribedViewModel);

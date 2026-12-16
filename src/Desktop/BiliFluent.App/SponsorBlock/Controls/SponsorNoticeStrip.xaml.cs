@@ -15,7 +15,15 @@ public sealed partial class SponsorNoticeStrip : UserControl
         DependencyProperty.Register(nameof(ViewModel), typeof(SponsorPlaybackViewModel), typeof(SponsorNoticeStrip), new PropertyMetadata(default(SponsorPlaybackViewModel)));
 
     /// <summary>Initializes a new instance of the <see cref="SponsorNoticeStrip"/> class.</summary>
-    public SponsorNoticeStrip() => InitializeComponent();
+    public SponsorNoticeStrip()
+    {
+        InitializeComponent();
+        BiliCopilot.UI.Controls.Core.PlayerAutomationLiveRegion.Track(NoticeTitle, TextBlock.TextProperty);
+        BiliCopilot.UI.Controls.Core.PlayerAutomationLiveRegion.Track(NoticeDetail, TextBlock.TextProperty);
+        BiliCopilot.UI.Controls.Core.PlayerAutomationLiveRegion.Track(AppliedNotice, TextBlock.TextProperty);
+        BiliCopilot.UI.Controls.Core.PlayerAutomationLiveRegion.Track(RecoveryNotice, TextBlock.TextProperty);
+        BiliCopilot.UI.Controls.Core.PlayerAutomationLiveRegion.Track(NoticeFeedback, TextBlock.TextProperty);
+    }
 
     /// <summary>播放视图模型（由宿主绑定，同一附加 ID 与面板共用）.</summary>
     public SponsorPlaybackViewModel? ViewModel

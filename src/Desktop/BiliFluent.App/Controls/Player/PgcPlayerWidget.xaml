@@ -22,6 +22,9 @@
             Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
         <Button
             x:Name="WidgetButton"
+            AutomationProperties.AutomationId="PgcPlayerWidgetButton"
+            AutomationProperties.Name="{x:Bind ViewModel.Title, Mode=OneWay}"
+            AutomationProperties.ItemStatus="{x:Bind ViewModel.Subtitle, Mode=OneWay}"
             MinWidth="200"
             Padding="12,8"
             HorizontalAlignment="Stretch"

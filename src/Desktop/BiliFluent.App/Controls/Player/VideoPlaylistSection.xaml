@@ -138,6 +138,7 @@
                         <DataTemplate x:DataType="items:VideoItemViewModel">
                             <Button
                                 AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+                                AutomationProperties.ItemStatus="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource SelectedItemStatusConverter}}"
                                 Command="{x:Bind PlayCommand}"
                                 Style="{StaticResource PlaylistEpisodeRowButtonStyle}"
                                 ToolTipService.ToolTip="{x:Bind TitleToolTip, Mode=OneWay}">

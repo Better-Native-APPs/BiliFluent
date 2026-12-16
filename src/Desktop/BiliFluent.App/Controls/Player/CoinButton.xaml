@@ -51,6 +51,8 @@
             HorizontalContentAlignment="Center"
             VerticalContentAlignment="Center"
             AutomationProperties.Name="{ext:Locale Name=Coin}"
+            AutomationProperties.AutomationId="VideoCoinButton"
+            AutomationProperties.ItemStatus="{x:Bind local:PlayerActionAutomationFormatter.ActionStatus(IsCoined, Tip), Mode=OneWay}"
             Checked="OnChecked"
             Click="OnCoinButtonClick"
             CornerRadius="{ThemeResource ControlCornerRadius}"

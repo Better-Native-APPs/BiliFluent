@@ -34,11 +34,9 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     private readonly DispatcherTimer _speedChangeTimer;
     private readonly DispatcherTimer _progressChangeTimer;
     private readonly DispatcherTimer _speedRefreshTimer;
-    private readonly DispatcherTimer _volumeCorrectionTimer;
     private InputOwner? _pendingSpeedOwner;
     private InputOwner? _pendingProgressOwner;
     private InputOwner? _speedRefreshOwner;
-    private InputOwner? _volumeCorrectionOwner;
     private InputOwner? _danmakuOptionsOwner;
     private double _pendingSpeed;
     private double _pendingProgress;
@@ -46,7 +44,9 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     private long _speedRevision;
     private long _popupRevision;
     private bool _loaded;
-    private bool _synchronizingSliders;
+    private readonly SliderSynchronizationGate _progressSync = new();
+    private readonly SliderSynchronizationGate _volumeSync = new();
+    private readonly SliderSynchronizationGate _speedSync = new();
     private bool _hasFocus;
     private bool _cancelingInput;
     private PlayerViewModel? _subscribedViewModel;
@@ -55,19 +55,16 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     private readonly HashSet<uint> _contacts = [];
     private readonly HashSet<uint> _progressContacts = [];
     private readonly IslandPopupClaims _popups = new();
-    private bool _isFirstChangeVolume = true;
 
     public OverlayTransportControls()
     {
         _speedChangeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.5) };
         _progressChangeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(0.5) };
         _speedRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        _volumeCorrectionTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         // Self-owned timers keep one handler for the control lifetime. Unload stops, not detaches.
         _speedChangeTimer.Tick += OnSpeedChangeTick;
         _progressChangeTimer.Tick += OnProgressChangeTick;
         _speedRefreshTimer.Tick += OnSpeedRefreshTick;
-        _volumeCorrectionTimer.Tick += OnVolumeCorrectionTick;
         InitializeComponent();
         RegisterPropertyChangedCallback(VisibilityProperty, OnProgressVisibilityChanged);
         RegisterPropertyChangedCallback(OpacityProperty, OnProgressVisibilityChanged);
@@ -138,7 +135,6 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     protected override void OnViewModelChanged(PlayerViewModel? oldValue, PlayerViewModel? newValue)
     {
         CancelPendingInput();
-        _isFirstChangeVolume = true;
         SubscribeViewModel(_loaded ? newValue : null);
         if (_loaded) SynchronizeControls();
     }
@@ -185,9 +181,8 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
             || (args.PropertyName == nameof(PlayerViewModel.IsConnecting) && _subscribedViewModel!.IsConnecting))
         {
             CancelPendingInput();
-            _isFirstChangeVolume = true;
         }
-        else if (args.PropertyName == nameof(PlayerViewModel.IsConnecting)) SynchronizeControls();
+        else if (args.PropertyName is nameof(PlayerViewModel.IsConnecting) or nameof(PlayerViewModel.MaxVolume)) SynchronizeControls();
         else if (args.PropertyName == nameof(PlayerViewModel.CanSeek))
         {
             // The timeline row came or went with the media: nothing pending may outlive it, and a row that
@@ -213,6 +208,13 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
 
     private void OnPlayerPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName is null or "" or nameof(ViewModel.Player.Volume) or nameof(ViewModel.Player.PlaybackRate))
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (ReferenceEquals(sender, _subscribedPlayer)) SynchronizeVolumeAndSpeed();
+            });
+        }
         if (args.PropertyName is not (nameof(ViewModel.Player.PlaybackState)
             or nameof(ViewModel.Player.Duration) or nameof(ViewModel.Player.IsPlaybackInitialized))) return;
         // Kernel property notifications can arrive off the UI thread. State/seek changes bypass pixel filtering.
@@ -263,24 +265,26 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
             return;
         }
 
-        _synchronizingSliders = true;
-        try
-        {
-            Bindings.Update();
-            SubtitleRepeater.ItemsSource = ViewModel?.Subtitles;
-            AudioLanguageRepeater.ItemsSource = ViewModel?.AudioLanguages;
-            if (ViewModel?.Player is { } player)
-            {
-                SynchronizeProgress(player.Position, true);
-            }
-        }
-        finally { _synchronizingSliders = false; }
-        if (_isFirstChangeVolume && CaptureInput() is { } owner && owner.ViewModel.Player.Volume > 100
-            && FullVolumeContainer.Children.OfType<Slider>().Any(slider => slider.Value == 100))
-            ScheduleVolumeCorrection(owner);
+        Bindings.Update();
+        SubtitleRepeater.ItemsSource = ViewModel?.Subtitles;
+        AudioLanguageRepeater.ItemsSource = ViewModel?.AudioLanguages;
+        SynchronizeVolumeAndSpeed();
+        if (ViewModel?.Player is { } player) SynchronizeProgress(player.Position, true);
         UpdateLayoutState(RootGrid.ActualWidth);
         CheckSpeedButtonState();
         UpdateInteractionState();
+    }
+
+    private void SynchronizeVolumeAndSpeed()
+    {
+        if (!_loaded || ViewModel?.Player is not { } player) return;
+        _volumeSync.Synchronize(() =>
+        {
+            var maximum = PlayerOverlay.GetVolumeCeiling(ViewModel.MaxVolume);
+            FullVolumeSlider.Maximum = PopupVolumeSlider.Maximum = maximum;
+            FullVolumeSlider.Value = PopupVolumeSlider.Value = player.Volume;
+        });
+        if (!_pendingSpeedOwner.HasValue) _speedSync.Synchronize(() => SpeedSlider.Value = player.PlaybackRate);
     }
 
     public void CancelPendingInput()
@@ -295,9 +299,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
             _speedChangeTimer?.Stop();
             _progressChangeTimer?.Stop();
             _speedRefreshTimer?.Stop();
-            _volumeCorrectionTimer?.Stop();
-            if (_volumeCorrectionOwner.HasValue) _isFirstChangeVolume = true;
-            _pendingSpeedOwner = _pendingProgressOwner = _speedRefreshOwner = _volumeCorrectionOwner = null;
+            _pendingSpeedOwner = _pendingProgressOwner = _speedRefreshOwner = null;
             _contacts.Clear();
             _progressContacts.Clear();
             ResetProgressPreview();
@@ -439,14 +441,11 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
         var pixelStep = duration / Math.Max(1, ProgressSlider.ActualWidth);
         if (!force && !durationChanged && position > 0 && position < duration
             && Math.Abs(ProgressSlider.Value - position) < pixelStep) return;
-        var wasSynchronizing = _synchronizingSliders;
-        _synchronizingSliders = true;
-        try
+        _progressSync.Synchronize(() =>
         {
             if (durationChanged) ProgressSlider.Maximum = duration;
             if (ProgressSlider.Value != position) ProgressSlider.Value = position;
-        }
-        finally { _synchronizingSliders = wasSynchronizing; }
+        });
     }
 
     private async void OnPlayPauseButtonClick(object sender, RoutedEventArgs e)
@@ -477,11 +476,10 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     private void OnProgressValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         var v = e.NewValue;
-        if (_synchronizingSliders || CaptureInput() is not { } owner || !double.IsFinite(v)
-            || ProgressSlider.Maximum != owner.ViewModel.Player.Duration
-            || e.OldValue > ProgressSlider.Maximum || e.OldValue < ProgressSlider.Minimum
-            || (ProgressSlider.FocusState == FocusState.Unfocused && _contacts.Count == 0)
-            || Math.Abs(v - owner.ViewModel.Player.Position) < 1.5) return;
+        if (CaptureInput() is not { } owner
+            || !_progressSync.ShouldCommit(_loaded, ProgressSlider.IsEnabled, ViewModel is not null,
+                e.OldValue, v, owner.ViewModel.Player.Position, ProgressSlider.Minimum, ProgressSlider.Maximum)
+            || ProgressSlider.Maximum != owner.ViewModel.Player.Duration) return;
 
         ChangingTimeBlock.Text = GetTimeText(v);
         ChangingTimeBlock.Visibility = Visibility.Visible;
@@ -496,17 +494,9 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     private async void OnVolumeValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         var newValue = e.NewValue;
-        if (CaptureInput() is not { } owner || !double.IsFinite(newValue)) return;
-        var player = owner.ViewModel.Player;
-        if (_isFirstChangeVolume && player.Volume > 100 && newValue == 100)
-        {
-            ScheduleVolumeCorrection(owner);
-            return;
-        }
-        if (_synchronizingSliders || sender is not Slider slider
-            || newValue == Math.Clamp(player.Volume, slider.Minimum, slider.Maximum)
-            || (slider.FocusState == FocusState.Unfocused && _contacts.Count == 0)
-            || Math.Abs(newValue - player.Volume) < 1) return;
+        if (CaptureInput() is not { } owner || sender is not Slider slider
+            || !_volumeSync.ShouldCommit(_loaded, slider.IsEnabled, ViewModel is not null,
+                e.OldValue, newValue, owner.ViewModel.Player.Volume, slider.Minimum, slider.Maximum)) return;
         await ExecuteInputAsync(owner, () => owner.ViewModel.ChangeVolumeAsync(newValue));
     }
 
@@ -514,11 +504,10 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     {
         var newValue = e.NewValue;
         CheckSpeedButtonState();
-        if (_synchronizingSliders || CaptureInput() is not { } owner || !double.IsFinite(newValue)
+        if (CaptureInput() is not { } owner
             || sender is not Slider slider
-            || newValue == Math.Clamp(owner.ViewModel.Player.PlaybackRate, slider.Minimum, slider.Maximum)
-            || (slider.FocusState == FocusState.Unfocused && _contacts.Count == 0)
-            || Math.Abs(newValue - owner.ViewModel.Player.PlaybackRate) < 0.03) return;
+            || !_speedSync.ShouldCommit(_loaded, slider.IsEnabled, ViewModel is not null,
+                e.OldValue, newValue, owner.ViewModel.Player.PlaybackRate, slider.Minimum, slider.Maximum)) return;
         _pendingSpeed = newValue;
         _pendingSpeedOwner = owner;
         ++_speedRevision;
@@ -582,7 +571,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
         _speedChangeTimer.Stop();
         UpdateInteractionState();
         if (owner is not { } request || !IsCurrent(request)) return;
-        if (Math.Abs(speed - request.ViewModel.Player.PlaybackRate) > 0.1
+        if (speed != request.ViewModel.Player.PlaybackRate
             && await ExecuteInputAsync(request, () => request.ViewModel.ChangeSpeedAsync(speed))
             && revision == _speedRevision)
             CheckSpeedButtonState();
@@ -597,7 +586,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
         ResetProgressPreview();
         UpdateInteractionState();
         if (owner is not { } request || !IsCurrent(request)
-            || Math.Abs(position - request.ViewModel.Player.Position) < 1.5) return;
+            || position == request.ViewModel.Player.Position) return;
         if (request.ViewModel.IsNextTipShown) request.ViewModel.HideNextTipCommand.Execute(default);
         if (request.ViewModel.Player.PlaybackState is MpvPlayerState.End)
             await ExecuteInputAsync(request, () => request.ViewModel.ReplayAsync(position));
@@ -738,25 +727,6 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
         {
             if (revision == _popupRevision && IsCurrent(request)) request.ViewModel.Danmaku.ResetStyle();
         });
-    }
-
-    private void ScheduleVolumeCorrection(InputOwner owner)
-    {
-        _isFirstChangeVolume = false;
-        _volumeCorrectionOwner = owner;
-        _volumeCorrectionTimer.Stop();
-        _volumeCorrectionTimer.Start();
-    }
-
-    private void OnVolumeCorrectionTick(object? sender, object e)
-    {
-        var owner = _volumeCorrectionOwner;
-        _volumeCorrectionOwner = null;
-        _volumeCorrectionTimer.Stop();
-        if (owner is not { } request || !IsCurrent(request)) return;
-        _synchronizingSliders = true;
-        try { request.ViewModel.Player.RaisePropertyChanged(nameof(request.ViewModel.Player.Volume)); }
-        finally { _synchronizingSliders = false; }
     }
 
     private bool IsDanmakuOptionsOpen(bool active, bool requested)

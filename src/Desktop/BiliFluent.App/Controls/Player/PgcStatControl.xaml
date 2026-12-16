@@ -18,6 +18,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=PlayCount}">
             <ic:SymbolIcon Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="PlayCircle" />
             <TextBlock
+                AutomationProperties.AutomationId="PgcPlayCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.PlayCount(ViewModel.PlayCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.PlayCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
@@ -29,6 +31,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=ReplyCount}">
             <ic:SymbolIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="Comment" />
             <TextBlock
+                AutomationProperties.AutomationId="PgcCommentCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.CommentCount(ViewModel.CommentCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.CommentCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
@@ -40,6 +44,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=DanmakuCount}">
             <ic:SymbolIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="TextBulletList" />
             <TextBlock
+                AutomationProperties.AutomationId="PgcDanmakuCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.DanmakuCount(ViewModel.DanmakuCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.DanmakuCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />
@@ -51,6 +57,8 @@
             ToolTipService.ToolTip="{ext:Locale Name=TrackCount}">
             <ic:SymbolIcon Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource PlayerStatIconStyle}" Symbol="Heart" />
             <TextBlock
+                AutomationProperties.AutomationId="PgcFollowCount"
+                AutomationProperties.Name="{x:Bind local:PlayerActionAutomationFormatter.FollowCount(ViewModel.FollowCount), Mode=OneWay}"
                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                 Style="{StaticResource PlayerStatTextStyle}"
                 Text="{x:Bind ViewModel.FollowCount, Mode=OneWay, Converter={StaticResource CountConverter}}" />

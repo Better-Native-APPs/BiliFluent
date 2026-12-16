@@ -39,8 +39,11 @@
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     Spacing="0">
-                    <TextBlock Style="{StaticResource SponsorTitleStyle}" Text="{x:Bind ViewModel.PrimaryNotice.Title, Mode=OneWay}" />
+                    <TextBlock x:Name="NoticeTitle" AutomationProperties.AutomationId="SponsorNoticeTitle" AutomationProperties.LiveSetting="Polite" Style="{StaticResource SponsorTitleStyle}" Text="{x:Bind ViewModel.PrimaryNotice.Title, Mode=OneWay}" />
                     <TextBlock
+                        x:Name="NoticeDetail"
+                        AutomationProperties.AutomationId="SponsorNoticeDetail"
+                        AutomationProperties.LiveSetting="Polite"
                         MaxLines="2"
                         Style="{StaticResource SponsorCaptionStyle}"
                         Text="{x:Bind ViewModel.PrimaryNotice.Detail, Mode=OneWay}" />
@@ -51,6 +54,7 @@
                     Orientation="Horizontal"
                     Spacing="6">
                     <Button
+                        AutomationProperties.AutomationId="SponsorNoticePrimaryButton"
                         AutomationProperties.Name="{x:Bind ViewModel.PrimaryNotice.PrimaryText, Mode=OneWay}"
                         Command="{x:Bind ViewModel.PrimaryNotice.PrimaryCommand, Mode=OneWay}"
                         Content="{x:Bind ViewModel.PrimaryNotice.PrimaryText, Mode=OneWay}"
@@ -60,6 +64,7 @@
                         Visibility="{x:Bind local:SponsorXaml.Show(ViewModel.PrimaryNotice.HasPrimary), Mode=OneWay, FallbackValue=Collapsed}" />
                     <!--  “立即跳过”= Skip now：独立的直接跳转意图，不是加速失败后的静默回退  -->
                     <Button
+                        AutomationProperties.AutomationId="SponsorNoticeSkipNowButton"
                         AutomationProperties.Name="立即跳过（Skip now）"
                         Command="{x:Bind ViewModel.PrimaryNotice.SkipNowCommand, Mode=OneWay}"
                         Content="立即跳过"
@@ -83,6 +88,9 @@
                     Foreground="{x:Bind local:SponsorXaml.Brush(ViewModel.AppliedColor), Mode=OneWay}"
                     Symbol="CheckmarkCircle" />
                 <TextBlock
+                    x:Name="AppliedNotice"
+                    AutomationProperties.AutomationId="SponsorAppliedNotice"
+                    AutomationProperties.LiveSetting="Polite"
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     MaxLines="2"
@@ -126,6 +134,9 @@
                     Foreground="{ThemeResource SystemFillColorCautionBrush}"
                     Symbol="Info" />
                 <TextBlock
+                    x:Name="RecoveryNotice"
+                    AutomationProperties.AutomationId="SponsorRecoveryNotice"
+                    AutomationProperties.LiveSetting="Polite"
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     Text="{x:Bind ViewModel.PrimaryRecovery.Title, Mode=OneWay}"
@@ -145,6 +156,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock
+                    x:Name="NoticeFeedback"
+                    AutomationProperties.AutomationId="SponsorNoticeFeedback"
+                    AutomationProperties.LiveSetting="Polite"
                     VerticalAlignment="Center"
                     Style="{StaticResource SponsorCaptionStyle}"
                     Text="{x:Bind ViewModel.FeedbackText, Mode=OneWay}" />

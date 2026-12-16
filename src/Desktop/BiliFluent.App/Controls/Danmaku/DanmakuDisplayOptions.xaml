@@ -22,6 +22,8 @@
             <StackPanel Spacing="4">
                 <ComboBox
                     x:Name="RendererComboBox"
+                    AutomationProperties.AutomationId="DanmakuRendererSelector"
+                    AutomationProperties.Name="{ext:Locale Name=DanmakuRenderer}"
                     HorizontalAlignment="Stretch"
                     Header="{ext:Locale Name=DanmakuRenderer}"
                     SelectionChanged="OnRendererChanged">
@@ -39,6 +41,8 @@
             </StackPanel>
             <Slider
                 x:Name="OpacitySlider"
+                AutomationProperties.AutomationId="DanmakuOpacitySlider"
+                AutomationProperties.Name="{ext:Locale Name=DanmakuOpacity}"
                 Header="{ext:Locale Name=DanmakuOpacity}"
                 Maximum="1"
                 Minimum="0"
@@ -46,6 +50,8 @@
                 Value="{x:Bind ViewModel.DanmakuOpacity, Mode=TwoWay}" />
             <Slider
                 x:Name="ZoomSlider"
+                AutomationProperties.AutomationId="DanmakuFontSizeSlider"
+                AutomationProperties.Name="{ext:Locale Name=DanmakuFontSize}"
                 Header="{ext:Locale Name=DanmakuFontSize}"
                 Maximum="2.5"
                 Minimum="0.5"
@@ -53,6 +59,8 @@
                 Value="{x:Bind ViewModel.DanmakuFontSize, Mode=TwoWay}" />
             <Slider
                 x:Name="AreaSlider"
+                AutomationProperties.AutomationId="DanmakuAreaSlider"
+                AutomationProperties.Name="{ext:Locale Name=DanmakuArea}"
                 Header="{ext:Locale Name=DanmakuArea}"
                 Maximum="1"
                 Minimum="0.05"
@@ -60,6 +68,8 @@
                 Value="{x:Bind ViewModel.DanmakuArea, Mode=TwoWay}" />
             <Slider
                 x:Name="SpeedSlider"
+                AutomationProperties.AutomationId="DanmakuSpeedSlider"
+                AutomationProperties.Name="{ext:Locale Name=DanmakuSpeed}"
                 Header="{ext:Locale Name=DanmakuSpeed}"
                 Maximum="2"
                 Minimum="0.1"
@@ -67,6 +77,8 @@
                 Value="{x:Bind ViewModel.DanmakuSpeed, Mode=TwoWay}" />
             <Slider
                 x:Name="OutlineSlider"
+                AutomationProperties.AutomationId="DanmakuOutlineSlider"
+                AutomationProperties.Name="{ext:Locale Name=DanmakuOutlineSize}"
                 Header="{ext:Locale Name=DanmakuOutlineSize}"
                 Maximum="10"
                 Minimum="0.1"
@@ -74,6 +86,7 @@
                 Value="{x:Bind ViewModel.OutlineSize, Mode=TwoWay}" />
             <Slider
                 x:Name="BlockLevelSlider"
+                AutomationProperties.AutomationId="DanmakuBlockLevelSlider"
                 AutomationProperties.Name="{ext:Locale Name=DanmakuSmartBlockLevel}"
                 IsThumbToolTipEnabled="False"
                 Maximum="10"
@@ -89,6 +102,8 @@
             </Slider>
             <ComboBox
                 x:Name="DanmakuFontComboBox"
+                AutomationProperties.AutomationId="DanmakuFontSelector"
+                AutomationProperties.Name="{ext:Locale Name=DanmakuFont}"
                 HorizontalAlignment="Stretch"
                 DropDownOpened="OnDanmakuFontDropDownOpened"
                 Header="{ext:Locale Name=DanmakuFont}"
@@ -220,6 +235,8 @@
                     </Grid.ColumnDefinitions>
                     <TextBox
                         x:Name="BlocklistInput"
+                        AutomationProperties.AutomationId="DanmakuBlocklistInput"
+                        AutomationProperties.Name="{ext:Locale Name=DanmakuBlocklistInput}"
                         KeyDown="OnBlocklistInputKeyDown"
                         PlaceholderText="{ext:Locale Name=DanmakuBlocklistInput}"
                         TextChanged="OnBlocklistInputChanged" />
