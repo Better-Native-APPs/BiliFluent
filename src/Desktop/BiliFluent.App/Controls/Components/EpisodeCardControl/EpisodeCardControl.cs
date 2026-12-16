@@ -3,10 +3,12 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Richasy.BiliKernel.Models.Media;
 using Richasy.WinUIKernel.Share.Base;
+using System.Globalization;
 
 namespace BiliCopilot.UI.Controls.Components;
 
@@ -20,6 +22,7 @@ public abstract class EpisodeCardPresenter : LayoutUserControlBase<EpisodeItemVi
 /// </summary>
 public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemViewModel>
 {
+    private readonly CardAutomationObserver _automation;
     private ButtonBase _rootCard;
 
     /// <summary>
@@ -29,6 +32,8 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
     {
         DefaultStyleKey = typeof(EpisodeCardControl);
         AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+        _automation = new CardAutomationObserver(this, RefreshAutomation,
+            nameof(EpisodeItemViewModel.Data), nameof(EpisodeItemViewModel.IsSelected), nameof(EpisodeItemViewModel.WatchMark));
     }
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
@@ -43,15 +48,17 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
     protected override void OnApplyTemplate()
     {
         _rootCard = GetTemplateChild("RootCard") as ButtonBase;
-        if (ViewModel is not null)
+        _rootCard?.Command = ViewModel?.PlayCommand;
+        if (_rootCard is not null)
         {
-            _rootCard?.Command = ViewModel.PlayCommand;
-            if (_rootCard is not null)
-            {
-                AutomationProperties.SetName(_rootCard, ViewModel.Title ?? string.Empty);
-            }
+            CardAutomation.Set(this);
         }
+
+        _automation.SetItem(ViewModel);
     }
+
+    /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer() => new EmbeddedCardAutomationPeer(this);
 
     /// <inheritdoc/>
     protected override void OnControlLoaded()
@@ -68,10 +75,26 @@ public sealed partial class EpisodeCardControl : LayoutControlBase<EpisodeItemVi
         ContextFlyout = null;
 
         _rootCard?.Command = newValue?.PlayCommand;
-        if (_rootCard is not null)
+        _automation.SetItem(newValue);
+    }
+
+    private void RefreshAutomation()
+    {
+        var target = (UIElement?)_rootCard ?? this;
+        if (ViewModel is not { } item)
         {
-            AutomationProperties.SetName(_rootCard, newValue?.Title ?? string.Empty);
+            CardAutomation.Set(target);
+            return;
         }
+
+        var data = item.Data;
+        var subtitle = data.GetExtensionIfNotNull<string>(EpisodeExtensionDataId.Subtitle);
+        CardAutomation.Set(target,
+            CardAccessibilityFormatter.Id("EpisodeCard", data.Identifier.Id, data.Identifier.Title,
+                data.GetExtensionIfNotNull<object>(EpisodeExtensionDataId.SeasonId) is { } season ? Convert.ToString(season, CultureInfo.InvariantCulture) : null,
+                item.Index?.ToString(CultureInfo.InvariantCulture)),
+            CardAccessibilityFormatter.EpisodeName(item.Title, subtitle, item.Index, item.HighlightText, item.IsPreview, data.Duration is > 0 ? item.Duration : null),
+            CardAccessibilityFormatter.EpisodeStatus(item.IsSelected, item.WatchMark?.Text));
     }
 
     private static MenuFlyoutItem CreateOpenInBroswerItem()

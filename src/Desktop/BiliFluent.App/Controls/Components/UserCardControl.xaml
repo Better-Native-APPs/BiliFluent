@@ -13,6 +13,8 @@
 
     <Button
         x:Name="RootCard"
+        AutomationProperties.AutomationId="{x:Bind local:UserCardControl.GetCardAutomationId(ViewModel.Id, ViewModel.Name), Mode=OneWay}"
+        AutomationProperties.ItemStatus="{x:Bind local:CardAccessibilityFormatter.UserStatus(ViewModel.IsVip, ViewModel.Level), Mode=OneWay}"
         AutomationProperties.Name="{x:Bind ViewModel.Name, Mode=OneWay}"
         BorderThickness="0"
         Command="{x:Bind ViewModel.ShowUserSpaceCommand, Mode=OneWay}"
@@ -33,6 +35,7 @@
                     Width="16"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
+                    AutomationProperties.AccessibilityView="Raw"
                     Source="ms-appx:///Assets/vip.png"
                     Visibility="{x:Bind ViewModel.IsVip, Mode=OneWay}" />
             </Grid>
@@ -61,6 +64,7 @@
                         Grid.Column="1"
                         Height="9"
                         VerticalAlignment="Center"
+                        AutomationProperties.AccessibilityView="Raw"
                         Source="{x:Bind ViewModel.Level, Converter={StaticResource LevelImageConverter}, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.Level, Converter={StaticResource ObjectToVisibilityConverter}, Mode=OneWay}" />
                 </Grid>
@@ -93,10 +97,13 @@
                         VerticalAlignment="Center"
                         HorizontalContentAlignment="Center"
                         VerticalContentAlignment="Center"
+                        AutomationProperties.AutomationId="UserFollowButton"
+                        AutomationProperties.Name="{x:Bind local:CardAccessibilityFormatter.UserFollowName(ViewModel.IsFollowed, ViewModel.Name), Mode=OneWay}"
                         Command="{x:Bind ViewModel.ToggleFollowCommand, Mode=OneWay}"
                         CornerRadius="10">
                         <ic:SymbolIcon
                             x:Name="FollowIcon"
+                            AutomationProperties.AccessibilityView="Raw"
                             FontSize="10"
                             Symbol="Heart"
                             ToolTipService.ToolTip="{ext:Locale Name=Follow}" />

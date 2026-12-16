@@ -3,7 +3,6 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.WinUIKernel.Share.Base;
@@ -32,14 +31,7 @@ public sealed partial class ArticleCardControl : LayoutControlBase<ArticleItemVi
     protected override void OnApplyTemplate()
     {
         _rootCard = GetTemplateChild("RootCard") as ButtonBase;
-        if (ViewModel is not null)
-        {
-            if (_rootCard is not null)
-            {
-                _rootCard.Command = ViewModel.OpenReaderCommand;
-                AutomationProperties.SetName(_rootCard, ViewModel.Title ?? string.Empty);
-            }
-        }
+        BindCard(ViewModel);
     }
 
     /// <inheritdoc/>
@@ -56,11 +48,26 @@ public sealed partial class ArticleCardControl : LayoutControlBase<ArticleItemVi
         ContextFlyout?.Hide();
         ContextFlyout = null;
 
-        if (_rootCard is not null)
+        BindCard(newValue);
+    }
+
+    private void BindCard(ArticleItemViewModel? item)
+    {
+        if (_rootCard is null)
         {
-            _rootCard.Command = newValue?.OpenReaderCommand;
-            AutomationProperties.SetName(_rootCard, newValue?.Title ?? string.Empty);
+            return;
         }
+
+        _rootCard.Command = item?.OpenReaderCommand;
+        if (item is null)
+        {
+            CardAutomation.Set(_rootCard);
+            return;
+        }
+
+        CardAutomation.Set(_rootCard,
+            CardAccessibilityFormatter.Id("ArticleCard", item.Data.Identifier.Id, item.Title, item.Data.Publisher?.Id),
+            CardAccessibilityFormatter.ArticleName(item.Title, item.Author, item.Data.CommunityInformation?.ViewCount, item.LikeCount));
     }
 
     private static MenuFlyoutItem CreateOpenInBroswerItem()

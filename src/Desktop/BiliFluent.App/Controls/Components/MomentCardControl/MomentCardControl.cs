@@ -3,7 +3,7 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.WinUIKernel.Share.Base;
@@ -20,8 +20,8 @@ public abstract class MomentCardPresenter : LayoutUserControlBase<MomentItemView
 /// </summary>
 public sealed partial class MomentCardControl : LayoutControlBase<MomentItemViewModel>
 {
+    private readonly CardAutomationObserver _automation;
     private ButtonBase _rootCard;
-    private MomentItemViewModel? _observed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MomentCardControl"/> class.
@@ -30,6 +30,8 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
     {
         DefaultStyleKey = typeof(MomentCardControl);
         AddHandler(PointerPressedEvent, new PointerEventHandler(OnPointerPressed), true);
+        _automation = new CardAutomationObserver(this, RefreshAutomation,
+            nameof(MomentItemViewModel.Data), nameof(MomentItemViewModel.WatchMark));
     }
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs args)
@@ -44,30 +46,25 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
     protected override void OnApplyTemplate()
     {
         _rootCard = GetTemplateChild("RootCard") as ButtonBase;
-        if (ViewModel is not null)
+        _rootCard?.Command = ViewModel?.ActivateCommand;
+        if (_rootCard is not null)
         {
-            if (_rootCard is not null)
-            {
-                _rootCard.Command = ViewModel.ActivateCommand;
-                AutomationProperties.SetName(_rootCard, GetCardName(ViewModel));
-                AutomationProperties.SetItemStatus(_rootCard, GetCardStatus(ViewModel));
-            }
+            CardAutomation.Set(this);
         }
+
+        _automation.SetItem(ViewModel);
     }
+
+    /// <inheritdoc/>
+    protected override AutomationPeer OnCreateAutomationPeer() => new EmbeddedCardAutomationPeer(this);
 
     /// <inheritdoc/>
     protected override void OnControlLoaded()
-    {
-        ContextRequested += OnContextRequested;
-        Observe(ViewModel);
-    }
+        => ContextRequested += OnContextRequested;
 
     /// <inheritdoc/>
     protected override void OnControlUnloaded()
-    {
-        ContextRequested -= OnContextRequested;
-        Observe(null);
-    }
+        => ContextRequested -= OnContextRequested;
 
     /// <inheritdoc/>
     protected override void OnViewModelChanged(MomentItemViewModel? oldValue, MomentItemViewModel? newValue)
@@ -75,56 +72,25 @@ public sealed partial class MomentCardControl : LayoutControlBase<MomentItemView
         ContextFlyout?.Hide();
         ContextFlyout = null;
 
-        if (_rootCard is not null)
-        {
-            _rootCard.Command = newValue?.ActivateCommand;
-            AutomationProperties.SetName(_rootCard, GetCardName(newValue));
-            AutomationProperties.SetItemStatus(_rootCard, GetCardStatus(newValue));
-        }
-
-        if (IsLoaded)
-        {
-            Observe(newValue);
-        }
+        _rootCard?.Command = newValue?.ActivateCommand;
+        _automation.SetItem(newValue);
     }
 
-    // The mark can arrive after the card is shown, so the status follows it while the card is loaded.
-    private void Observe(MomentItemViewModel? item)
+    private void RefreshAutomation()
     {
-        if (!ReferenceEquals(_observed, item))
+        var target = (UIElement?)_rootCard ?? this;
+        if (ViewModel is not { } item)
         {
-            if (_observed is not null)
-            {
-                _observed.PropertyChanged -= OnItemPropertyChanged;
-            }
-
-            _observed = item;
-            if (item is not null)
-            {
-                item.PropertyChanged += OnItemPropertyChanged;
-            }
+            CardAutomation.Set(target);
+            return;
         }
 
-        if (item is not null && _rootCard is not null)
-        {
-            AutomationProperties.SetItemStatus(_rootCard, GetCardStatus(item));
-        }
+        CardAutomation.Set(target,
+            CardAccessibilityFormatter.Id("MomentCard", item.Data.Id, item.Data.User?.Id, item.Data.CommentId,
+                item.VideoTitle, item.Description?.Text),
+            CardAccessibilityFormatter.MomentName(item.VideoTitle, item.Author, item.Description?.Text),
+            CardAccessibilityFormatter.MomentStatus(item.WatchMark?.Text));
     }
-
-    private void OnItemPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(MomentItemViewModel.WatchMark) && _rootCard is not null)
-        {
-            AutomationProperties.SetItemStatus(_rootCard, GetCardStatus(_observed));
-        }
-    }
-
-    private static string GetCardName(MomentItemViewModel? item)
-        => string.IsNullOrEmpty(item?.VideoTitle) ? item?.Author ?? string.Empty : item.VideoTitle;
-
-    // The watched mark on the cover is not hit-testable, so the card reports it as its status.
-    private static string GetCardStatus(MomentItemViewModel? item)
-        => item?.WatchMark?.Text ?? string.Empty;
 
     private static MenuFlyoutItem CreatePrivatePlayItem()
     {

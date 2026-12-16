@@ -3,9 +3,9 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Richasy.BiliKernel.Models.Media;
 using Richasy.WinUIKernel.Share.Base;
 using Richasy.WinUIKernel.Share.Toolkits;
 
@@ -32,14 +32,7 @@ public sealed partial class LiveCardControl : LayoutControlBase<LiveItemViewMode
     protected override void OnApplyTemplate()
     {
         _rootCard = GetTemplateChild("RootCard") as ButtonBase;
-        if (ViewModel is not null)
-        {
-            if (_rootCard is not null)
-            {
-                _rootCard.Command = ViewModel.PlayCommand;
-                AutomationProperties.SetName(_rootCard, ViewModel.Title ?? string.Empty);
-            }
-        }
+        BindCard(ViewModel);
     }
 
     /// <inheritdoc/>
@@ -56,11 +49,29 @@ public sealed partial class LiveCardControl : LayoutControlBase<LiveItemViewMode
         ContextFlyout?.Hide();
         ContextFlyout = null;
 
-        if (_rootCard is not null)
+        BindCard(newValue);
+    }
+
+    private void BindCard(LiveItemViewModel? item)
+    {
+        if (_rootCard is null)
         {
-            _rootCard.Command = newValue?.PlayCommand;
-            AutomationProperties.SetName(_rootCard, newValue?.Title ?? string.Empty);
+            return;
         }
+
+        _rootCard.Command = item?.PlayCommand;
+        if (item is null)
+        {
+            CardAutomation.Set(_rootCard);
+            return;
+        }
+
+        var category = string.IsNullOrWhiteSpace(item.TagName) ? item.Subtitle : item.TagName;
+        var viewers = item.Data.ExtensionData?.ContainsKey(LiveExtensionDataId.ViewerCount) is true ? item.ViewerCount : null;
+        CardAutomation.Set(_rootCard,
+            CardAccessibilityFormatter.Id("LiveCard", item.Data.Identifier.Id, item.Data.User?.Id, item.Title),
+            CardAccessibilityFormatter.LiveName(item.Title, item.Author, category, viewers),
+            CardAccessibilityFormatter.LiveStatus(item.IsLiving));
     }
 
     private static MenuFlyoutItem CreateEnterUserSpaceItem()

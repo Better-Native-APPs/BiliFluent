@@ -2,6 +2,8 @@
 
 using Microsoft.Graphics.Canvas;
 using Microsoft.UI;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Richasy.WinUI.Share.Effects;
@@ -55,6 +57,10 @@ public sealed partial class BlurCoverImage : UserControl
     public BlurCoverImage()
     {
         IsTabStop = false;
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(_image, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(_content, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(_border, AccessibilityView.Raw);
         _content.Children.Add(_image);
         _border.Child = _content;
         Content = _border;
@@ -185,6 +191,7 @@ public sealed partial class BlurCoverImage : UserControl
                     IsActive = true,
                     Visibility = Visibility.Visible,
                 };
+                AutomationProperties.SetAccessibilityView(_shimmer, AccessibilityView.Raw);
                 _content.Children.Add(_shimmer);
             }
             else

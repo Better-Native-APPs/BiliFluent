@@ -38,9 +38,8 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         Subtitle = data.GetExtensionIfNotNull<string>(SeasonExtensionDataId.Subtitle);
         Highlight = data.GetExtensionIfNotNull<string>(SeasonExtensionDataId.Highlight);
         Score = data.GetExtensionIfNotNull<double>(SeasonExtensionDataId.Score);
-        InWantWatch = favStatus == PgcFavoriteStatus.Want;
-        InWatching = favStatus == PgcFavoriteStatus.Watching;
-        InWatched = favStatus == PgcFavoriteStatus.Watched;
+        FavoriteStatus = favStatus;
+        IsFollowing = favStatus is not null ? true : data.IsTracking;
         _removeAction = removeAction;
         _playAction = playAction;
     }
@@ -72,6 +71,7 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         try
         {
             await this.Get<IEntertainmentDiscoveryService>().FollowAsync(Data.Identifier.Id);
+            IsFollowing = true;
             this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Followed), InfoType.Success));
         }
         catch (Exception ex)
@@ -87,6 +87,8 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         try
         {
             await this.Get<IEntertainmentDiscoveryService>().UnfollowAsync(Data.Identifier.Id);
+            FavoriteStatus = null;
+            IsFollowing = false;
             this.Get<AppViewModel>().ShowMainWindowTipCommand.Execute((ResourceToolkit.GetLocalizedString(StringNames.Unfollowed), InfoType.Success));
         }
         catch (Exception ex)
@@ -123,6 +125,8 @@ public sealed partial class SeasonItemViewModel : ViewModelBase<SeasonInformatio
         try
         {
             await this.Get<IFavoriteService>().MarkPgcAsync(Data.Identifier, status);
+            FavoriteStatus = status;
+            IsFollowing = true;
             _removeAction?.Invoke(this);
         }
         catch (Exception ex)
