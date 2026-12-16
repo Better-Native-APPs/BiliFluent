@@ -10,6 +10,7 @@
   - 主窗口与独立播放窗口的原生标题在播放视频/番剧/直播或阅读专栏时动态更新为 `{标题} - BiliFluent`，退出内容或返回首页时自动恢复为 `BiliFluent`。
   - 视频详情区（标题、UP 主、简介、BV 号与分区、分 P 列表选中状态）与两套播控栏（进度条、时间、主控按钮与状态）补齐稳定 `AutomationId`、显式语义 `Name`、`HelpText` 与 `ItemStatus`。
   - 评论区与楼中楼列表、单条评论（作者/正文/点赞数/时间复合 `Name`、`CommentItem_{rpid}`、置顶/回复/折叠 `ItemStatus`）、头像按钮及点赞按钮补齐语义化无障碍分组，不改动视觉样式与核心播放逻辑。
+  - **全应用自动化可控性与装饰遮罩净化**：打通两套播控栏进度、音量、倍速滑块的 UIA `RangeValuePattern.SetValue`（移除焦点/指针门禁并加同步重入保护）；将预览假滑块 `ProgressSliderFake`、透明手势层、淡出灯箱工具条、`ShimmerLayout`、封面装饰层、`WatchMarkOverlay`、失效收藏蒙版与标题栏装饰列移入 `AccessibilityView="Raw"`；补齐 `PlayerRoot` 全局播放状态摘要、主/覆盖页与 15 个核心页面根标识、全局 `TipPopup`/`StatusTip` `LiveRegionChanged` 播报、8 类内容卡片复合语义与稳定 `AutomationId`，以及全应用纯图标按钮、筛选器与设置页导航双语无障碍标签。
 - **关于与启动页文档入口**：设置「关于与更新」新增「官方网站与文档」链接，并将启动登录页的「使用文档」入口与 GitHub 仓库主页统一指向 GitHub Pages 官方站点（`https://better-native-apps.github.io/BiliFluent/`）。
 - **App Installer 全量依赖托管**：`Update.appinstaller` 新增 `<Dependencies>` 声明各架构（x64 / ARM64）所需的微软原签 `WindowsAppRuntime` 框架包，且发布流水线同步将两份框架 `.msix` 作为 Release 资产托管；后续新版本即使升级 Windows App SDK 运行时，Windows 原生自动更新与双击 `Update.appinstaller` 在线安装也可按本机架构自动按需拉取依赖，无需重新下载完整离线 ZIP。
 
