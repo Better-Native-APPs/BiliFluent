@@ -501,20 +501,9 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
         _cursorTimer.Stop();
         ViewModel.IsTouchControlsVisible = false;
+        ViewModel.IsAutomationControlsWakeActive = true;
         ViewModel.IsControlsVisible = true;
         TestRect.Visibility = Visibility.Visible;
-        if (!ViewModel.IsConnecting)
-        {
-            if (UsesOverlayTransport(ViewModel.Presentation))
-            {
-                if (TransportControls is { } overlay) overlay.IsActive = true;
-            }
-            else if (IslandTransport is { } island)
-            {
-                island.IsActive = true;
-            }
-        }
-
         RestartControlTimer();
     }
 
@@ -627,6 +616,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     /// <summary>Window owner may call before close, deactivation or media replacement.</summary>
     public void CancelPendingInput()
     {
+        if (ViewModel is not null) ViewModel.IsAutomationControlsWakeActive = false;
         CancelCompactHeaderDrag();
         ++_inputEpoch;
         _popups.Cancel();
@@ -1035,6 +1025,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
         }
 
         _controlTimer.Stop();
+        ViewModel.IsAutomationControlsWakeActive = false;
         ViewModel.IsControlsVisible = false;
         ViewModel.IsTouchControlsVisible = false;
         TestRect.Visibility = Visibility.Collapsed;
@@ -1563,11 +1554,11 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
     internal static bool IsIslandTransportLoaded(PlayerPresentationMode mode) => !UsesOverlayTransport(mode);
 
-    internal static bool IsFullScreenActive(bool visible, bool deactivated, bool connecting, bool closing, PlayerPresentationMode mode)
-        => visible && !deactivated && !connecting && !closing && UsesOverlayTransport(mode);
+    internal static bool IsFullScreenActive(bool visible, bool deactivated, bool automationWake, bool connecting, bool closing, PlayerPresentationMode mode)
+        => visible && (!deactivated || automationWake) && !connecting && !closing && UsesOverlayTransport(mode);
 
-    internal static bool IsIslandActive(bool visible, bool deactivated, bool connecting, bool closing, PlayerPresentationMode mode)
-        => visible && !deactivated && !connecting && !closing && !UsesOverlayTransport(mode);
+    internal static bool IsIslandActive(bool visible, bool deactivated, bool automationWake, bool connecting, bool closing, PlayerPresentationMode mode)
+        => visible && (!deactivated || automationWake) && !connecting && !closing && !UsesOverlayTransport(mode);
 
     internal static Visibility IsFullScreenTransportVisible(bool isControlsVisible, PlayerPresentationMode mode)
         => isControlsVisible && UsesOverlayTransport(mode) ? Visibility.Visible : Visibility.Collapsed;

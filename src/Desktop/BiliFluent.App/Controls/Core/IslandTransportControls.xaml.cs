@@ -130,7 +130,7 @@ public sealed partial class IslandTransportControls : PlayerControlBase
         !_loaded || !IsActive
         || ViewModel is null
         || ViewModel.IsPlaybackClosing
-        || ViewModel.IsWindowDeactivated
+        || (ViewModel.IsWindowDeactivated && !ViewModel.IsAutomationControlsWakeActive)
         || ViewModel.IsConnecting
         || ViewModel.Client?.IsDisposed != false
         || ViewModel.Player?.IsPlaybackInitialized != true;

@@ -80,6 +80,9 @@ public sealed partial class PlayerViewModel
     public partial bool IsControlsVisible { get; set; }
 
     [ObservableProperty]
+    public partial bool IsAutomationControlsWakeActive { get; set; }
+
+    [ObservableProperty]
     public partial bool IsTouchControlsVisible { get; set; }
 
     [ObservableProperty]

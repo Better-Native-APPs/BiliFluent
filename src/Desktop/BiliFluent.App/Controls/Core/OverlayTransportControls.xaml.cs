@@ -247,7 +247,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
     private InputOwner? CaptureInput()
         => _loaded && IsActive && !_cancelingInput && ViewModel is { } vm
             && ReferenceEquals(vm, _subscribedViewModel) && !vm.IsPlaybackClosing
-            && !vm.IsConnecting && !vm.IsWindowDeactivated && vm.Player?.IsPlaybackInitialized == true
+            && !vm.IsConnecting && (!vm.IsWindowDeactivated || vm.IsAutomationControlsWakeActive) && vm.Player?.IsPlaybackInitialized == true
             ? new InputOwner(vm, vm.MediaGeneration, _inputEpoch) : null;
 
     private bool IsCurrent(InputOwner owner)
@@ -731,7 +731,7 @@ public sealed partial class OverlayTransportControls : PlayerControlBase
 
     private bool IsDanmakuOptionsOpen(bool active, bool requested)
         => active && _loaded && requested && ViewModel?.IsPlaybackClosing == false
-            && !ViewModel.IsConnecting && !ViewModel.IsWindowDeactivated;
+            && !ViewModel.IsConnecting && (!ViewModel.IsWindowDeactivated || ViewModel.IsAutomationControlsWakeActive);
 
     private void OnDanmakuOptionsOpenChanged(DependencyObject sender, DependencyProperty property)
     {
