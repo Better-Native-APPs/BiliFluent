@@ -77,6 +77,7 @@ public sealed partial class SettingsPageViewModel(
     {
         IsCommandDanmakuEnabled = appSettings.ReadLocalSetting(SettingNames.IsCommandDanmakuEnabled, true);
         IsHighEnergyBarVisible = appSettings.ReadLocalSetting(SettingNames.IsHighEnergyBarVisible, true);
+        IsVolumeNormalizationEnabled = appSettings.ReadLocalSetting(SettingNames.IsVolumeNormalizationEnabled, false);
         RefreshDanmakuSettings();
         if (_isInitialized)
         {
@@ -475,6 +476,14 @@ public sealed partial class SettingsPageViewModel(
         appSettings.WriteLocalSetting(SettingNames.IsHighEnergyBarVisible, value);
         foreach (var player in app.Players) player.IsHighEnergyBarVisible = value;
         if (app.EmbeddedPlayer is { } embedded) embedded.IsHighEnergyBarVisible = value;
+    }
+
+    partial void OnIsVolumeNormalizationEnabledChanged(bool value)
+    {
+        if (!_isInitialized) return;
+        appSettings.WriteLocalSetting(SettingNames.IsVolumeNormalizationEnabled, value);
+        foreach (var player in app.Players) player.IsVolumeNormalizationEnabled = value;
+        if (app.EmbeddedPlayer is { } embedded) embedded.IsVolumeNormalizationEnabled = value;
     }
 
     partial void OnHideMainWindowOnPlayChanged(bool value)

@@ -3276,4 +3276,10 @@
   <data name="SponsorEnableAutomaticDanmakuName" xml:space="preserve">
     <value>弹幕空降自动处理</value>
   </data>
+  <data name="VolumeNormalization" xml:space="preserve">
+    <value>音量平衡</value>
+  </data>
+  <data name="VolumeNormalizationDescription" xml:space="preserve">
+    <value>平衡不同视频与直播的响度差异，保持一致听感并防止爆音（使用唯一全局音量条）</value>
+  </data>
 </root>

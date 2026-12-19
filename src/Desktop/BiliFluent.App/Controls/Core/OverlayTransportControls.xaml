@@ -455,8 +455,8 @@
                         <Flyout
                             Opened="OnDisplayFlyoutOpened"
                             Placement="Top">
-                            <StackPanel Width="200" Spacing="8">
-                                <Grid>
+                            <StackPanel Width="200">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition />
                                         <ColumnDefinition Width="Auto" />
@@ -498,6 +498,33 @@
                                     SmallChange="1"
                                     TickFrequency="1"
                                     ValueChanged="OnVolumeValueChanged" />
+                                <Border
+                                    Height="1"
+                                    Margin="0,6,0,6"
+                                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                <Grid MinHeight="32">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Margin="0,0,12,0"
+                                        VerticalAlignment="Center"
+                                        Text="{ext:Locale Name=VolumeNormalization}"
+                                        TextWrapping="Wrap"
+                                        ToolTipService.ToolTip="{ext:Locale Name=VolumeNormalizationDescription}" />
+                                    <ToggleSwitch
+                                        Grid.Column="1"
+                                        MinWidth="0"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AutomationId="PlayerPopupVolumeNormalizationToggle"
+                                        AutomationProperties.HelpText="{ext:Locale Name=VolumeNormalizationDescription}"
+                                        AutomationProperties.Name="{ext:Locale Name=VolumeNormalization}"
+                                        IsOn="{x:Bind ViewModel.IsVolumeNormalizationEnabled, Mode=TwoWay}"
+                                        OffContent=""
+                                        OnContent=""
+                                        ToolTipService.ToolTip="{ext:Locale Name=VolumeNormalizationDescription}" />
+                                </Grid>
                             </StackPanel>
                         </Flyout>
                     </Button.Flyout>

@@ -43,6 +43,14 @@ internal static class PlayerSettingsMenu
             flyout.Items.Add(highEnergy);
         }
 
+        var volumeNormalization = new ToggleMenuFlyoutItem { Text = Text(StringNames.VolumeNormalization) };
+        volumeNormalization.SetBinding(ToggleMenuFlyoutItem.IsCheckedProperty,
+            Bind(owner, nameof(PlayerViewModel.IsVolumeNormalizationEnabled), BindingMode.TwoWay));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(volumeNormalization, "PlayerSettingsVolumeNormalizationToggle");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(volumeNormalization, Text(StringNames.VolumeNormalization));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(volumeNormalization, Text(StringNames.VolumeNormalizationDescription));
+        flyout.Items.Add(volumeNormalization);
+
         var panscan = new ToggleMenuFlyoutItem
         {
             Text = Text(StringNames.CutBlackArea),

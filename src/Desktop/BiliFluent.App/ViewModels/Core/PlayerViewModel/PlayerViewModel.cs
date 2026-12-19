@@ -84,6 +84,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             Client.ErrorOccurred -= OnClientErrorOccurred;
             Client.CacheStateChanged -= OnClientCacheStateChanged;
             Client.ReachFileLoaded -= OnChapterFileLoaded;
+            Client.ReachFileLoaded -= OnVolumeNormalizationFileLoaded;
             DetachShaderHeightWatcher();
         }
 
@@ -215,6 +216,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         Danmaku.ClearAll();
         ResetChapters();
         ResetHighEnergy();
+        ResetVolumeNormalization();
         IsChapterVisible = SettingsToolkit.ReadLocalSetting(SettingNames.IsChapterVisible, true);
         UseIntegrationOperation = !IsEmbedded && SettingsToolkit.ReadLocalSetting(SettingNames.HideMainWindowOnPlay, true)
             && SettingsToolkit.ReadLocalSetting(SettingNames.UseIntegrationWhenSinglePlayWindow, true);
@@ -345,6 +347,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
             Player.PropertyChanged += OnPlayerPropertyChanged;
             Player.RelayUpstreamFailed += OnRelayUpstreamFailed;
             Client!.ReachFileLoaded += OnChapterFileLoaded;
+            Client!.ReachFileLoaded += OnVolumeNormalizationFileLoaded;
         }
         else
         {
@@ -374,6 +377,7 @@ public sealed partial class PlayerViewModel(DispatcherQueue queue, ILogger<Playe
         }
         CheckMediaAdmission();
         await Player.InitializeAsync();
+        await RefreshVolumeNormalizationAsync();
 
         CheckMediaAdmission();
 

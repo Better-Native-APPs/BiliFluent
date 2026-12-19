@@ -21,6 +21,10 @@ internal sealed partial class PgcMediaSourceResolver(IPlayerService playerServic
     private EpisodeInformation _episode;
     private Task? _initTask;
     private DashMediaInformation? _playbackInfo;
+    internal AudioLoudnessInformation? AudioLoudness
+    {
+        get { lock (InitializationSync) return _playbackInfo?.AudioLoudness; }
+    }
     private AdaptiveQualityDecision? _adaptiveStartDecision;
 
     public void Initialize(MediaSnapshot snapshot, EpisodeInformation episode)

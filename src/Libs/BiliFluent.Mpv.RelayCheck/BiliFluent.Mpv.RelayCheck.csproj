@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BiliFluent.Mpv\BiliFluent.Mpv.csproj" />
+    <Compile Include="..\BiliKernel\src\BiliKernel.Abstractions\Models\Media\AudioLoudnessInformation.cs" Link="AudioLoudnessInformation.cs" />
+    <Compile Include="..\..\Desktop\BiliFluent.App\Resolvers\VolumeNormalizationPolicy.cs" Link="VolumeNormalizationPolicy.cs" />
     <Compile Include="..\..\Desktop\BiliFluent.App\Resolvers\SponsorCachePolicy.cs" Link="SponsorCachePolicy.cs" />
     <Compile Include="..\..\Desktop\BiliFluent.App\Resolvers\AdaptiveQualityThresholds.cs" Link="AdaptiveQualityThresholds.cs" />
     <Compile Include="..\..\Desktop\BiliFluent.App\Resolvers\AdaptiveBandwidthHistory.cs" Link="AdaptiveBandwidthHistory.cs" />

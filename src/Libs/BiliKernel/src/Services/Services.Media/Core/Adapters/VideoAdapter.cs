@@ -538,7 +538,15 @@ internal static class VideoAdapter
             audios = default;
         }
 
-        return new DashMediaInformation(videos, audios, formats);
+        return new DashMediaInformation(videos, audios, formats)
+        {
+            AudioLoudness = info.Volume is { } volume ? new(
+                volume.MeasuredI, volume.MeasuredLra, volume.MeasuredTp, volume.MeasuredThreshold,
+                volume.TargetOffset, volume.TargetI, volume.TargetTp,
+                ParseLoudnessTarget(volume.MultiSceneArgs.TryGetValue("normal_target_i", out var normal) ? normal : null),
+                ParseLoudnessTarget(volume.MultiSceneArgs.TryGetValue("high_dynamic_target_i", out var highDynamic) ? highDynamic : null),
+                ParseLoudnessTarget(volume.MultiSceneArgs.TryGetValue("undersized_target_i", out var undersized) ? undersized : null)) : null,
+        };
     }
 
     public static DashMediaInformation ToDashMediaInformation(this PlayerInformation information, bool includeAudioLanguages = false, string? requestedLanguage = default)
@@ -651,8 +659,20 @@ internal static class VideoAdapter
             audioQualities.Count > 0 ? audioQualities : default,
             information.CurrentLanguage,
             audioLanguages,
-            languageGroupTitle);
+            languageGroupTitle)
+        {
+            AudioLoudness = information.Volume is { } volume ? new(
+                volume.MeasuredLoudness, volume.MeasuredLra, volume.MeasuredTruePeak, volume.MeasuredThreshold,
+                volume.TargetOffset, volume.TargetLoudness, volume.TargetTruePeak,
+                ParseLoudnessTarget(volume.MultiSceneArgs?.NormalTargetLoudness),
+                ParseLoudnessTarget(volume.MultiSceneArgs?.HighDynamicTargetLoudness),
+                ParseLoudnessTarget(volume.MultiSceneArgs?.UndersizedTargetLoudness)) : null,
+        };
     }
+
+    private static double? ParseLoudnessTarget(string? value)
+        => double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var target)
+            && !double.IsNaN(target) && !double.IsInfinity(target) ? target : null;
 
     private static DashSegmentInformation ToDashSegmentInformation(RestDashItem item)
         => new(

@@ -16,6 +16,9 @@ public sealed class DashMediaInformation(
     IList<AudioLanguageInformation>? audioLanguages = default,
     string? audioLanguageGroupTitle = default)
 {
+    /// <summary>Gets the optional loudness metadata for this media.</summary>
+    public AudioLoudnessInformation? AudioLoudness { get; init; }
+
     /// <summary>
     /// 视频时长.
     /// </summary>

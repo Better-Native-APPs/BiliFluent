@@ -211,6 +211,7 @@ internal sealed class PlayerClient
 
         var queryParameters = new Dictionary<string, string>
         {
+            { "voice_balance", "1" },
             { "fnver", "0" },
             { "cid", cid.ToString() },
             { "fourk", "1" },
@@ -384,6 +385,7 @@ internal sealed class PlayerClient
     {
         var parameters = new Dictionary<string, string>
         {
+            { "voice_balance", "1" },
             { "fnver", "0" },
             { "cid", cid.ToString() },
             { "fourk", "1" },

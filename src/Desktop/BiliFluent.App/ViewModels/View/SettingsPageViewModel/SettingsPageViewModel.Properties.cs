@@ -44,6 +44,9 @@ public sealed partial class SettingsPageViewModel
     public partial bool IsHighEnergyBarVisible { get; set; } = true;
 
     [ObservableProperty]
+    public partial bool IsVolumeNormalizationEnabled { get; set; }
+
+    [ObservableProperty]
     private PlayerDisplayMode _defaultPlayerDisplayMode;
 
     [ObservableProperty]

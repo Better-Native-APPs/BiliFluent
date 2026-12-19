@@ -1833,4 +1833,10 @@
   <data name="SponsorEnableAutomaticDanmakuName" xml:space="preserve">
     <value>Automatically process danmaku skip segments</value>
   </data>
+  <data name="VolumeNormalization" xml:space="preserve">
+    <value>Volume normalization</value>
+  </data>
+  <data name="VolumeNormalizationDescription" xml:space="preserve">
+    <value>Balance loudness differences across videos and live streams for a consistent listening level with peak limiting</value>
+  </data>
 </root>

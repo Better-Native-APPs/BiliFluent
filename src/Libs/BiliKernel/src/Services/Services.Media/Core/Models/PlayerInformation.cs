@@ -10,6 +10,10 @@ namespace Richasy.BiliKernel.Services.Media.Core.Models;
 /// </summary>
 internal sealed class PlayerInformation
 {
+    /// <summary>Gets or sets the loudness measurements and scene targets.</summary>
+    [JsonPropertyName("volume")]
+    public PlayerVolumeInformation? Volume { get; set; }
+
     /// <summary>
     /// 视频清晰度.
     /// </summary>
@@ -75,6 +79,49 @@ internal sealed class PlayerInformation
     /// </summary>
     [JsonPropertyName("cur_language")]
     public string? CurrentLanguage { get; set; }
+}
+
+/// <summary>Loudness metadata supplied by playurl.</summary>
+internal sealed class PlayerVolumeInformation
+{
+    /// <summary>Gets or sets measured integrated loudness.</summary>
+    [JsonPropertyName("measured_i")]
+    public double MeasuredLoudness { get; set; }
+    /// <summary>Gets or sets measured loudness range.</summary>
+    [JsonPropertyName("measured_lra")]
+    public double MeasuredLra { get; set; }
+    /// <summary>Gets or sets measured true peak.</summary>
+    [JsonPropertyName("measured_tp")]
+    public double MeasuredTruePeak { get; set; }
+    /// <summary>Gets or sets measured threshold.</summary>
+    [JsonPropertyName("measured_threshold")]
+    public double MeasuredThreshold { get; set; }
+    /// <summary>Gets or sets target offset.</summary>
+    [JsonPropertyName("target_offset")]
+    public double TargetOffset { get; set; }
+    /// <summary>Gets or sets target loudness.</summary>
+    [JsonPropertyName("target_i")]
+    public double TargetLoudness { get; set; }
+    /// <summary>Gets or sets target true peak.</summary>
+    [JsonPropertyName("target_tp")]
+    public double TargetTruePeak { get; set; }
+    /// <summary>Gets or sets scene targets.</summary>
+    [JsonPropertyName("multi_scene_args")]
+    public PlayerVolumeMultiSceneArgs? MultiSceneArgs { get; set; }
+}
+
+/// <summary>String-valued loudness targets for each scene.</summary>
+internal sealed class PlayerVolumeMultiSceneArgs
+{
+    /// <summary>Gets or sets the normal target.</summary>
+    [JsonPropertyName("normal_target_i")]
+    public string? NormalTargetLoudness { get; set; }
+    /// <summary>Gets or sets the high-dynamic target.</summary>
+    [JsonPropertyName("high_dynamic_target_i")]
+    public string? HighDynamicTargetLoudness { get; set; }
+    /// <summary>Gets or sets the undersized target.</summary>
+    [JsonPropertyName("undersized_target_i")]
+    public string? UndersizedTargetLoudness { get; set; }
 }
 
 /// <summary>
