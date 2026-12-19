@@ -73,6 +73,13 @@
             <community:SettingsCard Description="{ext:Locale Name=GlobalPlaybackRateDescription}" Header="{ext:Locale Name=GlobalPlaybackRate}">
                 <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=GlobalPlaybackRate}" IsOn="{x:Bind ViewModel.GlobalPlayerSpeed, Mode=TwoWay}" />
             </community:SettingsCard>
+            <community:SettingsCard Description="{ext:Locale Name=VolumeNormalizationDescription}" Header="{ext:Locale Name=VolumeNormalization}">
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="SettingsVolumeNormalizationToggle"
+                    AutomationProperties.HelpText="{ext:Locale Name=VolumeNormalizationDescription}"
+                    AutomationProperties.Name="{ext:Locale Name=VolumeNormalization}"
+                    IsOn="{x:Bind ViewModel.IsVolumeNormalizationEnabled, Mode=TwoWay}" />
+            </community:SettingsCard>
             <community:SettingsCard Description="{ext:Locale Name=BottomProgressVisibleDescription}" Header="{ext:Locale Name=BottomProgressVisible}">
                 <ToggleSwitch AutomationProperties.Name="{ext:Locale Name=BottomProgressVisible}" IsOn="{x:Bind ViewModel.BottomProgressVisible, Mode=TwoWay}" />
             </community:SettingsCard>

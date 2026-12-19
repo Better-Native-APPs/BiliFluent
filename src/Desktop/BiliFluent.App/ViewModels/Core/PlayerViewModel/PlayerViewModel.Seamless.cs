@@ -538,6 +538,7 @@ public sealed partial class PlayerViewModel
     private void ApplyCurrentOnDemandSelection(MediaSourceResolverBase resolver)
     {
         if (!CanSelectOnDemandQuality || !ReferenceEquals(resolver, _sourceResolver) || resolver.PlayingSelection is not { } playing) return;
+        _ = OwnWork(RefreshVolumeNormalizationAsync());
         _snapshot.PreferQuality = playing.Preferences.VideoQuality;
         _snapshot.PreferAudioQualityId = playing.Preferences.AudioQualityId;
         _snapshot.PreferAudioLanguageId = playing.Preferences.AudioLanguageId;

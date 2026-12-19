@@ -22,6 +22,10 @@ internal sealed partial class VideoMediaSourceResolver(IPlayerService playerServ
     private VideoPart _part;
     private Task? _initTask;
     private DashMediaInformation? _playbackInfo;
+    internal AudioLoudnessInformation? AudioLoudness
+    {
+        get { lock (InitializationSync) return _playbackInfo?.AudioLoudness; }
+    }
     private AdaptiveQualityDecision? _adaptiveStartDecision;
 
     // The dubbing language the loaded play detail actually serves; null is the original audio.

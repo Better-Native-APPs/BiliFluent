@@ -174,4 +174,5 @@ public enum SettingNames
     ShaderContentScope = 168,
     ShaderMaxSourceHeight = 169,
     ShaderAdaptiveSharpen = 170,
+    IsVolumeNormalizationEnabled = 171,
 }

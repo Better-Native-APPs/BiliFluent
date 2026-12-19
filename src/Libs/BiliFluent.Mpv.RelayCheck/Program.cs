@@ -19,6 +19,7 @@ internal static class Program
         var report = new Report();
         switch (mode)
         {
+            case "volnorm-smoke": await VolumeNormalizationSmoke.RunAsync(report, options); break;
             case "seek-run-smoke": await SeamlessSmoke.RunSeekRunAsync(report, options); break;
             case "seek-run-ranges": await SeamlessSmoke.RunSeekRunRangesAsync(report, options); break;
             case "sponsor-cache-smoke": await SeamlessSmoke.RunSponsorCacheAsync(report, options); break;
@@ -28,6 +29,7 @@ internal static class Program
             case "cpu-cost-core": await CpuCostSmoke.RunCoreAsync(report, options); break;
             case "danmaku-stall": await CpuCostSmoke.RunDanmakuStallAsync(report, options); break;
             case "unit":
+                VolumeNormalizationChecks.Run(report);
                 UnitChecks.Run(report);
                 await DisposeChecks.RunPlaybackStateChecksAsync(report);
                 break;
@@ -35,6 +37,7 @@ internal static class Program
                 await RelayChecks.RunAsync(report);
                 break;
             case "all":
+                VolumeNormalizationChecks.Run(report);
                 UnitChecks.Run(report);
                 await DisposeChecks.RunPlaybackStateChecksAsync(report);
                 DashChecks.Run(report);

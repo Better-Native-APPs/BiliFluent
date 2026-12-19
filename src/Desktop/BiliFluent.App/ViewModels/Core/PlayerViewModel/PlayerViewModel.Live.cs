@@ -312,6 +312,7 @@ public sealed partial class PlayerViewModel
                 // errors as load success. Replay returns the existing explicit command-submission result;
                 // both source reads are in-memory, not another live request. Frame readiness is separate.
                 await Player.InitializeAsync(alsoPlay: false);
+                await RefreshVolumeNormalizationAsync();
                 CheckMediaAdmission();
                 var submitted = attempt.State != LiveMediaLoadState.Failed && await Player.ReplayAsync(resume: true, speed: 1);
                 if (submitted) attempt.MarkSubmitted();
@@ -532,6 +533,7 @@ public sealed partial class PlayerViewModel
                     client.ErrorOccurred -= OnClientErrorOccurred;
                     client.CacheStateChanged -= OnClientCacheStateChanged;
                     client.ReachFileLoaded -= OnChapterFileLoaded;
+                    client.ReachFileLoaded -= OnVolumeNormalizationFileLoaded;
                     DetachShaderHeightWatcher();
                 }
                 return Task.CompletedTask;
