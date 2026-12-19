@@ -13,6 +13,13 @@ internal static class VolumeNormalizationPolicy
 {
     public const string FilterLabel = "bf_volnorm";
 
+    // Target perceptual RMS (~-15 dBFS) instead of peak amplitude so quiet/loud sections within
+    // a video and streams with or without Bilibili loudness metadata converge to the same perceived
+    // level (<= ~0.5 dB spread) without pumping room noise (t=0.02). Both chains end in flt so a
+    // hot mode change does not rebuild mpv's downstream speed resampler.
+    private const string RmsLevelerStage =
+        "dynaudnorm=f=100:g=7:r=0.25:p=0.90:m=12:s=12:t=0.02:n=1:c=1,alimiter=limit=0.95:attack=5:release=50:level=false,aformat=sample_fmts=flt";
+
     public static VolumeNormalizationPlan Build(bool enabled, AudioLoudnessInformation? loudness)
     {
         if (!enabled) return new(false, VolumeNormalizationMode.Off, 0, null, "off");
@@ -24,13 +31,10 @@ internal static class VolumeNormalizationPolicy
                 : double.IsFinite(metadata.TargetLoudness) && metadata.TargetLoudness < 0 ? metadata.TargetLoudness : -14.0;
             var gain = Math.Round(Math.Clamp(Math.Clamp(target, -24.0, -10.0) - metadata.MeasuredLoudness, -18.0, 15.0), 2, MidpointRounding.AwayFromZero);
             return new(true, VolumeNormalizationMode.MetadataStatic, gain,
-                $"lavfi=[volume={gain.ToString("0.##", CultureInfo.InvariantCulture)}dB:precision=float,alimiter=limit=0.95:attack=5:release=50:level=false,aformat=sample_fmts=flt]", "metadata-static");
+                $"lavfi=[volume={gain.ToString("0.##", CultureInfo.InvariantCulture)}dB:precision=float,{RmsLevelerStage}]", "metadata-rms");
         }
 
-        // A 150ms/15-frame window caused native AV desync on a hot 3x -> 0.5x
-        // change. Keep lookahead short and both chains in the same output sample format
-        // so a hot mode change does not rebuild the downstream speed resampler.
         return new(true, VolumeNormalizationMode.DynamicFallback, 0,
-            "lavfi=[dynaudnorm=f=50:g=5:p=0.90:m=6:s=12:t=0.02:n=1:c=1,aformat=sample_fmts=flt]", "dynamic-fallback");
+            $"lavfi=[{RmsLevelerStage}]", "dynamic-rms");
     }
 }

@@ -29,7 +29,8 @@ internal static class VolumeNormalizationChecks
             report.Equal("volnorm: invalid/undersized " + measured, VolumeNormalizationMode.DynamicFallback,
                 VolumeNormalizationPolicy.Build(true, Metadata(measured)).Mode);
         report.Equal("volnorm: missing/live", VolumeNormalizationMode.DynamicFallback, VolumeNormalizationPolicy.Build(true, null).Mode);
-        report.Equal("volnorm: low-latency fixed sample format", "lavfi=[dynaudnorm=f=50:g=5:p=0.90:m=6:s=12:t=0.02:n=1:c=1,aformat=sample_fmts=flt]",
+        report.Equal("volnorm: rms leveler fixed sample format",
+            "lavfi=[dynaudnorm=f=100:g=7:r=0.25:p=0.90:m=12:s=12:t=0.02:n=1:c=1,alimiter=limit=0.95:attack=5:release=50:level=false,aformat=sample_fmts=flt]",
             VolumeNormalizationPolicy.Build(true, null).FilterSpec);
         report.Equal("volnorm: custom undersized threshold", VolumeNormalizationMode.DynamicFallback,
             VolumeNormalizationPolicy.Build(true, Metadata(-19.5, undersized: -18)).Mode);
@@ -59,6 +60,6 @@ internal static class VolumeNormalizationChecks
         report.Check("volnorm: " + name, plan.IsEnabled && plan.Mode == VolumeNormalizationMode.MetadataStatic && plan.GainDb == gain,
             FormattableString.Invariant($"gain-db={plan.GainDb}"));
         report.Check("volnorm: invariant filter " + name, plan.FilterSpec == FormattableString.Invariant(
-            $"lavfi=[volume={gain:0.##}dB:precision=float,alimiter=limit=0.95:attack=5:release=50:level=false,aformat=sample_fmts=flt]"));
+            $"lavfi=[volume={gain:0.##}dB:precision=float,dynaudnorm=f=100:g=7:r=0.25:p=0.90:m=12:s=12:t=0.02:n=1:c=1,alimiter=limit=0.95:attack=5:release=50:level=false,aformat=sample_fmts=flt]"));
     }
 }
