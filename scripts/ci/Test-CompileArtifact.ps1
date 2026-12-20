@@ -183,5 +183,55 @@ try {
     $zip = [IO.Compression.ZipFile]::Open($unsafeArchive, [IO.Compression.ZipArchiveMode]::Create)
     try { $null = $zip.CreateEntry('../outside.txt') } finally { $zip.Dispose() }
     Test-Case 'unsafe archive path rejected before extraction' { Expand-CiCompileArchive $unsafeArchive (Join-Path $work 'unsafe') } 'unsafe extraction path'
+
+    # Offline RFC 3161 signing helper tests (stub SignTool command; no network or real certificates).
+    . (Join-Path $PSScriptRoot 'ReleaseBundle.ps1')
+    $stubSignTool = Join-Path $work 'stub-signtool.cmd'
+    $stubLog = Join-Path $work 'stub-calls.txt'
+    $dummyPkg = Join-Path $work 'dummy.msixbundle'
+    [IO.File]::WriteAllText($dummyPkg, 'DUMMY')
+    @'
+@echo off
+echo %* >> "%BF_STUB_LOG%"
+echo %* | findstr /C:"http://fail-tsa" >nul && exit /b 1
+exit /b 0
+'@ | Set-Content -LiteralPath $stubSignTool -Encoding ASCII
+    $env:BF_STUB_LOG = $stubLog
+    try {
+        Remove-Item -LiteralPath $stubLog -Force -ErrorAction SilentlyContinue
+        Test-Case 'RFC 3161 primary TSA succeeds' {
+            $res = Invoke-ReleaseSign -SignTool $stubSignTool -Path $dummyPkg -Thumbprint 'AABBCC' -TimestampServers @('http://ok-tsa-1', 'http://ok-tsa-2')
+            if (-not $res.Timestamped -or $res.TimestampServer -cne 'http://ok-tsa-1') { throw 'unexpected sign result' }
+            $call = (Get-Content -LiteralPath $stubLog -Raw).Trim()
+            if ($call -notmatch '/fd SHA256 /td SHA256 /tr http://ok-tsa-1 /s My /sha1 AABBCC') { throw "unexpected args: $call" }
+        }
+        Remove-Item -LiteralPath $stubLog -Force -ErrorAction SilentlyContinue
+        Test-Case 'RFC 3161 fails over from failed primary TSA to secondary TSA' {
+            $res = Invoke-ReleaseSign -SignTool $stubSignTool -Path $dummyPkg -Thumbprint 'AABBCC' -TimestampServers @('http://fail-tsa-1', 'http://ok-tsa-2') -WarningAction SilentlyContinue
+            if (-not $res.Timestamped -or $res.TimestampServer -cne 'http://ok-tsa-2') { throw 'expected failover to ok-tsa-2' }
+            $calls = @(Get-Content -LiteralPath $stubLog)
+            if ($calls.Count -ne 2) { throw "expected 2 calls, got $($calls.Count)" }
+        }
+        Remove-Item -LiteralPath $stubLog -Force -ErrorAction SilentlyContinue
+        Test-Case 'RFC 3161 rejects when all TSAs fail without fallback' {
+            Invoke-ReleaseSign -SignTool $stubSignTool -Path $dummyPkg -Thumbprint 'AABBCC' -TimestampServers @('http://fail-tsa-1', 'http://fail-tsa-2') -WarningAction SilentlyContinue
+        } 'RFC 3161 timestamped signing failed across all timestamp servers'
+        Remove-Item -LiteralPath $stubLog -Force -ErrorAction SilentlyContinue
+        Test-Case 'RFC 3161 explicit fallback signs untimestamped when all TSAs fail' {
+            $res = Invoke-ReleaseSign -SignTool $stubSignTool -Path $dummyPkg -Thumbprint 'AABBCC' -TimestampServers @('http://fail-tsa-1') -AllowUntimestampedFallback -WarningAction SilentlyContinue
+            if ($res.Timestamped -or $null -ne $res.TimestampServer) { throw 'expected untimestamped fallback result' }
+            $calls = @(Get-Content -LiteralPath $stubLog)
+            if ($calls.Count -ne 2 -or $calls[1] -match '/tr ') { throw "unexpected fallback calls: $($calls -join ' | ')" }
+        }
+        Remove-Item -LiteralPath $stubLog -Force -ErrorAction SilentlyContinue
+        Test-Case 'SkipTimestamp signs directly without /tr' {
+            $res = Invoke-ReleaseSign -SignTool $stubSignTool -Path $dummyPkg -Thumbprint 'AABBCC' -SkipTimestamp
+            if ($res.Timestamped -or $null -ne $res.TimestampServer) { throw 'expected untimestamped result' }
+            $call = (Get-Content -LiteralPath $stubLog -Raw).Trim()
+            if ($call -match '/tr ' -or $call -notmatch '/fd SHA256 /s My /sha1 AABBCC') { throw "unexpected args: $call" }
+        }
+    } finally {
+        Remove-Item Env:BF_STUB_LOG -ErrorAction SilentlyContinue
+    }
     Write-Host "PASS: $script:count offline compile-artifact scenarios; no network, signing, or app deployment"
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }

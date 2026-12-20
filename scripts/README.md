@@ -140,7 +140,7 @@ BiliFluent-<version>/
 - **编译产物复用**：
   - PR 的 `build` 检出实际头 SHA，运行 `Build-Release.ps1`（不传证书），编译未签名 MSIX 并暂存固定版本离线框架。编译 artifact 保留 14 天，仅含这些文件及记录来源、版本、SHA-256 的 `compiled-artifacts.json`。
   - 推送 `main` 或正式 tag 时，只复用本仓库、非 fork、同工作流、同头 SHA、结论为 success 的运行产物。未命中、过期或下载不可用则完整编译；`workflow_dispatch` 总是完整编译。
-  - 下载先校验 GitHub artifact 归档 SHA-256，再校验文件清单、来源 SHA 与包身份。完整编译和复用共用 `Complete-ReleasePackage.ps1`：正式证书签名、平台验签、签名者与发布者校验、包版本与清单校验。
+  - 下载先校验 GitHub artifact 归档 SHA-256，再校验文件清单、来源 SHA 与包身份。完整编译和复用共用 `Complete-ReleasePackage.ps1`：正式证书签名并附带 **RFC 3161 可信时间戳**（按序容错 `timestamp.digicert.com` → `timestamp.sectigo.com` → `timestamp.globalsign.com/tsa/r6advanced1`，确保旧安装包在签名证书到期后仍可验证通过）、平台验签、时间戳校验、签名者与发布者校验、包版本与清单校验。
   - 验签时只在一次性发布 runner 临时信任本次公钥，完成后移除。随后 `Make-Delivery.ps1` 重算已签名 MSIX、`.cer`、交付 JSON 和安装脚本的哈希，不复用旧交付 ZIP；并调用 `New-AppInstaller.ps1` 生成本次发布对应的外部 `Update.appinstaller`。
   - 编译 artifact 未签名，用于流水线复用；安装使用发布阶段生成的交付资产。哈希或来源校验失败会终止发布，不当作缓存未命中。
 - **发布附件（4 项）**：

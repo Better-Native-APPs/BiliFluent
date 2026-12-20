@@ -3,7 +3,10 @@ param(
     [string]$MSBuildPath,
     [string]$WindowsSdkBin,
     [string]$CertificateThumbprint,
-    [ValidateSet('x64', 'arm64')][string[]]$Architectures = @('x64', 'arm64')
+    [ValidateSet('x64', 'arm64')][string[]]$Architectures = @('x64', 'arm64'),
+    [string[]]$TimestampServers,
+    [switch]$AllowUntimestampedFallback,
+    [switch]$SkipTimestamp
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ci/ReleaseBundle.ps1')
@@ -121,7 +124,12 @@ try {
     $msix = Join-Path $out "BiliFluent_${version}_$architecture.msix"
     & $makeAppx pack /d $layout /p $msix /h SHA256 /o 1> (Join-Path $out "$architecture-makeappx.log") 2>&1
     if ($LASTEXITCODE) { throw "MakeAppx failed ($LASTEXITCODE) for $architecture." }
-    if ($CertificateThumbprint) { Invoke-ReleaseSign $signTool $msix $CertificateThumbprint }
+    $signParams = @{
+        AllowUntimestampedFallback = $AllowUntimestampedFallback
+        SkipTimestamp              = $SkipTimestamp
+    }
+    if ($TimestampServers) { $signParams.TimestampServers = $TimestampServers }
+    if ($CertificateThumbprint) { [void](Invoke-ReleaseSign -SignTool $signTool -Path $msix -Thumbprint $CertificateThumbprint @signParams) }
     # The restored Windows App SDK Runtime NuGet contains Microsoft's signed redistributable MSIX.
     $assets = Get-Content (Join-Path $build 'BiliFluent.App/obj/project.assets.json') -Raw | ConvertFrom-Json
     $runtime = @($assets.libraries.PSObject.Properties | Where-Object { $_.Name -like 'Microsoft.WindowsAppSDK.Runtime/*' })
@@ -141,7 +149,12 @@ try {
     $bundle = $null
     if ($Architectures.Count -eq 2) {
         $bundlePath = New-ReleaseBundle $makeAppx $out $version
-        if ($CertificateThumbprint) { Invoke-ReleaseSign $signTool $bundlePath $CertificateThumbprint }
+        $signParams = @{
+            AllowUntimestampedFallback = $AllowUntimestampedFallback
+            SkipTimestamp              = $SkipTimestamp
+        }
+        if ($TimestampServers) { $signParams.TimestampServers = $TimestampServers }
+        if ($CertificateThumbprint) { [void](Invoke-ReleaseSign -SignTool $signTool -Path $bundlePath -Thumbprint $CertificateThumbprint @signParams) }
         $bundle = [IO.Path]::GetFileName($bundlePath)
         Write-Host "Release bundle: $bundle"
     }

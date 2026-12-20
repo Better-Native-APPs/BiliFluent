@@ -5,7 +5,10 @@ param(
     [string]$CompileDirectory,
     [string]$OutputDirectory,
     [string]$SignToolPath,
-    [string]$MakeAppxPath
+    [string]$MakeAppxPath,
+    [string[]]$TimestampServers,
+    [switch]$AllowUntimestampedFallback,
+    [switch]$SkipTimestamp
 )
 # Both fresh and reused builds pass through this same signing and final-identity verification path.
 $ErrorActionPreference = 'Stop'
@@ -42,12 +45,17 @@ foreach ($file in $metadata.files) {
     [void][IO.Directory]::CreateDirectory((Split-Path $destination -Parent))
     Copy-Item -LiteralPath (Join-Path $CompileDirectory $file.relativePath) -Destination $destination -Force
 }
+$signParams = @{
+    AllowUntimestampedFallback = $AllowUntimestampedFallback
+    SkipTimestamp              = $SkipTimestamp
+}
+if ($TimestampServers) { $signParams.TimestampServers = $TimestampServers }
 foreach ($architecture in 'x64', 'arm64') {
     $slice = Join-Path $OutputDirectory "BiliFluent_${Version}_$architecture.msix"
-    Invoke-ReleaseSign $SignToolPath $slice $thumbprint
+    [void](Invoke-ReleaseSign -SignTool $SignToolPath -Path $slice -Thumbprint $thumbprint @signParams)
 }
 $packagePath = New-ReleaseBundle $MakeAppxPath $OutputDirectory $Version
-Invoke-ReleaseSign $SignToolPath $packagePath $thumbprint
+$bundleSignResult = Invoke-ReleaseSign -SignTool $SignToolPath -Path $packagePath -Thumbprint $thumbprint @signParams
 $packageName = [IO.Path]::GetFileName($packagePath)
 
 # TrustedPeople is the same trust store used by the offline deployment, scoped to the exact leaf certificate.
@@ -74,6 +82,7 @@ try {
         $store.Add($publicCert)
         $added = $true
     }
+    $bundleTimestamper = $null
     foreach ($path in ($slices + $packagePath)) {
         $log = Join-Path $OutputDirectory ([IO.Path]::GetFileName($path) + '.sign-verify.log')
         & $SignToolPath verify /pa $path 1> $log 2>&1
@@ -83,6 +92,12 @@ try {
             $signature.SignerCertificate.Thumbprint.ToUpperInvariant() -cne $thumbprint -or $signature.SignerCertificate.Subject -cne $identity.Publisher) {
             throw 'Release package signature is not Valid or its signer differs from the release certificate/manifest Publisher.'
         }
+        if ($bundleSignResult.Timestamped -and -not $signature.TimeStamperCertificate) {
+            throw "Release package is missing an RFC 3161 trusted timestamp: $([IO.Path]::GetFileName($path))."
+        }
+        if ($path -eq $packagePath -and $signature.TimeStamperCertificate) {
+            $bundleTimestamper = $signature.TimeStamperCertificate.Subject
+        }
     }
 } finally {
     if ($added) { $store.Remove($publicCert) }
@@ -90,6 +105,16 @@ try {
     if (Test-Path -LiteralPath $expanded) { Remove-Item -LiteralPath $expanded -Recurse -Force }
 }
 $sha = (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash.ToLowerInvariant()
-[ordered]@{ package = $packageName; version = $Version; sourceSha = $env:GITHUB_SHA; sha256 = $sha; signerThumbprint = $thumbprint; signature = 'Valid' } |
-    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'signed-package.json') -Encoding UTF8
-Write-Host "Signed and verified $packageName (SHA-256 $sha)."
+[ordered]@{
+    package          = $packageName
+    version          = $Version
+    sourceSha        = $env:GITHUB_SHA
+    sha256           = $sha
+    signerThumbprint = $thumbprint
+    signature        = 'Valid'
+    timestamped      = [bool]$bundleSignResult.Timestamped
+    timestampServer  = $bundleSignResult.TimestampServer
+    timestamper      = $bundleTimestamper
+} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'signed-package.json') -Encoding UTF8
+$tsSummary = if ($bundleSignResult.Timestamped) { "RFC3161 TSA=$($bundleSignResult.TimestampServer)" } else { 'untimestamped' }
+Write-Host "Signed and verified $packageName (SHA-256 $sha, $tsSummary)."
