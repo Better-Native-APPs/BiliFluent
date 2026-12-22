@@ -2,18 +2,20 @@
 
 using BiliCopilot.UI.Controls.Comment;
 using BiliCopilot.UI.ViewModels.Items;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 
 namespace BiliCopilot.UI.ViewModels.Components;
 
 public sealed partial class CommentDetailViewModel
 {
-    private readonly ObservableCollection<CommentItemViewModel> _visibleReplies = [];
+    private ObservableCollection<CommentItemViewModel> _visibleReplies = [];
     private IReadOnlyList<CommentTreeBuilder.Node<CommentItemViewModel>> _previewTree = [];
     private IReadOnlyList<CommentTreeBuilder.Node<CommentItemViewModel>> _detailTree = [];
 
     /// <summary>详情页当前可见的回复，按树序排列；根评论仍由 Data 提供.</summary>
-    public ReadOnlyObservableCollection<CommentItemViewModel> VisibleReplies { get; }
+    [ObservableProperty]
+    public partial ReadOnlyObservableCollection<CommentItemViewModel> VisibleReplies { get; private set; }
 
     internal void InitializePreviewReplies(IEnumerable<CommentItemViewModel> previews)
     {
@@ -36,15 +38,17 @@ public sealed partial class CommentDetailViewModel
 
     private void ClearDetailTree()
     {
-        foreach (var item in Comments)
+        var previousComments = Comments;
+        _detailTree = [];
+        _visibleReplies = [];
+        ResetCommentState(() => VisibleReplies = new(_visibleReplies));
+        ResetCommentState(() => Comments = new ObservableCollection<CommentItemViewModel>());
+        foreach (var item in previousComments)
         {
             item.SubtreeCollapseChanged -= OnDetailCollapseChanged;
         }
 
-        Comments.Clear();
-        _detailTree = [];
-        _visibleReplies.Clear();
-        UpdateRootPosition();
+        ResetCommentState(UpdateRootPosition);
     }
 
     private IReadOnlyList<CommentTreeBuilder.Node<CommentItemViewModel>> BuildTree(IEnumerable<CommentItemViewModel> replies)

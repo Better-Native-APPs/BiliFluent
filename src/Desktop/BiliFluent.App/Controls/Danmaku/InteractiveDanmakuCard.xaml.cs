@@ -416,7 +416,7 @@ public sealed partial class InteractiveDanmakuCard : UserControl
         VoteStatusText.Text = status;
         VoteStatus.Visibility = status.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         VoteFailedIcon.Visibility = failed ? Visibility.Visible : Visibility.Collapsed;
-        if (announce && changed && status.Length > 0)
+        if (announce && changed && status.Length > 0 && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
             FrameworkElementAutomationPeer.FromElement(VoteStatusText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
@@ -466,7 +466,7 @@ public sealed partial class InteractiveDanmakuCard : UserControl
         GradeStatus.Visibility = status.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         GradeDoneIcon.Visibility = vm.IsSubmitted ? Visibility.Visible : Visibility.Collapsed;
         GradeFailedIcon.Visibility = vm.IsSubmitted ? Visibility.Collapsed : Visibility.Visible;
-        if (announce && changed && status.Length > 0)
+        if (announce && changed && status.Length > 0 && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
             FrameworkElementAutomationPeer.FromElement(GradeStatusText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 

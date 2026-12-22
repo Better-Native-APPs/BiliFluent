@@ -7,6 +7,7 @@ using Richasy.BiliKernel.Bili.Comment;
 using Richasy.BiliKernel.Models;
 using Richasy.BiliKernel.Models.Comment;
 using Richasy.WinUIKernel.Share.ViewModels;
+using System.Collections.ObjectModel;
 
 namespace BiliCopilot.UI.ViewModels.Components;
 
@@ -43,8 +44,8 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
         _requestsInvalidated = false;
         Id = sourceId;
         _targetType = targetType;
-        SortType = sortType;
-        Initialized?.Invoke(this, EventArgs.Empty);
+        ResetCommentState(() => SortType = sortType);
+        ResetCommentState(() => Initialized?.Invoke(this, EventArgs.Empty));
     }
 
     /// <summary>Invalidate without waiting for network work. Invoke on the UI thread.</summary>
@@ -52,8 +53,8 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
     {
         _requestsInvalidated = true;
         _requestGeneration++;
-        IsLoading = false;
-        IsReplying = false;
+        ResetCommentState(() => IsLoading = false);
+        ResetCommentState(() => IsReplying = false);
     }
 
     private bool IsRequestCurrent(long generation, CancellationToken cancellationToken)
@@ -286,27 +287,36 @@ public sealed partial class CommentMainViewModel : ViewModelBase, IPlayerSection
 
     private void Clear()
     {
+        var previousComments = Comments;
+        var previousTop = TopItem;
+        var previousSelected = SelectedItem;
         InvalidateRequests();
-        TopItem?.ClearCommand.Execute(default);
-        if (Comments is not null)
+        // Replace the source before cleaning detached threads; never send Reset to
+        // a repeater that may already be unloading during a playback transition.
+        ResetCommentState(() => TopItem = default);
+        ResetCommentState(() => SelectedItem = default);
+        ResetCommentState(() => Comments = new ObservableCollection<CommentDetailViewModel>());
+        ResetCommentState(() => previousTop?.ClearCommand.Execute(default));
+        if (!ReferenceEquals(previousSelected, previousTop))
         {
-            foreach (var item in Comments)
-            {
-                item.ClearCommand.Execute(default);
-            }
+            ResetCommentState(() => previousSelected?.ClearCommand.Execute(default));
         }
 
-        // All entry points are UI-thread-owned. Do not queue a clear that can erase
-        // a newer page (or even a synchronously completed first page of this source).
-        Comments.Clear();
+        foreach (var item in previousComments)
+        {
+            if (!ReferenceEquals(item, previousTop) && !ReferenceEquals(item, previousSelected))
+                ResetCommentState(() => item.ClearCommand.Execute(default));
+        }
+
         _offset = 0;
         _preventLoadMore = false;
         Id = default;
         _targetType = default;
-        SortType = default;
-        IsEmpty = false;
-        TopItem = default;
-        SelectedItem = default;
-        ResetReplyTarget();
+        ResetCommentState(() => SortType = default);
+        ResetCommentState(() => IsEmpty = false);
+        ResetCommentState(ResetReplyTarget);
     }
+
+    private void ResetCommentState(Action reset)
+        => CommentResetGuard.Run(reset, ex => _logger.LogWarning(ex, "重置评论时忽略已卸载视图的 COM 错误"));
 }

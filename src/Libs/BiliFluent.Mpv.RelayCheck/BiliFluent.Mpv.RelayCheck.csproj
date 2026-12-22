@@ -25,6 +25,7 @@
     <Compile Include="..\..\Desktop\BiliFluent.App\Resolvers\AdaptiveBandwidthHistory.cs" Link="AdaptiveBandwidthHistory.cs" />
     <Compile Include="..\..\Desktop\BiliFluent.App\Resolvers\AdaptiveQualityPolicy.cs" Link="AdaptiveQualityPolicy.cs" />
     <Compile Include="..\..\Desktop\BiliFluent.App\Controls\Danmaku\MpvAssDanmakuDocument.cs" Link="MpvAssDanmakuDocument.cs" />
+    <Compile Include="..\..\Desktop\BiliFluent.App\ViewModels\Components\CommentResetGuard.cs" Link="CommentResetGuard.cs" />
     <Using Include="System.Text.StringBuilder" Alias="StringBuilder" />
   </ItemGroup>
 </Project>

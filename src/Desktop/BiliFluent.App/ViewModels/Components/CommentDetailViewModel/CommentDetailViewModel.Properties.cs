@@ -42,5 +42,6 @@ public sealed partial class CommentDetailViewModel
     /// <summary>
     /// 评论列表.
     /// </summary>
-    public ObservableCollection<CommentItemViewModel> Comments { get; } = new();
+    [ObservableProperty]
+    public partial ObservableCollection<CommentItemViewModel> Comments { get; private set; } = new();
 }

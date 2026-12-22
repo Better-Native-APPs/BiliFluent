@@ -11,7 +11,6 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
-using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Media;
 using Richasy.MpvKernel.Core.Enums;
 using Richasy.MpvKernel.Player;
@@ -31,20 +30,6 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 {
     protected override AutomationPeer OnCreateAutomationPeer() => new PlayerOverlayAutomationPeer(this);
 
-    private sealed class PlayerOverlayAutomationPeer(PlayerOverlay owner)
-        : FrameworkElementAutomationPeer(owner), IInvokeProvider
-    {
-        private readonly PlayerOverlay _owner = owner;
-
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
-        protected override string GetClassNameCore() => nameof(PlayerOverlay);
-        protected override bool IsControlElementCore() => true;
-        protected override string GetItemStatusCore() => AutomationProperties.GetItemStatus(Owner);
-        protected override object? GetPatternCore(PatternInterface patternInterface)
-            => patternInterface == PatternInterface.Invoke ? this : base.GetPatternCore(patternInterface);
-        public void Invoke() => _owner.ShowControlsForAutomation();
-    }
-
     private readonly DispatcherQueueTimer _controlTimer;
     private readonly DispatcherQueueTimer _cursorTimer;
     private PlayerViewModel? _subscribedViewModel;
@@ -59,6 +44,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
     private bool _isTransportInteracting;
     private bool _loaded;
     private INotifyPropertyChanged? _automationDanmaku;
+    private string? _lastAutomationStatus;
     private readonly IslandPopupClaims _popups = new();
     private long _inputEpoch;
     private Point _lastPointerPosition;
@@ -321,6 +307,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
     private void OnLocalUnloaded(object sender, RoutedEventArgs args)
     {
+        _lastAutomationStatus = null;
         if (!_loaded) return;
         _loaded = false;
         _isBottomProgressVisible = false;
@@ -430,6 +417,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
     private void SubscribeViewModel(PlayerViewModel? viewModel)
     {
+        if (!ReferenceEquals(_subscribedViewModel, viewModel)) _lastAutomationStatus = null;
         SubscribeAutomationDanmaku(null);
         SubscribeBottomProgressPlayer(null);
         if (_subscribedViewModel is not null)
@@ -475,6 +463,7 @@ public sealed partial class PlayerOverlay : PlayerControlBase
 
     private void UpdateAutomationStatus()
     {
+        if (!_loaded) return;
         var vm = _subscribedViewModel;
         var type = vm?.IsLiveMedia == true ? "Live" : vm?.Connector switch
         {
@@ -487,6 +476,8 @@ public sealed partial class PlayerOverlay : PlayerControlBase
             player?.PlaybackState.ToString() ?? "Idle", vm?.IsConnecting == true, player?.IsLoading == true,
             player?.Volume ?? 0, vm?.IsMute == true, player?.PlaybackRate ?? 1,
             vm?.IsDanmakuEnabled == true && vm.Danmaku?.IsShowDanmaku == true, vm?.ErrorMessage);
+        if (status == _lastAutomationStatus) return;
+        _lastAutomationStatus = status;
         AutomationProperties.SetItemStatus(this, status);
         AutomationProperties.SetHelpText(this, status);
     }

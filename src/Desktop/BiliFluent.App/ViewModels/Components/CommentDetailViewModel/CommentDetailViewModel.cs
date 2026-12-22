@@ -107,14 +107,17 @@ public sealed partial class CommentDetailViewModel : ViewModelBase<CommentItemVi
     private void Clear()
     {
         _loadGeneration++;
-        IsLoading = false;
-        IsReplying = false;
+        ResetCommentState(() => IsLoading = false);
+        ResetCommentState(() => IsReplying = false);
         ClearDetailTree();
         _offset = 0;
         _preventLoadMore = false;
-        IsEmpty = false;
-        ResetReplyTarget();
+        ResetCommentState(() => IsEmpty = false);
+        ResetCommentState(ResetReplyTarget);
     }
+
+    private void ResetCommentState(Action reset)
+        => CommentResetGuard.Run(reset, ex => _logger.LogWarning(ex, "重置评论详情时忽略已卸载视图的 COM 错误"));
 
     [RelayCommand]
     private void ShowMore()
