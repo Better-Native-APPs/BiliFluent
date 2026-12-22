@@ -59,8 +59,9 @@ public sealed partial class TipPopup : LayoutUserControlBase
     {
         PopupContainer.Text = Text;
         AutomationProperties.SetName(PopupContainer, Text);
-        var peer = FrameworkElementAutomationPeer.FromElement(PopupContainer)
-            ?? FrameworkElementAutomationPeer.CreatePeerForElement(PopupContainer);
-        peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        if (AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+        {
+            FrameworkElementAutomationPeer.FromElement(PopupContainer)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
     }
 }

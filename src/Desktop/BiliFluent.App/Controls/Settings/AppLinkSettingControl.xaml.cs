@@ -114,7 +114,8 @@ public sealed partial class AppLinkSettingControl : SettingsPageControlBase
         StatusText.Text = text;
 
         // A screen reader hears only a real change, such as after returning from Windows Settings.
-        if (changed) FrameworkElementAutomationPeer.FromElement(StatusText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        if (changed && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
+            FrameworkElementAutomationPeer.FromElement(StatusText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private async void OnOpenDefaultAppsButtonClick(object sender, RoutedEventArgs e)

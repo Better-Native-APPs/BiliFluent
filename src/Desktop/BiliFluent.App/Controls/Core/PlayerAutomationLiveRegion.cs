@@ -12,6 +12,7 @@ internal static class PlayerAutomationLiveRegion
         var lastContent = string.Empty;
         void Announce()
         {
+            if (!AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged)) return;
             if (!element.IsLoaded) return;
             for (DependencyObject? node = element; node is not null; node = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(node))
             {
@@ -25,8 +26,7 @@ internal static class PlayerAutomationLiveRegion
             var content = element.GetValue(contentProperty)?.ToString() ?? string.Empty;
             if (content == lastContent || string.IsNullOrWhiteSpace(content)) return;
             lastContent = content;
-            (FrameworkElementAutomationPeer.FromElement(element) ?? FrameworkElementAutomationPeer.CreatePeerForElement(element))
-                ?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            FrameworkElementAutomationPeer.FromElement(element)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
 
         var ancestors = new List<(UIElement Element, long Token)>();

@@ -1,7 +1,6 @@
 // Copyright (c) Bili Copilot. All rights reserved.
 
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using System.ComponentModel;
 
 namespace BiliCopilot.UI.Controls.Components;
@@ -70,16 +69,4 @@ internal sealed class CardAutomationObserver
             _refresh();
         }
     }
-}
-
-/// <summary>Provides a group peer for embedded templates that intentionally have no card button.</summary>
-internal sealed partial class EmbeddedCardAutomationPeer(FrameworkElement owner) : FrameworkElementAutomationPeer(owner)
-{
-    protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
-
-    protected override string GetClassNameCore() => Owner.GetType().Name;
-
-    protected override bool IsControlElementCore() => !string.IsNullOrEmpty(AutomationProperties.GetAutomationId(Owner));
-
-    protected override bool IsContentElementCore() => IsControlElementCore();
 }

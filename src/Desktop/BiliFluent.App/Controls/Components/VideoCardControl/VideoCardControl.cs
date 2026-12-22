@@ -3,7 +3,6 @@
 using BiliCopilot.UI.Models.Constants;
 using BiliCopilot.UI.Toolkits;
 using BiliCopilot.UI.ViewModels.Items;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Richasy.WinUIKernel.Share.Base;
@@ -59,9 +58,6 @@ public sealed partial class VideoCardControl : LayoutControlBase<VideoItemViewMo
 
         _automation.SetItem(ViewModel);
     }
-
-    /// <inheritdoc/>
-    protected override AutomationPeer OnCreateAutomationPeer() => new EmbeddedCardAutomationPeer(this);
 
     /// <inheritdoc/>
     protected override void OnControlLoaded()

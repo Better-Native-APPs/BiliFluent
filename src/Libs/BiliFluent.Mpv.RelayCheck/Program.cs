@@ -19,6 +19,9 @@ internal static class Program
         var report = new Report();
         switch (mode)
         {
+            case "uia-comment":
+                UiaCommentChecks.Run(report, options);
+                break;
             case "volnorm-smoke": await VolumeNormalizationSmoke.RunAsync(report, options); break;
             case "seek-run-smoke": await SeamlessSmoke.RunSeekRunAsync(report, options); break;
             case "seek-run-ranges": await SeamlessSmoke.RunSeekRunRangesAsync(report, options); break;

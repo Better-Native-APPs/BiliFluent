@@ -148,7 +148,7 @@ public sealed partial class CommentVotePanel : UserControl
     private void Announce(TextBlock text)
         => DispatcherQueue.TryEnqueue(() =>
         {
-            if (text.Visibility == Visibility.Visible)
+            if (text.Visibility == Visibility.Visible && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
             {
                 FrameworkElementAutomationPeer.FromElement(text)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             }
