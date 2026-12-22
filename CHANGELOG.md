@@ -4,11 +4,19 @@
 
 ## [Unreleased]
 
+## [2.2612.3.2] - 2026-12-22 （预发布）
+
+> 预发布测试版：紧急修复 `2.2612.3.1-pre` 在 Windows 11 Build 26300 上由 `UIAutomationCore` 引发的频繁闪退（`0xc0000409`）与连续切换视频时的评论重置 `COMException`（`0x80004005`），同时带来「音量平衡」与发布包 RFC 3161 可信时间戳签名。已安装 `2.2612.3.1-pre` 的用户建议立刻升级到此版本。
+
 ### 新增
 - **音量平衡**：在播放器音量浮层、播放器齿轮菜单以及「设置 → 播放与画质 → 播放控制」中新增同步的「音量平衡」开关，全程保持唯一的全局音量条。开启后，点播与番剧先读取 B 站官方响度元数据（`voice_balance=1`）做起播即时预对齐，再统一经过基于感知 RMS 目标的实时动态响度均衡（`dynaudnorm` RMS 模式，带静音底噪门限）与 `-0.45 dBFS` 峰值软限幅（直播与无元数据片源走同一 RMS 目标），无论跨视频还是同一视频内部的高低声起伏都能稳定在一致听感且防止爆音，支持播放中实时热切换、全倍速无音画失步且保留用户的自定义 `mpv.conf` 音频滤镜。
 
 ### 变更
 - **发布包签名支持 RFC 3161 可信时间戳**：`Invoke-ReleaseSign`（`Complete-ReleasePackage.ps1` 与 `Build-Release.ps1` 共用）签名双架构 `.msix` 切片与 `.msixbundle` 时默认附加 SHA-256 RFC 3161 可信时间戳（依次容错 DigiCert / Sectigo / GlobalSign TSA），并在验签阶段强制校验内层切片与外层 bundle 的 `TimeStamperCertificate`，确保已签发的历史安装包在签名证书未来到期或轮换后依然有效可用。
+
+### 修复
+- 修复 `2.2612.3.1-pre` 在 Windows 11（Build 26300）上触发 `UIAutomationCore!UiaNode::ProviderInfo::~ProviderInfo`（`0xc0000409 / FAST_FAIL_GUARD_ICALL_CHECK_FAILURE`）频繁闪退的问题：为全仓所有 `LiveRegionChanged` 广播加上 `AutomationPeer.ListenerExists` 门禁并移除强制调用的 `CreatePeerForElement`；移除高频虚拟化视频/动态/单集卡片与 `StatusTip` 的自定义 `AutomationPeer` 覆写（保留静态无障碍属性）；将 `PlayerOverlayAutomationPeer` 独立为规范的 `internal sealed partial` 类并增加状态去重与卸载拦截。
+- 修复连续切换视频时 `CommentMainViewModel.Clear()` 向正在卸载的 `ItemsRepeater` 发送集合 `Reset` 通知抛出 `COMException (0x80004005)` 进而打断播放初始化的问题：主评论与楼中楼回复重置时改为直接替换为新集合实例，并对已脱离视图的 COM 异常做安全兜底。
 
 ## [2.2612.3.1] - 2026-12-16 （预发布）
 
